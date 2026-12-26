@@ -164,7 +164,7 @@ bool VkModel::init(ops::VkIgpuNvfp4& gpu, const std::string& model_dir, uint32_t
         err = "model already initialized";
         return false;
     }
-    if (!archive_.open(model_dir, err) || !init_ple(err)) return false;
+    if (!archive_.open(model_dir, err) || !init_ple(err) || !load_vision_config(model_dir, vision_, err)) return false;
     const auto* embed = archive_.find("model.language_model.embed_tokens.weight");
     if (!embed || embed->dtype != DType::BF16 || embed->nbytes != uint64_t(S::kVocabSize) * H * sizeof(uint16_t)) {
         err = "missing or invalid embed_tokens.weight";
@@ -249,6 +249,7 @@ bool VkModel::save_expert_profile(const std::filesystem::path& path, std::string
 
 void VkModel::reset() {
     pos_ = 0;
+    place_ = 0;
     prev1_ = prev2_ = -1;
 }
 
@@ -258,7 +259,7 @@ bool VkModel::save(uint32_t index, std::string& err) {
         return false;
     }
     if (!layers_.save_snapshot(index, err)) return false;
-    marks_[index] = {prev1_, prev2_, pos_};
+    marks_[index] = {prev1_, prev2_, place_, pos_};
     return true;
 }
 
@@ -266,13 +267,14 @@ bool VkModel::restore(uint32_t index, std::string& err) {
     if (!layers_.load_snapshot(index, err)) return false;
     prev1_ = marks_[index].prev1;
     prev2_ = marks_[index].prev2;
+    place_ = marks_[index].place;
     pos_ = marks_[index].pos;
     return true;
 }
 
 // Hash each token with its one and two predecessors into 16 table rows. An
 // end-of-text token hides everything before it. Matches compute_ple_row_ids.
-bool VkModel::read_inputs(std::span<const int32_t> tokens, std::string& err) {
+bool VkModel::read_inputs(std::span<const int32_t> tokens, std::span<const float> images, std::string& err) {
     reads_.clear();
     int32_t prev1 = prev1_, prev2 = prev2_;
     for (size_t t = 0; t < tokens.size(); ++t) {
@@ -301,6 +303,14 @@ bool VkModel::read_inputs(std::span<const int32_t> tokens, std::string& err) {
         const float v = std::bit_cast<float>(uint32_t(embed_bits_[i]) << 16);
         for (uint32_t c = 0; c < S::kHcCount; ++c) residual_[(i / H * S::kHcCount + c) * H + i % H] = v;
         ple_[i] = fp8_[ple_bits_[i]];
+    }
+    if (!images.empty()) {
+        const float* from = images.data();
+        for (size_t t = 0; t < tokens.size(); ++t) {
+            if (tokens[t] != vision_.image_token_id) continue;
+            for (uint32_t c = 0; c < S::kHcCount; ++c) std::memcpy(&residual_[(t * S::kHcCount + c) * H], from, H * sizeof(float));
+            from += H;
+        }
     }
     prev1_ = prev1;
     prev2_ = prev2;
@@ -348,9 +358,12 @@ bool VkModel::try_tokens(std::span<const int32_t> tokens, std::span<float> logit
         return false;
     }
     const auto prev1 = prev1_, prev2 = prev2_;
-    const bool ok = read_inputs(tokens, err) &&
+    std::array<RopePos3D, kMaxTry> rope;
+    for (int32_t t = 0; t < int32_t(kMaxTry); ++t) rope[t] = {place_ + t, place_ + t, place_ + t};
+    const bool ok = read_inputs(tokens, {}, err) &&
                     layers_.forward(0, S::kNumLayers, pos_, std::span(residual_).first(tokens.size() * S::kHcStreamDim),
-                                    std::span<const float>(ple_).first(tokens.size() * H), err, nullptr, logits, true);
+                                    std::span<const float>(ple_).first(tokens.size() * H), err, nullptr, logits, true,
+                                    std::span<const RopePos3D>(rope).first(tokens.size()));
     prev1_ = prev1;
     prev2_ = prev2;
     if (!ok) return false;
@@ -368,6 +381,7 @@ bool VkModel::keep(uint32_t count, std::string& err) {
     prev2_ = count > 1 ? tried_[count - 2] : prev1_;
     prev1_ = tried_[count - 1];
     pos_ += count;
+    place_ += int32_t(count);
     tried_count_ = 0;
     return true;
 }
@@ -423,14 +437,39 @@ bool VkModel::speculate(int32_t next, uint32_t limit, const SamplingParams& para
     return n == 1 || keep(uint32_t(out.size()), err);
 }
 
-bool VkModel::forward(std::span<const int32_t> tokens, std::span<float> logits, std::string& err) {
-    if (!embed_ || tokens.empty() || tokens.size() > W) {
+uint64_t VkModel::max_image_pixels() const {
+    constexpr uint64_t token = 32 * 32;
+    return std::clamp<uint64_t>(std::min<uint64_t>(2048, layers_.context() / 4) * token, vision_.min_pixels, vision_.max_pixels);
+}
+
+bool VkModel::encode_image(const PreprocessedImage& image, std::vector<float>& out, std::string& err) {
+    if (!vision_.has_vision) {
+        err = "this model has no vision encoder";
+        return false;
+    }
+    if (!layers_.has_vision() && !layers_.load_vision(VkLayers::safetensors(archive_), err)) return false;
+    out.resize(size_t(image.grid.merged_tokens()) * H);
+    return layers_.encode_image(image.patches, image.grid.h, image.grid.w, out, err);
+}
+
+bool VkModel::forward(std::span<const int32_t> tokens, std::span<float> logits, std::string& err,
+                      std::span<const RopePos3D> rope, std::span<const float> images) {
+    if (!embed_ || tokens.empty() || tokens.size() > W || (!rope.empty() && rope.size() != tokens.size()) ||
+        (!images.empty() && images.size() != size_t(std::ranges::count(tokens, vision_.image_token_id)) * H)) {
         err = "invalid token window";
         return false;
     }
-    if (!read_inputs(tokens, err) ||
+    std::vector<RopePos3D> text;
+    if (rope.empty() && uint32_t(place_) != pos_) {
+        text.resize(tokens.size());
+        for (int32_t t = 0; auto& p : text) p = {place_ + t, place_ + t, place_ + t}, ++t;
+        rope = text;
+    }
+    if (!read_inputs(tokens, images, err) ||
         !layers_.forward(0, S::kNumLayers, pos_, std::span(residual_).first(tokens.size() * S::kHcStreamDim),
-                         std::span<const float>(ple_).first(tokens.size() * H), err, nullptr, logits)) return false;
+                         std::span<const float>(ple_).first(tokens.size() * H), err, nullptr, logits, false, rope)) return false;
+    if (rope.empty()) place_ += int32_t(tokens.size());
+    for (const auto& p : rope) place_ = std::max({place_, p.t + 1, p.h + 1, p.w + 1});
     pos_ += uint32_t(tokens.size());
     return true;
 }

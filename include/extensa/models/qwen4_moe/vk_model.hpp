@@ -24,8 +24,8 @@ namespace extensa::models::qwen4_moe {
 int32_t sample_logits(std::span<float> logits, std::span<const int32_t> recent, const SamplingParams& params,
                       uint32_t position, const std::function<bool(int32_t)>& allowed = {});
 
-// The full Qwen4-35B-A3B text model on a discrete Vulkan GPU, from token IDs to
-// logits. Token embeddings and n-gram (PLE) rows are read from the original
+// The full Qwen4-35B-A3B model on a discrete Vulkan GPU, from token IDs and
+// images to logits. Token embeddings and n-gram (PLE) rows are read from the original
 // safetensors files as needed. One sequence of up to `context` tokens.
 class VkModel {
 public:
@@ -53,9 +53,20 @@ public:
 
     // Append 1..max_window() tokens. `logits` receives one row for each of the
     // last logits.size() / vocab tokens, and may be empty. After a
-    // failure, call reset() before continuing.
-    bool forward(std::span<const int32_t> tokens, std::span<float> logits, std::string& err);
+    // failure, call reset() before continuing. `rope` gives the place of each
+    // token as from compute_mrope_positions(), or is empty for text that follows
+    // the sequence. `images` holds the embeddings of the window's image tokens.
+    bool forward(std::span<const int32_t> tokens, std::span<float> logits, std::string& err,
+                 std::span<const RopePos3D> rope = {}, std::span<const float> images = {});
     void reset();
+
+    // Settings of the vision encoder, without one when the model has none.
+    const VisionConfig& vision() const { return vision_; }
+    // Larger images are reduced to this size, about 2 million pixels. An image
+    // has one token per 32 x 32 pixels, and takes at most a quarter of the context.
+    uint64_t max_image_pixels() const;
+    // One embedding for each of the image's tokens. The sequence stays as it is.
+    bool encode_image(const PreprocessedImage& image, std::vector<float>& out, std::string& err);
 
     // Speculative decoding. Runs `next` along with the tokens that the drafter
     // expects after it. For each token, from `next` on, choose() receives its
@@ -109,11 +120,12 @@ private:
     };
     bool init_ple(std::string& err);
     bool init_drafter(const std::string& dir, std::string& err);
-    bool read_inputs(std::span<const int32_t> tokens, std::string& err);
+    bool read_inputs(std::span<const int32_t> tokens, std::span<const float> images, std::string& err);
 
     SafeTensorsArchive archive_;
     IoUringStore disk_;
     VkLayers layers_;
+    VisionConfig vision_;
     const TensorInfo* embed_{nullptr};
     std::vector<PleShard> ple_shards_;
     std::array<int64_t, 16> ple_offsets_{}, ple_sizes_{};
@@ -125,8 +137,9 @@ private:
     std::vector<float> residual_, ple_;
     int32_t prev1_{-1}, prev2_{-1};
     uint32_t pos_{0};
+    int32_t place_{0};  // of the next text token on the RoPE axes. Images take fewer places than tokens.
     struct Mark {
-        int32_t prev1{-1}, prev2{-1};
+        int32_t prev1{-1}, prev2{-1}, place{0};
         uint32_t pos{0};
     };
     std::vector<Mark> marks_;

@@ -1,9 +1,10 @@
 // Command line for the CUDA-free Vulkan build (configure.py --vulkan). It covers
-// text generation and serving. Images and LoRA need the CUDA engine.
+// text generation and serving, with images.
 #include "extensa/core/memory.hpp"
 #include "extensa/core/sampling.hpp"
 #include "extensa/core/win_compat.hpp"
 #include "extensa/models/qwen4_moe/shape.hpp"
+#include "extensa/models/qwen4_moe/vision.hpp"
 #include "extensa/models/qwen4_moe/vk_engine.hpp"
 #include "extensa/models/qwen4_moe/vk_model.hpp"
 #include "extensa/server/http_server.hpp"
@@ -44,11 +45,13 @@ using Model = extensa::models::qwen4_moe::VkModel;
 using Engine = extensa::models::qwen4_moe::VkEngine;
 using Gpu = extensa::ops::VkIgpuNvfp4;
 using Clock = std::chrono::steady_clock;
+namespace vision = extensa::models::qwen4_moe;
 
 constexpr uint32_t kDefaultContext = 32768, kMaxContext = extensa::models::qwen4_moe::VkLayers::kMaxContext;
 
 struct Options {
     std::string command, model_dir, prompt, ids_file, effort{"low"};
+    std::vector<std::string> images;
     uint32_t max_tokens{128}, expert_slots{0}, ctx{kDefaultContext};
     float ram_cache{-1};  // GiB, negative: automatic
     bool raw{false}, temperature_set{false};
@@ -63,8 +66,8 @@ void print_usage() {
         "Extensa (Vulkan build, no CUDA): Qwen4-35B-A3B-NVFP4 on a discrete GPU\n"
         "Usage:\n"
         "  extensa generate <model_dir> (--prompt TEXT | --prompt-file PATH | --prompt-ids-file PATH)\n"
-        "                   [--max-tokens N] [--ctx N] [--effort LEVEL] [--raw] [--expert-slots N]\n"
-        "                   [--expert-profile PATH] [--dflash DIR] [--lora DIR] [--lora-scale F]\n"
+        "                   [--image PATH]... [--max-tokens N] [--ctx N] [--effort LEVEL] [--raw]\n"
+        "                   [--expert-slots N] [--expert-profile PATH] [--dflash DIR] [--lora DIR] [--lora-scale F]\n"
         "                   [--temp F] [--top-p F] [--top-k N] [--rep-penalty F] [--seed N]\n"
         "  extensa serve    <model_dir> [--port N] [--model-name ID] [--cors-origin ORIGIN] [--idle-sleep SEC]\n"
         "                   [--ctx N] [--effort LEVEL] [--expert-slots N] [--temp F] [--top-p F] [--top-k N]\n"
@@ -82,6 +85,7 @@ void print_usage() {
         "  --idle-sleep N it frees the VRAM after N seconds without a request.\n"
         "  --effort LEVEL: off, minimal, low (default), medium, high, xhigh, or a number in [0, 1].\n"
         "  --raw sends the prompt without the chat template.\n"
+        "  --image PATH: a PNG, JPEG, BMP or PNM picture shown before the prompt. serve takes them in requests.\n"
         "  check says whether the graphics card can run the model, which it does not need. It prints\n"
         "  card=, vram_mib= and slots= (experts that serve would keep in VRAM, with DFlash2), or fails.\n"
         "  --expert-slots N: experts kept in VRAM, 1.69 MiB each (default: sized from the GPU memory).\n"
@@ -93,7 +97,7 @@ void print_usage() {
         "  update it when they end, and serve loads the most used experts while it is idle.\n"
         "  Default: extensa/warm-cache in the user cache directory.\n"
         "  --lora DIR: a PEFT adapter of lm_head alone, added to the model when it loads.\n"
-        "  dump-logits, inspect and --image need the CUDA build.\n",
+        "  dump-logits and inspect need the CUDA build.\n",
         kDefaultContext, kMaxContext);
 }
 
@@ -137,7 +141,7 @@ bool parse(const std::vector<std::string>& args, Options& o, std::string& err) {
         };
         const bool known = any({"--effort", "--ctx", "--expert-slots", "--expert-profile", "--dflash", "--lora", "--lora-scale", "--temp", "--top-p", "--top-k"}) ||
                            (serve ? any({"--port", "--model-name", "--cors-origin", "--idle-sleep", "--ram-cache"})
-                                  : any({"--prompt", "--prompt-file", "--prompt-ids-file", "--max-tokens",
+                                  : any({"--prompt", "--prompt-file", "--prompt-ids-file", "--image", "--max-tokens",
                                          "--rep-penalty", "--seed"}));
         if (!known || i + 1 == args.size()) {
             err = known ? a + " needs a value" : "option '" + a + "' is not available for " + o.command + " in the Vulkan build";
@@ -148,6 +152,7 @@ bool parse(const std::vector<std::string>& args, Options& o, std::string& err) {
         if (a == "--prompt") o.prompt = v;
         else if (a == "--prompt-file") ok = read_file(v, o.prompt);
         else if (a == "--prompt-ids-file") o.ids_file = v;
+        else if (a == "--image") o.images.push_back(v);
         else if (a == "--effort") ok = !(o.effort = extensa::tokenizer::normalize_reasoning_effort(v)).empty();
         else if (a == "--max-tokens") ok = parse_number(v, o.max_tokens, 1u, kMaxContext);
         else if (a == "--ctx") ok = parse_number(v, o.ctx, 256u, kMaxContext);
@@ -177,6 +182,10 @@ bool parse(const std::vector<std::string>& args, Options& o, std::string& err) {
         err = "exactly one prompt is required";
         return false;
     }
+    if (!o.images.empty() && (o.raw || !o.ids_file.empty())) {
+        err = "--image needs --prompt or --prompt-file, without --raw";
+        return false;
+    }
     return true;
 }
 
@@ -203,6 +212,11 @@ bool encode(const Options& o, const extensa::tokenizer::TiktokenTokenizer& tok, 
         extensa::tokenizer::ChatMessage message;
         message.role = "user";
         message.content = o.prompt;
+        if (!o.images.empty()) {
+            using Part = extensa::tokenizer::ContentPart;
+            message.parts.assign(o.images.size(), {Part::Kind::Image, {}});
+            message.parts.push_back({Part::Kind::Text, o.prompt});
+        }
         extensa::tokenizer::ChatOptions chat;
         chat.reasoning_effort = o.effort;
         ids = tok.encode_chat({message}, chat);
@@ -313,6 +327,14 @@ int serve(const Options& o, const extensa::tokenizer::TiktokenTokenizer& tok) {
         const uint32_t slots = o.expert_slots ? o.expert_slots : Model::default_expert_slots(next->gpu, memory);
         if (!next->engine.init(next->gpu, o.model_dir, slots, memory, err)) return nullptr;
         next->facade = server::bind_serve_engine(&next->engine);
+        if (next->engine.model().vision().has_vision) {
+            next->facade.validate_image_fn = [](const void*, server::RawImagePayload& image, std::string& why) { return Engine::validate_image(image, why); };
+            next->facade.prefill_multimodal_raw_fn = [](void* p, const std::vector<int32_t>& prompt, const std::vector<server::RawImagePayload>& images,
+                                                        std::vector<int32_t>& expanded, uint32_t& cached, std::string& why, uint32_t sys_hint,
+                                                        extensa::CancelCheck cancel, bool* cancelled) {
+                return static_cast<Engine*>(p)->prefill_images(prompt, images, expanded, cached, why, sys_hint, cancel, cancelled);
+            };
+        }
         load_profile(o, next->engine.model());
         preloading = true;
         preloaded = 0;
@@ -416,13 +438,40 @@ int run(const std::vector<std::string>& args) {
     std::fprintf(stderr, "[extensa] %s | ready in %.1fs, %u/%u expert slots, %.1f GiB VRAM\n", info.substr(0, info.find(" (")).c_str(), seconds(start),
                  slots, S::kTotalExperts, double(model.layers().vram_bytes()) / (1ull << 30));
 
-    std::vector<float> last(S::kVocabSize);
+    std::vector<float> last(S::kVocabSize), pictures;  // embeddings of all image tokens
+    std::vector<vision::RopePos3D> places;
+    if (!o.images.empty()) {
+        start = Clock::now();
+        std::vector<vision::ImageGridTHW> grids;
+        for (const auto& path : o.images) {
+            vision::RgbImage image;
+            vision::PreprocessedImage ready;
+            std::vector<float> rows;
+            std::string bytes;
+            if (!read_file(path, bytes)) return err = "cannot open " + path, fail("image error");
+            if (!vision::decode_image_bytes(reinterpret_cast<const uint8_t*>(bytes.data()), bytes.size(), image, err) ||
+                !vision::preprocess_image(image, model.vision(), ready, err, model.max_image_pixels()) || !model.encode_image(ready, rows, err))
+                return fail("image error");
+            grids.push_back(ready.grid);
+            pictures.insert(pictures.end(), rows.begin(), rows.end());
+        }
+        int32_t delta = 0;
+        if (!vision::expand_image_pads(ids, grids, model.vision(), err) ||
+            !vision::compute_mrope_positions(ids, grids, model.vision(), places, delta, err)) return fail("image error");
+        std::fprintf(stderr, "[extensa] vision: %zu tokens in %.2fs\n", pictures.size() / S::kHiddenSize, seconds(start));
+        if (ids.size() >= o.ctx) return err = std::to_string(ids.size()) + " tokens with the images, raise --ctx", fail("prompt too long");
+    }
     start = Clock::now();
+    size_t shown = 0;
     for (size_t pos = 0; pos < ids.size();) {
         const size_t n = std::min<size_t>(Model::max_window(), ids.size() - pos);
         const bool final = pos + n == ids.size();
-        if (!model.forward(std::span<const int32_t>(ids).subspan(pos, n), std::span(last).first(final ? S::kVocabSize : 0), err))
+        const auto window = std::span<const int32_t>(ids).subspan(pos, n);
+        const size_t rows = o.images.empty() ? 0 : size_t(std::ranges::count(window, model.vision().image_token_id)) * S::kHiddenSize;
+        const auto rope = std::span<const vision::RopePos3D>(places).subspan(places.empty() ? 0 : pos, places.empty() ? 0 : n);
+        if (!model.forward(window, std::span(last).first(final ? S::kVocabSize : 0), err, rope, std::span<const float>(pictures).subspan(shown, rows)))
             return fail("prefill error");
+        shown += rows;
         pos += n;
     }
     auto stats = model.layers().cache_stats();

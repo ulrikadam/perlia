@@ -55,9 +55,9 @@ One row per file or directory; public headers mirror `src/` under `include/exten
 | `src/models/qwen4_moe/ops_hc_ple.cu` | Hyper-connections, MoE router, gated shared expert, PLE dequant/conv, argmax and repetition penalty |
 | `src/models/qwen4_moe/dflash2.cpp`, `dflash2_ops.cu`, `spec_tree.cpp` | DFlash2 drafter and speculation trees |
 | `src/models/qwen4_moe/weights.cpp`, `config.cpp`, `lora*.{cpp,cu}` | Weight loading/packing, config parsing, LoRA |
-| `src/models/qwen4_moe/vk_layers.cpp`, `vk_model.cpp` | Decoder layers, sparse attention indexer, expert cache, DFlash2 drafter and full text model on a discrete Vulkan GPU, no CUDA (built only with `--vulkan` or `--vulkan-test-only`) |
-| `src/models/qwen4_moe/vk_engine.cpp` | Vulkan model behind the HTTP server: state snapshots, prefix reuse, sampling (built only with `--vulkan`) |
-| `src/models/qwen4_moe/vision.cpp`, `vision_ops.cu`, `vision_npu.cpp` | Vision encoder; `vision_npu.cpp` is built only with `--enable-npu-vision` |
+| `src/models/qwen4_moe/vk_layers.cpp`, `vk_model.cpp` | Decoder layers, sparse attention indexer, expert cache, DFlash2 drafter, vision encoder and full model on a discrete Vulkan GPU, no CUDA (built only with `--vulkan` or `--vulkan-test-only`) |
+| `src/models/qwen4_moe/vk_engine.cpp` | Vulkan model behind the HTTP server: state snapshots, prefix reuse, images, sampling (built only with `--vulkan`) |
+| `src/models/qwen4_moe/vision.cpp`, `vision_ops.cu`, `vision_npu.cpp` | Vision encoder, image decoding and resizing (the `--vulkan` build uses only the latter two); `vision_npu.cpp` is built only with `--enable-npu-vision` |
 | `src/server/` | OpenAI/Anthropic-compatible HTTP server (`http_server.cpp`), Anthropic protocol, tool calling, JSON grammar |
 | `src/tokenizer/` | tiktoken-style BPE tokenizer (`tiktoken_bpe.cpp`, PCRE2) |
 | `src/core/cache_paths.hpp` | Shared `extensa_cache_root()` & XDG warm-profile path builder (optional LoRA key, legacy fallback) |

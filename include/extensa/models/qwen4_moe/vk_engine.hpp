@@ -29,6 +29,13 @@ public:
 
     bool prefill_cached(const std::vector<int32_t>& prompt, uint32_t& cached, std::string& err, uint32_t sys_prefix_hint,
                         const std::vector<uint32_t>& hints, CancelCheck cancel, bool* cancelled);
+    // The same for a prompt with one image token per image. `expanded` gets the
+    // prompt as the model sees it. Images of the known prefix cost nothing.
+    bool prefill_images(const std::vector<int32_t>& prompt, const std::vector<server::RawImagePayload>& images,
+                        std::vector<int32_t>& expanded, uint32_t& cached, std::string& err, uint32_t sys_prefix_hint,
+                        CancelCheck cancel, bool* cancelled);
+    // Decodes an image in place, or says what is wrong with it.
+    static bool validate_image(server::RawImagePayload& image, std::string& err);
     // Replace a finished answer by `suffix`, its form in the next prompt.
     server::CompactPrefixStatus compact_prefix(const std::vector<int32_t>& base, const std::vector<int32_t>& suffix,
                                                CancelCheck cancel, bool& dirty, std::string& err);
@@ -61,6 +68,16 @@ private:
         std::vector<float> logits;    // after the last token, or empty
         uint64_t used{0};
     };
+    struct Picture {
+        const server::RawImagePayload* image;
+        uint64_t hash;
+        uint32_t start, count;  // its tokens in the prompt
+    };
+    struct Embedding {
+        uint64_t hash;
+        std::vector<float> rows;  // [tokens, hidden size]
+    };
+    const std::vector<float>* embed(const Picture& picture, std::string& err);
     bool forward(std::span<const int32_t> tokens, bool want_logits, std::string& err);
     bool advance(std::span<const int32_t> target, size_t end, bool want_logits, CancelCheck cancel, bool* cancelled,
                  std::string& err);
@@ -71,10 +88,15 @@ private:
 
     VkModel model_;
     uint32_t expert_slots_{0};
-    std::vector<int32_t> history_;  // tokens behind the current state
+    std::vector<int32_t> history_;  // tokens behind the current state, those of images as negative fingerprints
     std::vector<float> logits_, scratch_;
     bool logits_valid_{false};  // logits_ follow the last token of history_
     std::array<Snapshot, kSnapshots> snapshots_;
+    std::vector<Embedding> embeddings_;  // of the last images, the most recent at the end
+    // Of the prompt being read, when it has images.
+    std::vector<Picture> pictures_;
+    std::vector<RopePos3D> places_;
+    uint64_t image_pixels_{0};
     uint64_t tick_{0}, decode_lookups_{0}, decode_misses_{0}, forced_tokens_{0}, tokens_{0};
     RadixCacheStats prefix_stats_;
 };

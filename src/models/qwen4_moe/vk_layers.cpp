@@ -40,7 +40,9 @@ constexpr uint32_t kUnrouted = 0xdead0000u;              // expert ID that the r
 constexpr uint32_t kDraftRing = 4096, kDraftWindow = 2048;  // positions kept and attended by the drafter, as in df_common.glsl
 constexpr double kCacheDecayLog2 = 0.05889368905356862;  // -log2(0.96) per token, as in the CUDA engine
 constexpr uint32_t kCacheDecayTokens = 16;               // most tokens of decay per window
-constexpr size_t kPoolBytes = 256ull << 20, kUploadBytes = W * (R + H) * sizeof(float);
+constexpr size_t kPoolBytes = 256ull << 20, kUploadBytes = W * ((R + H) * sizeof(float) + sizeof(RopePos3D));
+constexpr uint32_t kVitBlocks = 27, kVitDim = 1152, kVitInter = 4304, kVitGroup = 4 * kVitDim;  // vision encoder, 2 x 2 patches per group
+constexpr uint32_t kVitRope = 72, kVitGrid = 48, kVitTile = 2048;  // cosines and sines per patch, side of the learned positions, rows per pass
 constexpr size_t kKvRowBytes = VkLayers::kKvRowBytes;
 constexpr uint32_t kIndexBlocks = S::kIdxBudget / S::kIdxCompressRatio;  // most blocks one token attends to
 constexpr size_t kPlanBytes = 32 + S::kNumExperts * 16 + kExpertBatch * S::kTopK * sizeof(uint32_t);  // Plan in nvfp4_common.glsl
@@ -67,7 +69,8 @@ constexpr uint32_t kRouteWords = sizeof(VkLayers::Route) / sizeof(float);
 enum Pipe : uint32_t {
     kBf16, kRouter, kQ6, kRms, kQsaPrep, kQsaDecode, kGdnPrep, kGdnRecurrent, kGdnOutput, kExpertUp, kExpertDown,
     kSilu, kMix, kResidual, kSwiglu, kPlan, kShared, kPleGate, kPleConv, kQsaIndex, kQsaScore, kQsaSelect,
-    kGemmQ6, kGemmQ6Small, kGemmBf16, kExpertUpGemm, kExpertDownGemm, kExpertCopy, kDfConv, kDfPrep, kDfAttention, kPipes
+    kGemmQ6, kGemmQ6Small, kGemmBf16, kExpertUpGemm, kExpertDownGemm, kExpertCopy, kDfConv, kDfPrep, kDfAttention,
+    kVitNorm, kVitPrep, kVitAttention, kVitGelu, kVitAdd, kPipes
 };
 
 // Push constants. Buffer addresses first, matching the VK_LAYER blocks.
@@ -85,7 +88,7 @@ struct QsaPush {
     uint64_t index_qk, index_q, index_k, index_tail, scores, selected;
     uint32_t position;
     float eps;
-    uint32_t batch, stride, keep_tail, pad;
+    uint32_t batch, stride, keep_tail, first;
 };
 struct PlanPush { uint64_t routes, table, plan; uint32_t batch, up_groups, down_groups, pad; };
 struct DfConvPush { uint64_t x, dyn, base, y; uint32_t side, add; };
@@ -94,6 +97,9 @@ struct DfPush {
     uint32_t position, from, first_head;
     float eps;
 };
+struct VitPrepPush { uint64_t qkv, bias, turns, heads; uint32_t first, patches; };
+struct VitAttentionPush { uint64_t heads, result; uint32_t patches, pad; };
+struct VitGeluPush { uint64_t x, bias; uint32_t dim, exact; };
 struct ConvPush { uint64_t norm, conv, gated, history, residual; uint32_t batch, flags; };
 template <size_t N> using Addrs = std::array<uint64_t, N>;
 constexpr uint32_t kPushBytes = 128;
@@ -165,6 +171,15 @@ struct Drafter {
     uint32_t from{0}, to{0}, bank{0};  // positions in the rings, and the bank that holds the same sequence
 };
 
+// The vision encoder, without its matrices.
+struct Vision {
+    struct Block { Region norm[2], qkv, proj, fc1, fc2; };  // norms, then biases
+    VkLayers::Reader read;  // empty until loaded
+    std::array<Block, kVitBlocks> blocks;
+    Region patch, norm, fc1;
+    std::vector<float> fc2, positions;  // bias of the last matrix, and [grid, grid, 1152]
+};
+
 }  // namespace
 
 struct VkLayers::Impl {
@@ -228,6 +243,7 @@ struct VkLayers::Impl {
     // Activations shared by all layers. The first group holds one full window,
     // the others one pass.
     Region residual, inject, mixed, routes, ple;
+    Region rope;  // [token, 3]
     Region plan, inter, routed;  // one pass of the experts
     Region xn, lo, gate, block;
     Region qkv, z, alpha, beta, attn, prepared, factors;
@@ -238,6 +254,7 @@ struct VkLayers::Impl {
     std::array<Layer, S::kNumLayers> layers{};
     HcRegions final_hc;  // no inject
     Drafter drafter;
+    Vision vision;
     struct { uint32_t pos{0}, tokens{0}, kept{0}; } provisional;  // last provisional window. `kept` tokens wait for a commit.
     std::vector<Region> head;
     Region head_logits;
@@ -528,7 +545,10 @@ struct VkLayers::Impl {
     }
 
     bool store(Region& out, const void* data, uint64_t bytes, std::string& err) {
-        if (!alloc(out, bytes, err)) return false;
+        return alloc(out, bytes, err) && send(out, data, bytes, err);
+    }
+
+    bool send(const Region& out, const void* data, uint64_t bytes, std::string& err) {
         for (uint64_t at = 0, n; at < bytes; at += n) {
             n = std::min<uint64_t>(upload.bytes, bytes - at);
             std::memcpy(upload.mapped, static_cast<const uint8_t*>(data) + at, n);
@@ -642,7 +662,7 @@ struct VkLayers::Impl {
             q6(l.in_b, in, beta, S::kQsaKvDim, n);
             q6(l.index, in, index_in, S::kIdxProjOut, n);
             barrier();
-            const QsaPush push = qsa_push(l, index_in, pos, n, commit);
+            const QsaPush push = qsa_push(l, index_in, pos, t, n, commit);
             const bool sparse = pos + n > S::kIdxBudget;
             run(kQsaPrep, push, S::kQsaQHeads + 2 * S::kQsaKvHeads, n);
             run(kQsaIndex, push, 1 + (sparse ? n * S::kIdxQHeads : 0));
@@ -677,11 +697,11 @@ struct VkLayers::Impl {
         barrier();
     }
 
-    QsaPush qsa_push(const Layer& l, const Region& index_in, uint32_t pos, uint32_t n, bool commit) const {
+    QsaPush qsa_push(const Layer& l, const Region& index_in, uint32_t pos, uint32_t t, uint32_t n, bool commit) const {
         const uint64_t cache_addr = l.kv[bank].addr;
         return {l.params.addr, qkv.addr, alpha.addr, beta.addr, attn.addr, prepared.addr, cache_addr,
                 index_in.addr, index_q.addr, cache_addr + index_offset(), l.history.addr, scores.addr,
-                selected.addr, pos, eps, n, context / S::kIdxCompressRatio, commit ? 0u : 1u, 0};
+                selected.addr, pos, eps, n, context / S::kIdxCompressRatio, commit ? 0u : 1u, t};
     }
 
     // Move every state past the kept tokens of the last provisional window.
@@ -696,7 +716,7 @@ struct VkLayers::Impl {
                 run(kGdnPrep, push, S::kGdnQkvDim / S::kGdnHeadDim);
                 run(kGdnRecurrent, push, S::kGdnValDim);
             } else {
-                run(kQsaIndex, qsa_push(l, l.kept_qkv, pos, n, true), 1);
+                run(kQsaIndex, qsa_push(l, l.kept_qkv, pos, 0, n, true), 1);
             }
             if (l.ple_history.buf)
                 run(kPleConv, ConvPush{ple_norm.addr, l.ple_conv.addr, 0, l.ple_history.addr, 0, n, 4u}, R / 128);
@@ -770,6 +790,82 @@ struct VkLayers::Impl {
         }
         run(kRms, RmsPush{d.x.addr, d.xn.addr, d.norm.addr, eps, 0}, 1, n);
         barrier();
+    }
+
+    // ---- Vision encoder ----
+
+    // One block over `n` patches. `w` holds its four matrices one after the other.
+    void record_vit_block(const Vision::Block& b, const Region& w, const Region& hidden, const Region& normed, const Region& turns,
+                          const Region& heads, const Region& mid, const Region& out, uint32_t n) {
+        auto matrix = [&, at = uint64_t(0)](uint32_t rows, uint32_t cols) mutable {
+            Region r = w;
+            r.addr += at;
+            at += uint64_t(rows) * cols * sizeof(uint16_t);
+            return r;
+        };
+        const Region qkv = matrix(3 * kVitDim, kVitDim), proj = matrix(kVitDim, kVitDim), fc1 = matrix(kVitInter, kVitDim), fc2 = matrix(kVitDim, kVitInter);
+        const auto tiles = [&](auto&& body) {
+            for (uint32_t t = 0; t < n; t += kVitTile) body(t, std::min(kVitTile, n - t));
+        };
+        const auto add = [&](const Region& bias, uint32_t t, uint32_t k) {
+            run(kVitAdd, Addrs<3>{out.addr, hidden.from(t, kVitDim).addr, bias.addr}, kVitDim / 128, k);
+            barrier();
+        };
+        run(kVitNorm, Addrs<3>{hidden.addr, normed.addr, b.norm[0].addr}, n);
+        barrier();
+        tiles([&](uint32_t t, uint32_t k) {
+            bf16(qkv, normed.from(t, kVitDim), mid, 3 * kVitDim, kVitDim, k);
+            barrier();
+            run(kVitPrep, VitPrepPush{mid.addr, b.qkv.addr, turns.addr, heads.addr, t, n}, 5, k);
+            barrier();
+        });
+        run(kVitAttention, VitAttentionPush{heads.addr, normed.addr, n, 0}, (n + 31) / 32, 16);
+        barrier();
+        tiles([&](uint32_t t, uint32_t k) {
+            bf16(proj, normed.from(t, kVitDim), out, kVitDim, kVitDim, k);
+            barrier();
+            add(b.proj, t, k);
+        });
+        run(kVitNorm, Addrs<3>{hidden.addr, normed.addr, b.norm[1].addr}, n);
+        barrier();
+        tiles([&](uint32_t t, uint32_t k) {
+            bf16(fc1, normed.from(t, kVitDim), mid, kVitInter, kVitDim, k);
+            barrier();
+            run(kVitGelu, VitGeluPush{mid.addr, b.fc1.addr, kVitInter / 4, 0}, (kVitInter / 4 + 31) / 32, k);
+            barrier();
+            bf16(fc2, mid, out, kVitDim, kVitInter, k);
+            barrier();
+            add(b.fc2, t, k);
+        });
+    }
+
+    // Learned positions for a grid of `rows` x `cols` patches, stretched from
+    // corner to corner, and the angles of the rotary ones.
+    void place_patches(uint32_t rows, uint32_t cols, std::vector<float>& learned, std::vector<float>& turns) const {
+        learned.resize(size_t(rows) * cols * kVitDim);
+        turns.resize(size_t(rows) * cols * kVitRope);
+        const auto stretch = [](uint32_t i, uint32_t size) {
+            const float at = float(i) * float(kVitGrid - 1) / float(std::max(size - 1, 1u));
+            const uint32_t low = std::min(uint32_t(at), kVitGrid - 1);
+            return std::tuple(low, std::min(low + 1, kVitGrid - 1), at - float(low));
+        };
+        for (uint32_t p = 0; p < rows * cols; ++p) {
+            const uint32_t group = p / 4, row = group / (cols / 2) * 2 + p / 2 % 2, col = group % (cols / 2) * 2 + p % 2;
+            const auto [r0, r1, dr] = stretch(row, rows);
+            const auto [c0, c1, dc] = stretch(col, cols);
+            const float* from[4];
+            for (uint32_t k = 0; k < 4; ++k) from[k] = vision.positions.data() + size_t((k / 2 ? r1 : r0) * kVitGrid + (k % 2 ? c1 : c0)) * kVitDim;
+            const float weight[4]{(1 - dr) * (1 - dc), (1 - dr) * dc, dr * (1 - dc), dr * dc};
+            float* to = learned.data() + size_t(p) * kVitDim;
+            for (uint32_t i = 0; i < kVitDim; ++i)
+                to[i] = weight[0] * from[0][i] + weight[1] * from[1][i] + weight[2] * from[2][i] + weight[3] * from[3][i];
+            float* turn = turns.data() + size_t(p) * kVitRope;
+            for (uint32_t i = 0; i < kVitRope / 2; ++i) {
+                const double angle = (i < kVitRope / 4 ? row : col) * std::pow(10000.0, -double(i % (kVitRope / 4)) / (kVitRope / 4));
+                turn[i] = float(std::cos(angle));
+                turn[kVitRope / 2 + i] = float(std::sin(angle));
+            }
+        }
     }
 
     // [k, vocabulary] logits of consecutive rows, one tile of the head after another.
@@ -1199,7 +1295,10 @@ bool VkLayers::init(Gpu& gpu, std::string& err, float eps, double rope_theta, ui
         !pipeline(kGemmQ6, vk_spv::kSpvGemmQ6) || !pipeline(kGemmQ6Small, vk_spv::kSpvGemmQ6Small) || !pipeline(kGemmBf16, vk_spv::kSpvGemmBf16) ||
         !pipeline(kExpertUpGemm, vk_spv::kSpvExpertUpGemm) || !pipeline(kExpertDownGemm, vk_spv::kSpvExpertDownGemm) ||
         !pipeline(kExpertCopy, vk_spv::kSpvExpertCopy) || !pipeline(kDfConv, vk_spv::kSpvDfConv) ||
-        !pipeline(kDfPrep, vk_spv::kSpvDfPrep) || !pipeline(kDfAttention, vk_spv::kSpvDfAttention)) return fail("Vulkan layer pipeline creation failed");
+        !pipeline(kDfPrep, vk_spv::kSpvDfPrep) || !pipeline(kDfAttention, vk_spv::kSpvDfAttention) ||
+        !pipeline(kVitNorm, vk_spv::kSpvVitNorm) || !pipeline(kVitPrep, vk_spv::kSpvVitPrep) ||
+        !pipeline(kVitAttention, vk_spv::kSpvVitAttention) || !pipeline(kVitGelu, vk_spv::kSpvVitGelu) ||
+        !pipeline(kVitAdd, vk_spv::kSpvVitAdd)) return fail("Vulkan layer pipeline creation failed");
 
     const VkCommandPoolCreateInfo cp{39, nullptr, 0x2u, m.ctx.queue_family};  // resettable buffers
     if (m.vkCreateCommandPool(m.ctx.device, &cp, nullptr, &m.cpool) != 0) return fail("Vulkan command pool failed");
@@ -1234,7 +1333,7 @@ bool VkLayers::init(Gpu& gpu, std::string& err, float eps, double rope_theta, ui
     for (const auto& [region, floats] : scratch)
         if (!m.alloc(*region, uint64_t(floats) * B * sizeof(float), err)) return fail("");
     const std::pair<Region*, uint32_t> window[] = {
-        {&m.residual, R}, {&m.inject, S::kHcCount}, {&m.mixed, H}, {&m.routes, kRouteWords}, {&m.ple, H}};
+        {&m.residual, R}, {&m.inject, S::kHcCount}, {&m.mixed, H}, {&m.routes, kRouteWords}, {&m.ple, H}, {&m.rope, 3}};
     for (const auto& [region, floats] : window)
         if (!m.alloc(*region, uint64_t(floats) * W * sizeof(float), err)) return fail("");
     if (!m.alloc(m.plan, kPlanBytes, err) ||
@@ -1370,8 +1469,10 @@ bool VkLayers::load_layer(uint32_t layer, const Reader& read, std::string& err) 
             params[pairs + j] = std::bit_cast<float>(uint32_t(fixed));
         }
         for (uint32_t j = 0; j < gain_count; ++j) gains[j] += 1.0f;
+        params.push_back(std::bit_cast<float>(uint32_t(m.rope.addr)));
+        params.push_back(std::bit_cast<float>(uint32_t(m.rope.addr >> 32)));
         if (!m.store(l.params, params.data(), params.size() * sizeof(float), err) ||
-            !m.alloc(l.history, uint64_t(S::kIdxCompressRatio - 1) * S::kIdxHeadDim * sizeof(float), err) ||
+            !m.alloc(l.history, kIndexTail * sizeof(float), err) ||
             !m.alloc(l.kv.emplace_back(), kv_bytes(m.context) / S::kNumQsaLayers, err)) return false;
     } else {
         const std::string a = p + ".linear_attn.";
@@ -1686,7 +1787,7 @@ bool VkLayers::set_host_expert(uint32_t layer, uint32_t id, std::span<const uint
 }
 
 bool VkLayers::forward(uint32_t first, uint32_t count, uint32_t pos, std::span<float> x, std::span<const float> ple,
-                       std::string& err, Trace* trace, std::span<float> logits, bool provisional) {
+                       std::string& err, Trace* trace, std::span<float> logits, bool provisional, std::span<const RopePos3D> rope) {
     const uint32_t n = x.size() / R <= W ? uint32_t(x.size() / R) : 0;
     if (!impl_ || !n || (trace && n > B) || x.size() % R || !count || first >= S::kNumLayers || count > S::kNumLayers - first) {
         err = "invalid layer range or token window";
@@ -1701,6 +1802,10 @@ bool VkLayers::forward(uint32_t first, uint32_t count, uint32_t pos, std::span<f
     const bool has_ple = first <= S::kPleLayerIndex && first + count > S::kPleLayerIndex;
     if (has_ple ? ple.size() != size_t(n) * H : !ple.empty()) {
         err = "PLE embeddings must match the window when layer 1 runs, and be empty otherwise";
+        return false;
+    }
+    if (!rope.empty() && rope.size() != n) {
+        err = "RoPE places must match the window";
         return false;
     }
     const bool whole = !first && count == S::kNumLayers;
@@ -1755,6 +1860,8 @@ bool VkLayers::forward(uint32_t first, uint32_t count, uint32_t pos, std::span<f
     const uint64_t tap_base = W * (sizeof(Route) + R * sizeof(float)), tap_bytes = uint64_t(B) * H * sizeof(float);
     std::memcpy(m.upload.mapped, x.data(), x_bytes);
     if (has_ple) std::memcpy(static_cast<uint8_t*>(m.upload.mapped) + x_bytes, ple.data(), ple.size_bytes());
+    auto* places = reinterpret_cast<RopePos3D*>(static_cast<uint8_t*>(m.upload.mapped) + x_bytes + h_bytes);
+    for (uint32_t t = 0; t < n; ++t) places[t] = rope.empty() ? RopePos3D{int32_t(pos + t), int32_t(pos + t), int32_t(pos + t)} : rope[t];
     uint32_t part = 0;
     uint64_t wait_for = 0;  // timeline value that starts the part being recorded
     if (stream) {
@@ -1767,6 +1874,7 @@ bool VkLayers::forward(uint32_t first, uint32_t count, uint32_t pos, std::span<f
     m.record_keep();
     m.copy(m.upload.buf, 0, m.residual.buf, m.residual.offset, x_bytes);
     if (has_ple) m.copy(m.upload.buf, x_bytes, m.ple.buf, m.ple.offset, h_bytes);
+    m.copy(m.upload.buf, x_bytes + h_bytes, m.rope.buf, m.rope.offset, n * sizeof(RopePos3D));
     m.barrier();
 
     for (uint32_t i = first; i < first + count; ++i) {
@@ -1928,6 +2036,140 @@ bool VkLayers::load_drafter(const SafeTensorsArchive& archive, std::string& err)
         if (l.state.buf && (!m.alloc(l.kept_prepared, row * S::kGdnQkvDim, err) || !m.alloc(l.kept_factors, row * 2 * S::kGdnValHeads, err))) return false;
     }
     d.loaded = true;
+    return true;
+}
+
+bool VkLayers::has_vision() const { return impl_ && impl_->vision.read; }
+
+bool VkLayers::load_vision(Reader read, std::string& err) {
+    if (!impl_ || impl_->vision.read) {
+        err = "vision encoder already loaded";
+        return false;
+    }
+    auto& m = *impl_;
+    auto& v = m.vision;
+    const auto host = [&](std::vector<float>& out, const std::string& name, uint32_t rows, uint32_t cols = 1) {
+        out.resize(size_t(rows) * cols);
+        return read("model.visual." + name, rows, cols, Kind::F32, out.data(), err);
+    };
+    std::vector<float> a, b;
+    const auto bias = [&](Region& out, const std::string& name, uint32_t n) {
+        return host(a, name + ".bias", n) && m.store(out, a.data(), n * sizeof(float), err);
+    };
+    const auto norm = [&](Region& out, const std::string& name) {
+        if (!host(a, name + ".weight", kVitDim) || !host(b, name + ".bias", kVitDim)) return false;
+        a.insert(a.end(), b.begin(), b.end());
+        return m.store(out, a.data(), a.size() * sizeof(float), err);
+    };
+    for (uint32_t i = 0; i < kVitBlocks; ++i) {
+        auto& k = v.blocks[i];
+        const std::string p = "blocks." + std::to_string(i) + ".";
+        if (!norm(k.norm[0], p + "norm1") || !norm(k.norm[1], p + "norm2") || !bias(k.qkv, p + "attn.qkv", 3 * kVitDim) ||
+            !bias(k.proj, p + "attn.proj", kVitDim) || !bias(k.fc1, p + "mlp.linear_fc1", kVitInter) ||
+            !bias(k.fc2, p + "mlp.linear_fc2", kVitDim)) return false;
+    }
+    if (!bias(v.patch, "patch_embed.proj", kVitDim) || !norm(v.norm, "merger.norm") || !bias(v.fc1, "merger.linear_fc1", kVitGroup) ||
+        !host(v.fc2, "merger.linear_fc2.bias", H) || !host(v.positions, "pos_embed.weight", kVitGrid * kVitGrid, kVitDim)) return false;
+    v.read = std::move(read);
+    return true;
+}
+
+bool VkLayers::encode_image(std::span<const float> patches, uint32_t rows, uint32_t cols, std::span<float> out, std::string& err) {
+    const uint32_t n = rows <= kMaxPatches && cols <= kMaxPatches ? rows * cols : 0, groups = n / 4;
+    if (!has_vision() || !n || n > kMaxPatches || rows % 2 || cols % 2 || patches.size() != size_t(n) * kPatchDim || out.size() != size_t(groups) * H) {
+        err = "invalid image grid, or no vision encoder";
+        return false;
+    }
+    auto& m = *impl_;
+    auto& v = m.vision;
+    constexpr uint64_t block_bytes = uint64_t(3 * kVitDim + kVitDim + 2 * kVitInter) * kVitDim * sizeof(uint16_t);
+    constexpr uint64_t merger_bytes = uint64_t(kVitGroup + H) * kVitGroup * sizeof(uint16_t);
+    static_assert(2 * block_bytes <= kUploadBytes && merger_bytes <= kUploadBytes);
+
+    // One buffer for the time of this image.
+    struct Lease {
+        Impl& m;
+        uint64_t vram;
+        GpuBuf buf{};
+        ~Lease() {
+            std::string ignored;
+            (void) m.wait(ignored);
+            m.free_buffer(buf);
+            m.vram = vram;
+        }
+    } lease{m, m.vram};
+    Region w, hidden, normed, turns, heads, mid, tile;
+    const uint32_t k = std::min(n, kVitTile);
+    const std::pair<Region*, uint64_t> parts[] = {
+        {&w, merger_bytes}, {&hidden, uint64_t(n) * kVitDim * 4}, {&normed, uint64_t(n) * kVitDim * 4}, {&turns, uint64_t(n) * kVitRope * 4},
+        {&heads, uint64_t(n) * 3 * kVitDim * 4}, {&mid, uint64_t(k) * kVitInter * 4}, {&tile, uint64_t(k) * kVitDim * 4}};
+    uint64_t bytes = 0, addr = 0;
+    for (const auto& [region, size] : parts) {
+        *region = {0, bytes, bytes, size, 0};
+        bytes += (size + 255) & ~255ull;
+    }
+    if (!m.wait(err)) return false;
+    if (!m.make_buffer(lease.buf, bytes, 0x1u, 0, 0x2u, &addr)) {
+        err = "not enough video memory for the image";
+        return false;
+    }
+    for (const auto& [region, size] : parts) {
+        region->buf = lease.buf.buf;
+        region->addr += addr;
+    }
+
+    std::vector<float> learned, angles;
+    m.place_patches(rows, cols, learned, angles);
+    std::vector<uint16_t> patch(size_t(kVitDim) * kPatchDim);
+    if (!v.read("model.visual.patch_embed.proj.weight", kVitDim, kPatchDim, Kind::Bf16, patch.data(), err) ||
+        !m.send(w, patch.data(), patch.size() * sizeof(uint16_t), err) || !m.send(heads, patches.data(), patches.size_bytes(), err) ||
+        !m.send(normed, learned.data(), learned.size() * sizeof(float), err) || !m.send(turns, angles.data(), angles.size() * sizeof(float), err) ||
+        !m.begin(err)) return false;
+    m.barrier();
+    m.bf16(w, heads, hidden, kVitDim, kPatchDim, n);
+    m.barrier();
+    m.run(kVitAdd, Addrs<3>{normed.addr, hidden.addr, v.patch.addr}, kVitDim / 128, n);
+    if (!m.submit(err)) return false;
+
+    // The files fill one half of the upload buffer while the GPU works from the other.
+    const auto matrices = [&](const std::string& prefix, uint8_t* to, std::initializer_list<std::tuple<const char*, uint32_t, uint32_t>> all) {
+        for (const auto& [name, r, c] : all) {
+            if (!v.read("model.visual." + prefix + name + ".weight", r, c, Kind::Bf16, to, err)) return false;
+            to += uint64_t(r) * c * sizeof(uint16_t);
+        }
+        return true;
+    };
+    auto* staging = static_cast<uint8_t*>(m.upload.mapped);
+    for (uint32_t i = 0; i < kVitBlocks; ++i) {
+        const uint64_t at = i % 2 * (kUploadBytes / 2 & ~255ull);
+        if (!matrices("blocks." + std::to_string(i) + ".", staging + at,
+                      {{"attn.qkv", 3 * kVitDim, kVitDim}, {"attn.proj", kVitDim, kVitDim}, {"mlp.linear_fc1", kVitInter, kVitDim}, {"mlp.linear_fc2", kVitDim, kVitInter}}) ||
+            !m.begin(err)) return false;
+        m.barrier();
+        m.copy(m.upload.buf, at, w.buf, w.offset, block_bytes);
+        m.barrier();
+        m.record_vit_block(v.blocks[i], w, hidden, normed, turns, heads, mid, tile, n);
+        if (!m.submit(err)) return false;
+    }
+
+    // Four neighbours become one embedding.
+    if (!m.wait(err) || !matrices("merger.", staging, {{"linear_fc1", kVitGroup, kVitGroup}, {"linear_fc2", H, kVitGroup}}) || !m.begin(err)) return false;
+    m.barrier();
+    m.copy(m.upload.buf, 0, w.buf, w.offset, merger_bytes);
+    m.run(kVitNorm, Addrs<3>{hidden.addr, normed.addr, v.norm.addr}, n);
+    m.barrier();
+    m.bf16(w, normed, heads, kVitGroup, kVitGroup, groups);
+    m.barrier();
+    m.run(kVitGelu, VitGeluPush{heads.addr, v.fc1.addr, kVitDim, 1}, kVitDim / 32, groups);
+    m.barrier();
+    Region last = w;
+    last.addr += uint64_t(kVitGroup) * kVitGroup * sizeof(uint16_t);
+    m.bf16(last, heads, normed, H, kVitGroup, groups);
+    m.barrier();
+    m.copy(normed.buf, normed.offset, m.readback.buf, 0, out.size_bytes());
+    if (!m.flush(err)) return false;
+    const auto* src = static_cast<const float*>(m.readback.mapped);
+    for (size_t i = 0; i < out.size(); ++i) out[i] = src[i] + v.fc2[i % H];
     return true;
 }
 

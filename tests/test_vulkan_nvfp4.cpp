@@ -503,6 +503,7 @@ int main(int argc, char** argv) {
     const bool routed = argc == 3 && std::strcmp(argv[1], "--routed") == 0;
     const bool attention = (argc == 2 || argc == 3) && std::strcmp(argv[1], "--attention") == 0;
     const bool gdn = (argc == 2 || argc == 3) && std::strcmp(argv[1], "--gdn") == 0;
+    const bool vision = (argc == 2 || argc == 3) && std::strcmp(argv[1], "--vision") == 0;
     const bool layer = argc >= 2 && argc <= 4 && std::strcmp(argv[1], "--layer") == 0;
     const bool cache = argc >= 2 && argc <= 4 && std::strcmp(argv[1], "--cache") == 0;
     const bool indexer = argc >= 2 && argc <= 4 && std::strcmp(argv[1], "--index") == 0;
@@ -512,12 +513,12 @@ int main(int argc, char** argv) {
     char* end = nullptr;
     const unsigned long index = (layer || cache) && argc == 4 ? std::strtoul(argv[3], &end, 10) : cache ? 512 : 0;
     const bool bad_index = index >= (cache ? S::kTotalExperts + 1 : S::kNumLayers) || (end && (end == argv[3] || *end));
-    if (bad_index || (!layer && !cache && !indexer && !model && !rows && !draft && !gdn && !attention && !tensor && !routed && (argc > 2 || (argc == 2 && std::strncmp(argv[1], "--", 2) == 0)))) {
-        std::fprintf(stderr, "Usage: extensa-vulkan-test [[--routed] model_dir | --q6 model_dir tensor_name | --attention [model_dir] | --gdn [model_dir] | --layer [model_dir [index]] | --cache [model_dir [slots]] | --index [model_dir [tokens]] | --model model_dir token_file slots [generate] | --logits model_dir token_file slots out_file [lora_dir] | --draft model_dir drafter_dir token_file slots generate]\n");
+    if (bad_index || (!layer && !cache && !indexer && !model && !rows && !draft && !gdn && !attention && !vision && !tensor && !routed && (argc > 2 || (argc == 2 && std::strncmp(argv[1], "--", 2) == 0)))) {
+        std::fprintf(stderr, "Usage: extensa-vulkan-test [[--routed] model_dir | --q6 model_dir tensor_name | --attention [model_dir] | --gdn [model_dir] | --vision [model_dir] | --layer [model_dir [index]] | --cache [model_dir [slots]] | --index [model_dir [tokens]] | --model model_dir token_file slots [generate] | --logits model_dir token_file slots out_file [lora_dir] | --draft model_dir drafter_dir token_file slots generate]\n");
         return 2;
     }
     std::mt19937 rng(7800);
-    std::vector<uint8_t> arena((tensor || attention || gdn || layer || cache || model || rows || draft ? 1 : 3 * S::kTopK) * S::kExpertSlotBytes);
+    std::vector<uint8_t> arena((tensor || attention || gdn || vision || layer || cache || model || rows || draft ? 1 : 3 * S::kTopK) * S::kExpertSlotBytes);
     std::string info;
     Vulkan gpu;
     if (!gpu.init(arena.data(), arena.size(), info, Vulkan::Device::Discrete)) {
@@ -536,6 +537,7 @@ int main(int argc, char** argv) {
     if (cache) return test_vulkan_cache(gpu, argc >= 3 ? argv[2] : nullptr, uint32_t(index)) ? 0 : 1;
     if (layer) return test_vulkan_layer(gpu, argc >= 3 ? argv[2] : nullptr, uint32_t(index)) ? 0 : 1;
     if (gdn) return test_vulkan_gdn(gpu, argc == 3 ? argv[2] : nullptr) ? 0 : 1;
+    if (vision) return test_vulkan_vision(gpu, argc == 3 ? argv[2] : nullptr) ? 0 : 1;
     if (attention) return test_vulkan_attention(gpu, argc == 3 ? argv[2] : nullptr) ? 0 : 1;
 
     extensa::SafeTensorsArchive archive;
@@ -591,6 +593,10 @@ int main(int argc, char** argv) {
     }
     if (!test_vulkan_layer(gpu)) {
         std::fprintf(stderr, "Vulkan layer parity FAILED\n");
+        return 1;
+    }
+    if (!test_vulkan_vision(gpu)) {
+        std::fprintf(stderr, "Vulkan vision parity FAILED\n");
         return 1;
     }
     return 0;

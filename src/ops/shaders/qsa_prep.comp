@@ -38,7 +38,7 @@ void main() {
         // Partial RoPE pairs dimensions [0,32) with [32,64).
         vec4 partner = subgroupShuffle(a, lane ^ 8u);
         if (lane < 16u) {
-            vec4 angle = rope_angle(pos, lane & 7u);
+            vec4 angle = rope_angle(rope_place(t), lane & 7u);
             a = a * cos(angle) + (lane < 8u ? -partner : partner) * sin(angle);
         }
     }

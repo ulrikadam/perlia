@@ -23,7 +23,9 @@ LAYER = [(s, n) for s, n in BOUND if s != "pack_q6"] + [
     ("swiglu", "kSpvSwiglu"), ("moe_plan", "kSpvMoePlan"), ("moe_shared", "kSpvMoeShared"),
     ("ple_gate", "kSpvPleGate"), ("ple_conv", "kSpvPleConv"), ("qsa_index", "kSpvQsaIndex"),
     ("qsa_score", "kSpvQsaScore"), ("qsa_select", "kSpvQsaSelect"),
-    ("df_conv", "kSpvDfConv"), ("df_prep", "kSpvDfPrep"), ("df_attention", "kSpvDfAttention")]
+    ("df_conv", "kSpvDfConv"), ("df_prep", "kSpvDfPrep"), ("df_attention", "kSpvDfAttention"),
+    ("vit_norm", "kSpvVitNorm"), ("vit_prep", "kSpvVitPrep"), ("vit_attention", "kSpvVitAttention"),
+    ("vit_gelu", "kSpvVitGelu"), ("vit_add", "kSpvVitAdd")]
 
 
 def embed(path, namespace, shaders, flags=()):

@@ -557,11 +557,11 @@ def generate_vulkan(args, target_os):
     windows = target_os == "windows"
     exe = ".exe" if windows else ""
     engine = ["src/ops/vk_igpu_nvfp4.cpp", "src/models/qwen4_moe/vk_layers.cpp", "src/models/qwen4_moe/vk_model.cpp",
-              "src/models/qwen4_moe/lora.cpp", "src/core/safetensors.cpp", "src/core/json.cpp", "src/core/io_uring_store.cpp"]
+              "src/models/qwen4_moe/lora.cpp", "src/models/qwen4_moe/vision.cpp", "src/core/safetensors.cpp", "src/core/json.cpp", "src/core/io_uring_store.cpp"]
     targets = {
         "extensa-vulkan-test": ["tests/test_vulkan_nvfp4.cpp", "tests/test_vulkan_attention.cpp",
                                 "tests/test_vulkan_gdn.cpp", "tests/test_vulkan_layer.cpp",
-                                "tests/test_vulkan_model.cpp"] + engine,
+                                "tests/test_vulkan_model.cpp", "tests/test_vulkan_vision.cpp"] + engine,
     }
     if args.vulkan:
         targets["extensa"] = ["src/main_vulkan.cpp", "src/tokenizer/tiktoken_bpe.cpp", "src/models/qwen4_moe/vk_engine.cpp",
@@ -584,7 +584,8 @@ def generate_vulkan(args, target_os):
                    "include/extensa/models/qwen4_moe/vk_engine.hpp include/extensa/models/qwen4_moe/lora.hpp "
                    "src/ops/vk_api.hpp src/ops/vk_igpu_nvfp4_spv.hpp src/ops/vk_router_spv.hpp "
                    "include/extensa/models/qwen4_moe/vk_layers.hpp include/extensa/models/qwen4_moe/vk_model.hpp "
-                   "src/models/qwen4_moe/vk_layers_spv.hpp src/core/cache_paths.hpp")
+                   "src/models/qwen4_moe/vk_layers_spv.hpp src/core/cache_paths.hpp "
+                   "include/extensa/models/qwen4_moe/vision.hpp")
         rules = [
             "rule vulkan",
             f"  command = cl.exe /nologo /std:c++20 /utf-8 /EHsc /MP {opt} /W3 /Iinclude "

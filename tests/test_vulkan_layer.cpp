@@ -23,6 +23,7 @@ using S = extensa::models::qwen4_moe::Qwen4A3BShape;
 using Vulkan = extensa::ops::VkIgpuNvfp4;
 using Engine = extensa::models::qwen4_moe::VkLayers;
 using Doubles = std::vector<double>;
+using extensa::models::qwen4_moe::RopePos3D;
 constexpr uint32_t H = S::kHiddenSize, R = S::kHcStreamDim, B = 16;  // tokens per compared window
 constexpr double kEps = 1e-6, kTheta = 1e7;
 
@@ -209,6 +210,8 @@ public:
         double worst_swap{0}, worst_output{0};
         bool valid{true};
     };
+    std::vector<RopePos3D> places;  // of every token, or empty for text
+
     void attend(std::span<const float> mixed, const uint32_t* chosen, std::span<const float> out, uint32_t full, Sparse& s) {
         const size_t n = mixed.size() / H, first = keys_.size();
         std::vector<Doubles> x(n), k(n), v(n), index(n), y(n);
@@ -336,12 +339,15 @@ private:
         for (auto& t : threads) t.join();
     }
 
-    static void rotate(double* x, const std::vector<float>& gain, size_t pos) {
+    // Place of a token on the three RoPE axes, its position unless there are images.
+    RopePos3D place(size_t pos) const { return places.empty() ? RopePos3D{int32_t(pos), int32_t(pos), int32_t(pos)} : places[pos]; }
+
+    static void rotate(double* x, const std::vector<float>& gain, RopePos3D at) {
         const uint32_t D = uint32_t(gain.size());
         const double inv = 1 / std::sqrt(std::inner_product(x, x + D, x, 0.0) / D + kEps);
         for (uint32_t d = 0; d < D; ++d) x[d] *= inv * gain[d];
         for (uint32_t j = 0; j < 32; ++j) {
-            const double angle = double(pos) * std::pow(kTheta, -double(j) / 32), a = x[j], b = x[j + 32];
+            const double angle = double(j % 3 == 0 ? at.t : j % 3 == 1 ? at.h : at.w) * std::pow(kTheta, -double(j) / 32), a = x[j], b = x[j + 32];
             x[j] = a * std::cos(angle) - b * std::sin(angle);
             x[j + 32] = a * std::sin(angle) + b * std::cos(angle);
         }
@@ -374,7 +380,7 @@ private:
     void append(Doubles& k, Doubles& v, const Doubles& index) {
         constexpr uint32_t D = S::kQsaHeadDim, I = S::kIdxHeadDim;
         const size_t pos = keys_.size();
-        for (uint32_t h = 0; h < S::kQsaKvHeads; ++h) rotate(&k[h * D], k_gain_, pos);
+        for (uint32_t h = 0; h < S::kQsaKvHeads; ++h) rotate(&k[h * D], k_gain_, place(pos));
         round_kv(k);
         round_kv(v);
         keys_.push_back(k);
@@ -384,7 +390,7 @@ private:
             Doubles mean(I);
             for (const auto& key : index_keys_)
                 for (uint32_t d = 0; d < I; ++d) mean[d] += key[d] / 4;
-            rotate(mean.data(), index_k_gain_, pos - 3);
+            rotate(mean.data(), index_k_gain_, place(pos - 3));
             blocks_.push_back(std::move(mean));
             index_keys_.clear();
         }
@@ -404,7 +410,7 @@ private:
         const uint32_t need = (S::kIdxBudget - tail) / 4, count = len / 4;
         Doubles score(count);
         for (uint32_t h = 0; h < S::kIdxQHeads; ++h) {
-            rotate(&query[h * I], index_q_gain_, pos);
+            rotate(&query[h * I], index_q_gain_, place(pos));
             for (uint32_t b = 0; b < count; ++b)
                 score[b] += std::max(0.0, std::inner_product(&query[h * I], &query[h * I] + I, blocks_[b].begin(), 0.0));
         }
@@ -437,7 +443,7 @@ private:
         Doubles q = mul(qkv_, x), y(S::kQsaQDim);
         for (uint32_t h = 0; h < S::kQsaQHeads; ++h) {
             double* query = &q[h * 2 * D];
-            rotate(query, q_gain_, pos);
+            rotate(query, q_gain_, place(pos));
             const uint32_t group = h / 8 * D;
             Doubles score(cells.size());
             for (size_t i = 0; i < cells.size(); ++i)
@@ -724,8 +730,9 @@ bool check_loud_experts(Vulkan& gpu) {
 }
 
 // Layer 3 past the dense attention budget: block choice for every token, and
-// attention output around the 2048-token boundary and at the end.
-bool check_sparse(Vulkan& gpu, const Engine::Reader& read, uint32_t tokens) {
+// attention output around the 2048-token boundary and at the end. With
+// `images`, most tokens have the places of image patches.
+bool check_sparse(Vulkan& gpu, const Engine::Reader& read, uint32_t tokens, bool images = false) {
     constexpr uint32_t layer = 3, budget = S::kIdxBudget;
     std::string err;
     Engine engine;
@@ -739,6 +746,20 @@ bool check_sparse(Vulkan& gpu, const Engine::Reader& read, uint32_t tokens) {
     err.clear();
     if (!engine.init(gpu, err, 1e-6f, 1e7, tokens) || !engine.load_layer(layer, read, err) ||
         !ref.load(gpu, layer, read, err) || !load_experts(engine, layer, read, 0, err)) return fail("Loading layer 3 failed");
+
+    if (images) {
+        extensa::models::qwen4_moe::VisionConfig cfg;
+        std::vector<int32_t> ids(tokens, 1);
+        const std::vector<extensa::models::qwen4_moe::ImageGridTHW> grids{{1, 24, 42}, {1, 66, 40}, {1, 16, 16}};
+        size_t at = 23;
+        for (const auto& g : grids) {  // three images between a few words
+            std::fill_n(ids.begin() + at, g.merged_tokens(), cfg.image_token_id);
+            at += g.merged_tokens() + 41;
+        }
+        int32_t delta = 0;
+        if (at > budget + 64 || !compute_mrope_positions(ids, grids, cfg, ref.places, delta, err)) return fail("Placing the images failed");
+    }
+    const auto rope = [&](uint32_t pos, uint32_t n) { return images ? std::span<const RopePos3D>(ref.places).subspan(pos, n) : std::span<const RopePos3D>{}; };
 
     // Windows of 16 leave the dense range in the middle of a window. The second
     // pass goes one token at a time from there and must agree.
@@ -759,7 +780,7 @@ bool check_sparse(Vulkan& gpu, const Engine::Reader& read, uint32_t tokens) {
                     }
             Engine::Trace trace;
             const auto start = std::chrono::steady_clock::now();
-            if (!engine.forward(layer, 1, pos, in.residual, {}, err, &trace)) return fail("Sparse forward failed");
+            if (!engine.forward(layer, 1, pos, in.residual, {}, err, &trace, {}, false, rope(pos, n))) return fail("Sparse forward failed");
             if (window == B && pos + n == end)
                 seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
             for (uint32_t t = 0; t < n; ++t)
@@ -773,8 +794,8 @@ bool check_sparse(Vulkan& gpu, const Engine::Reader& read, uint32_t tokens) {
         }
         if (window == B) {
             boundary = std::move(outputs);
-            std::printf("QSA indexer tokens=%u selections=%u swapped_blocks=%u worst_gap=%.3g tied=%u attn_out=%.3g "
-                        "last window %.2f ms\n", tokens, s.checked, s.swapped, s.worst_swap, s.tied, s.worst_output, 1e3 * seconds);
+            std::printf("QSA indexer %stokens=%u selections=%u swapped_blocks=%u worst_gap=%.3g tied=%u attn_out=%.3g "
+                        "last window %.2f ms\n", images ? "with images " : "", tokens, s.checked, s.swapped, s.worst_swap, s.tied, s.worst_output, 1e3 * seconds);
             if (s.checked != tokens - budget || s.worst_swap > 2e-6 || s.worst_output > 5e-4) return fail("Sparse attention differs");
         } else {
             if (outputs.size() != boundary.size()) return fail("Sparse windows differ in length");
@@ -795,9 +816,10 @@ bool check_sparse(Vulkan& gpu, const Engine::Reader& read, uint32_t tokens) {
     std::vector<float> x(R);
     for (uint32_t pos = budget + 64; pos < tokens; pos += std::min(B, tokens - pos)) {
         std::vector<float> rest(size_t(std::min(B, tokens - pos)) * R, 0.5f);
-        if (!engine.forward(layer, 1, pos, rest, {}, err)) return fail("Filling the context failed");
+        if (!engine.forward(layer, 1, pos, rest, {}, err, nullptr, {}, false, rope(pos, uint32_t(rest.size() / R)))) return fail("Filling the context failed");
     }
     if (engine.forward(layer, 1, tokens, x, {}, unused)) return fail("Context overflow accepted");
+    if (engine.forward(layer, 1, 0, x, {}, unused, nullptr, {}, false, std::vector<RopePos3D>(2))) return fail("Wrong number of places accepted");
     std::puts("QSA sparse attention PASS");
     return true;
 }
@@ -1076,7 +1098,8 @@ bool check_archive(Vulkan& gpu, const char* dir, uint32_t layer) {
 }  // namespace
 
 bool test_vulkan_layer(Vulkan& gpu, const char* model_dir, uint32_t layer) {
-    const bool ok = model_dir ? check_archive(gpu, model_dir, layer) : check_synthetic(gpu) && check_loud_experts(gpu) && check_cache(gpu) && check_sparse(gpu, synthetic, S::kIdxBudget + 256);
+    const bool ok = model_dir ? check_archive(gpu, model_dir, layer) : check_synthetic(gpu) && check_loud_experts(gpu) && check_cache(gpu) && check_sparse(gpu, synthetic, S::kIdxBudget + 256) &&
+                                      check_sparse(gpu, synthetic, S::kIdxBudget + 256, true);
     if (ok) std::printf("Complete Qwen4 layers (%s) PASS\n", model_dir ? "safetensors" : "synthetic");
     return ok;
 }
@@ -1088,7 +1111,8 @@ bool test_vulkan_index(Vulkan& gpu, const char* model_dir, uint32_t tokens) {
         std::fprintf(stderr, "%s\n", err.c_str());
         return false;
     }
-    return check_sparse(gpu, model_dir ? Engine::safetensors(archive) : Engine::Reader(synthetic), tokens);
+    const Engine::Reader read = model_dir ? Engine::safetensors(archive) : Engine::Reader(synthetic);
+    return check_sparse(gpu, read, tokens) && check_sparse(gpu, read, tokens, true);
 }
 
 bool test_vulkan_cache(Vulkan& gpu, const char* model_dir, uint32_t slots) {

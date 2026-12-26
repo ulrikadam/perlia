@@ -111,7 +111,7 @@ export OPENAI_BASE_URL="http://127.0.0.1:8087/v1"  OPENAI_API_KEY="local-extensa
 
 ## Experimental Vulkan backend on discrete GPUs
 
-`extensa generate`, `extensa serve` and `extensa tokenize` can run without CUDA on a discrete Vulkan GPU (tested on an AMD Radeon RX 7800 XT under Windows). A conversation holds 32,768 tokens by default. `dump-logits`, `inspect` and images still require CUDA. `--lora` accepts a PEFT adapter of `lm_head` alone. `extensa check` tells whether the graphics card is suitable, without the model. This build also needs PCRE2, see the prerequisites above.
+`extensa generate`, `extensa serve` and `extensa tokenize` can run without CUDA on a discrete Vulkan GPU (tested on an AMD Radeon RX 7800 XT under Windows). A conversation holds 32,768 tokens by default. Images are supported (`--image PATH` in `generate`, `image_url` parts with base64 data in `serve`). `dump-logits` and `inspect` still require CUDA. `--lora` accepts a PEFT adapter of `lm_head` alone. `extensa check` tells whether the graphics card is suitable, without the model. This build also needs PCRE2, see the prerequisites above.
 
 ```sh
 python configure.py --vulkan   # on Windows, add --pcre2-dir <prefix>

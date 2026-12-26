@@ -4,6 +4,7 @@
 
 #include "extensa/core/safetensors.hpp"
 #include "extensa/models/qwen4_moe/shape.hpp"
+#include "extensa/models/qwen4_moe/vision.hpp"
 #include "extensa/ops/vk_igpu_nvfp4.hpp"
 
 #include <array>
@@ -103,9 +104,10 @@ public:
     // chosen by the sparse indexer. After a failure the affected layers accept
     // position zero only and the expert cache is empty.
     // A provisional window leaves the sequence where it was, until keep().
+    // `rope` gives the place of each token, or is empty when it is its position.
     bool forward(uint32_t first, uint32_t count, uint32_t pos, std::span<float> residual,
                  std::span<const float> ple, std::string& err, Trace* trace = nullptr,
-                 std::span<float> logits = {}, bool provisional = false);
+                 std::span<float> logits = {}, bool provisional = false, std::span<const RopePos3D> rope = {});
 
     // Speculation with the DFlash2 drafter, a small model that guesses several
     // tokens at once from activations of this one. Load it after the output
@@ -129,6 +131,15 @@ public:
     // The first rows do not depend on how many follow. Up to three cost less.
     bool draft(std::span<const float> x, std::span<DraftRow> out, std::string& err);
 
+    // The vision encoder. Its matrices stay in the files, and go through VRAM
+    // one block at a time for each image. Nothing large remains afterwards.
+    static constexpr uint32_t kPatchDim = 1536, kMaxPatches = 16384;
+    bool load_vision(Reader read, std::string& err);
+    bool has_vision() const;
+    // `patches` is [rows * cols, kPatchDim] in groups of 2 x 2, as from
+    // preprocess_image(). `out` gets one embedding per group, [groups, 2048].
+    bool encode_image(std::span<const float> patches, uint32_t rows, uint32_t cols, std::span<float> out, std::string& err);
+
     // Copies of the sequence state in VRAM, for layers that share one position.
     // Allocate them once every layer is loaded. A snapshot copies the recurrent
     // state only. Its attention cache stays in one of `banks` full-size banks,
@@ -137,11 +148,13 @@ public:
     // another bank when snapshots need the current one. The least recently used
     // bank is recycled and its snapshots are lost.
     static constexpr uint32_t kKvRowBytes = Qwen4A3BShape::kQsaHeadDim + 4 * uint32_t(sizeof(uint16_t));
+    // Keys of the indexer's incomplete block, and the place of its first token.
+    static constexpr uint32_t kIndexTail = (Qwen4A3BShape::kIdxCompressRatio - 1) * Qwen4A3BShape::kIdxHeadDim + 4;
     static constexpr uint64_t snapshot_bytes() {
         using S = Qwen4A3BShape;
         return uint64_t(S::kNumGdnLayers) * (S::kGdnValDim * S::kGdnHeadDim * sizeof(uint16_t) +
                                              (S::kGdnConvKernel - 1) * S::kGdnQkvDim * sizeof(float)) +
-               uint64_t(S::kNumQsaLayers) * (S::kIdxCompressRatio - 1) * S::kIdxHeadDim * sizeof(float) +
+               uint64_t(S::kNumQsaLayers) * kIndexTail * sizeof(float) +
                uint64_t(9) * S::kHcStreamDim * sizeof(float);
     }
     // Keys and values of one bank, plus the normalized keys of the indexer.

@@ -7,6 +7,9 @@
 #include "extensa/server/tool_choice.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <cstring>
 
 namespace extensa::models::qwen4_moe {
 namespace {
@@ -14,6 +17,26 @@ using S = Qwen4A3BShape;
 
 bool starts_with(std::span<const int32_t> tokens, std::span<const int32_t> prefix) {
     return prefix.size() <= tokens.size() && std::equal(prefix.begin(), prefix.end(), tokens.begin());
+}
+
+uint64_t mix(uint64_t h) {  // SplitMix64
+    h = (h ^ (h >> 30)) * 0xBF58476D1CE4E5B9ull;
+    h = (h ^ (h >> 27)) * 0x94D049BB133111EBull;
+    return h ^ (h >> 31);
+}
+
+uint64_t hash_image(const server::RawImagePayload& image, const ImageGridTHW& grid) {
+    uint64_t h = 0;
+    const auto add = [&](uint64_t v) { h = mix((h ^ v) + 0x9E3779B97F4A7C15ull); };
+    add(uint64_t(image.decoded_width) << 32 | image.decoded_height);
+    add(uint64_t(grid.w) << 32 | grid.h);
+    const auto& px = image.decoded_rgb;
+    for (size_t i = 0; i < px.size(); i += 8) {
+        uint64_t v = 0;
+        std::memcpy(&v, &px[i], std::min<size_t>(8, px.size() - i));
+        add(v);
+    }
+    return h;
 }
 }  // namespace
 
@@ -40,7 +63,26 @@ bool VkEngine::forward(std::span<const int32_t> tokens, bool want_logits, std::s
         err = "context length exceeded";
         return false;
     }
-    if (!model_.forward(tokens, std::span(logits_).first(want_logits ? S::kVocabSize : 0), err)) {
+    std::vector<int32_t> ids;
+    std::vector<float> rows;
+    std::span<const RopePos3D> rope;
+    if (!places_.empty()) {
+        const size_t at = history_.size(), end = at + tokens.size();
+        rope = std::span<const RopePos3D>(places_).subspan(at, tokens.size());
+        for (const auto& p : pictures_) {
+            const size_t from = std::max<size_t>(at, p.start), to = std::min<size_t>(end, size_t(p.start) + p.count);
+            if (from >= to) continue;
+            const auto* all = embed(p, err);
+            if (!all) return false;
+            rows.insert(rows.end(), all->begin() + (from - p.start) * S::kHiddenSize, all->begin() + (to - p.start) * S::kHiddenSize);
+        }
+        if (!rows.empty()) {
+            ids.assign(tokens.begin(), tokens.end());
+            for (int32_t& id : ids)
+                if (id < 0) id = model_.vision().image_token_id;
+        }
+    }
+    if (!model_.forward(ids.empty() ? tokens : ids, std::span(logits_).first(want_logits ? S::kVocabSize : 0), err, rope, rows)) {
         std::string ignored;
         reset(ignored);
         return false;
@@ -49,6 +91,31 @@ bool VkEngine::forward(std::span<const int32_t> tokens, bool want_logits, std::s
     tokens_ += tokens.size();
     logits_valid_ = want_logits;
     return true;
+}
+
+// The embeddings of one image. The pointer is valid until the next call.
+const std::vector<float>* VkEngine::embed(const Picture& picture, std::string& err) {
+    constexpr size_t budget = 64u << 20;
+    const auto known = std::ranges::find(embeddings_, picture.hash, &Embedding::hash);
+    if (known != embeddings_.end()) {
+        std::rotate(known, known + 1, embeddings_.end());
+        return &embeddings_.back().rows;
+    }
+    const auto start = std::chrono::steady_clock::now();
+    const RgbImage image{picture.image->decoded_width, picture.image->decoded_height, picture.image->decoded_rgb};
+    PreprocessedImage ready;
+    Embedding next{picture.hash, {}};
+    if (!preprocess_image(image, model_.vision(), ready, err, image_pixels_) || !model_.encode_image(ready, next.rows, err)) return nullptr;
+    size_t bytes = next.rows.size() * sizeof(float);
+    for (const auto& e : embeddings_) bytes += e.rows.size() * sizeof(float);
+    while (!embeddings_.empty() && bytes > budget) {
+        bytes -= embeddings_.front().rows.size() * sizeof(float);
+        embeddings_.erase(embeddings_.begin());
+    }
+    embeddings_.push_back(std::move(next));
+    std::fprintf(stderr, "[extensa] vision: %ux%u image read as %u tokens in %.2fs\n", image.width, image.height, picture.count,
+                 std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count());
+    return &embeddings_.back().rows;
 }
 
 // Extend the current sequence, a prefix of `target`, to its first `end` tokens.
@@ -152,6 +219,78 @@ bool VkEngine::prefill_cached(const std::vector<int32_t>& prompt, uint32_t& cach
         if (!advance(prompt, b, false, cancel, cancelled, err) || !save(false, err)) return false;
     }
     return advance(prompt, prompt.size(), true, cancel, cancelled, err) && save(true, err);
+}
+
+bool VkEngine::validate_image(server::RawImagePayload& image, std::string& err) {
+    if (image.decoded_width && image.decoded_height && image.decoded_rgb.size() == size_t(image.decoded_width) * image.decoded_height * 3) return true;
+    RgbImage decoded;
+    if (!decode_image_bytes(image.bytes.data(), image.bytes.size(), decoded, err)) return false;
+    image.decoded_width = decoded.width;
+    image.decoded_height = decoded.height;
+    image.decoded_rgb = std::move(decoded.pixels);
+    image.bytes = {};
+    return true;
+}
+
+bool VkEngine::prefill_images(const std::vector<int32_t>& prompt, const std::vector<server::RawImagePayload>& images,
+                              std::vector<int32_t>& expanded, uint32_t& cached, std::string& err, uint32_t sys_prefix_hint,
+                              CancelCheck cancel, bool* cancelled) {
+    const auto& cfg = model_.vision();
+    cached = 0;
+    if (cancelled) *cancelled = false;
+    if (!cfg.has_vision) {
+        err = "this model has no vision encoder";
+        return false;
+    }
+    std::vector<ImageGridTHW> grids(images.size());
+    const auto expand = [&](uint64_t pixels) {
+        const uint32_t side = cfg.patch_size * cfg.spatial_merge_size;
+        image_pixels_ = pixels;
+        for (size_t i = 0; i < images.size(); ++i) {
+            uint32_t h = 0, w = 0;
+            if (images[i].decoded_rgb.empty()) {
+                err = "image not decoded";
+                return false;
+            }
+            if (!smart_resize(images[i].decoded_height, images[i].decoded_width, side, cfg.min_pixels, pixels, h, w, err)) return false;
+            grids[i] = {1, h / cfg.patch_size, w / cfg.patch_size};
+        }
+        expanded = prompt;
+        return expand_image_pads(expanded, grids, cfg, err);
+    };
+    // The size of an image does not depend on the others, so that it stays the
+    // same in the next prompt. Many images may not fit that way.
+    if (!expand(model_.max_image_pixels())) return false;
+    if (expanded.size() >= max_ctx() &&
+        !expand(std::clamp<uint64_t>(uint64_t(max_ctx() / 2) / images.size() * 1024, cfg.min_pixels, model_.max_image_pixels()))) return false;
+
+    struct Scene {  // only while this prompt is read
+        VkEngine& e;
+        ~Scene() {
+            e.pictures_.clear();
+            e.places_.clear();
+        }
+    } scene{*this};
+    int32_t delta = 0;
+    if (!compute_mrope_positions(expanded, grids, cfg, places_, delta, err)) return false;
+    // Every image token becomes a number that depends on the whole image, and
+    // the search for a known prefix compares them like any other token.
+    std::vector<int32_t> target = expanded;
+    uint32_t at = 0;
+    for (size_t i = 0; i < images.size(); ++i) {
+        while (expanded[at] != cfg.image_token_id) ++at;
+        const Picture p{&images[i], hash_image(images[i], grids[i]), at, grids[i].merged_tokens(cfg.spatial_merge_size)};
+        for (uint32_t k = 0; k < p.count; ++k) target[at + k] = int32_t(uint32_t(mix(p.hash + k)) | 0x80000000u);
+        pictures_.push_back(p);
+        at += p.count;
+    }
+    // Another question about the same images continues from the end of the last one.
+    std::vector<uint32_t> hints;
+    if (!pictures_.empty()) {
+        hints.push_back(at + 1);
+        if (sys_prefix_hint > pictures_[0].start) sys_prefix_hint = 0;
+    }
+    return prefill_cached(target, cached, err, sys_prefix_hint, hints, cancel, cancelled);
 }
 
 server::CompactPrefixStatus VkEngine::compact_prefix(const std::vector<int32_t>& base, const std::vector<int32_t>& suffix,

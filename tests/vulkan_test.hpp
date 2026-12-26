@@ -12,6 +12,7 @@ bool test_vulkan_layer(extensa::ops::VkIgpuNvfp4& gpu, const char* model_dir = n
 // Expert cache. With a directory, stream the experts of safetensors layers 0-4.
 bool test_vulkan_index(extensa::ops::VkIgpuNvfp4& gpu, const char* model_dir, uint32_t tokens);
 bool test_vulkan_cache(extensa::ops::VkIgpuNvfp4& gpu, const char* model_dir = nullptr, uint32_t slots = 512);
+bool test_vulkan_vision(extensa::ops::VkIgpuNvfp4& gpu, const char* model_dir = nullptr);
 bool test_vulkan_sampling();  // CPU only
 // Full model on a file of whitespace-separated token IDs, then `generate` greedy tokens.
 bool test_vulkan_draft(extensa::ops::VkIgpuNvfp4& gpu, const char* model_dir, const char* drafter_dir, const char* token_file,
