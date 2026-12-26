@@ -30,7 +30,7 @@ using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("Perlia")]
 [assembly: AssemblyProduct("Perlia")]
-[assembly: AssemblyVersion("0.2.0.0")]  // also the version of the installer
+[assembly: AssemblyVersion("0.3.0.0")]  // also the version of the installer
 
     // A group of processes that Windows ends with this program, or when the group is closed.
     sealed class Job : IDisposable
@@ -235,6 +235,10 @@ namespace Perlia
         public readonly Dictionary<string, byte[]> Photos = new Dictionary<string, byte[]>();  // pictures of its questions used since the program started
         public readonly List<Source> Sources = new List<Source>();
         public readonly HashSet<string> Links = new HashSet<string>();  // keys of the addresses in the pages shown to the model since the program started
+        public readonly Dictionary<string, int> Uses = new Dictionary<string, int>();  // of each tool, answers that were stopped included: see Launcher.Record
+        public bool Unsure;         // it began before Uses was kept
+        public double Scale = 1;    // tokens counted by the engine for one that was estimated
+        public Sent Sent;           // with its last answer, null if the engine has not answered since the program started
         public readonly HashSet<string> Trusted = new HashSet<string>();  // tools of extensions allowed for the whole discussion, until the program closes
         public StackPanel Panel;  // the messages on screen, null while another discussion is open
         public RadioButton Row;   // null before the first question
@@ -310,7 +314,7 @@ namespace Perlia
 
     enum State { Stopped, Loading, Ready, Asleep, Stopping, Failed }
 
-    sealed class Launcher
+    sealed partial class Launcher  // the panel on the right is in Backstage.cs
     {
         static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
         static readonly string SettingsPath = Path.Combine(
@@ -323,7 +327,7 @@ namespace Perlia
         readonly Ellipse stateDot;
         readonly TextBlock stateText, stateDetail, temperatureText, engineHint;
         readonly Button powerButton, browseButton, draftButton, copyButton, sendButton;
-        readonly ComboBox effortBox, lengthBox, contextBox, sleepBox, languageBox;
+        readonly ComboBox effortBox, lengthBox, compactBox, contextBox, sleepBox, languageBox;
         readonly Slider temperatureSlider;
         readonly TextBox modelBox, draftBox, slotsBox, portBox, addressBox, inputBox, logBox, searchBox;
         readonly TextBlock temperatureHint, welcomeHint, placeholder, searchPlaceholder, listHint, composerHint, filesNote;
@@ -402,6 +406,7 @@ namespace Perlia
             sendButton = Find<Button>("SendButton");
             effortBox = Find<ComboBox>("EffortBox");
             lengthBox = Find<ComboBox>("LengthBox");
+            compactBox = Find<ComboBox>("CompactBox");
             contextBox = Find<ComboBox>("ContextBox");
             sleepBox = Find<ComboBox>("SleepBox");
             languageBox = Find<ComboBox>("LanguageBox");
@@ -470,10 +475,12 @@ namespace Perlia
             reportNote = Find<TextBlock>("ReportNote");
             reportCopyButton = Find<Button>("ReportCopyButton");
 
+            BuildBackstage();
             effortBox.Items.Add(new Choice(Lang.T("Sans réflexion"), "off", Lang.T("Répond tout de suite. Pour les questions simples.")));
             effortBox.Items.Add(new Choice(Lang.T("Réflexion légère"), "low", Lang.T("Réfléchit un peu avant de répondre. Convient à la plupart des questions.")));
             effortBox.Items.Add(new Choice(Lang.T("Réflexion moyenne"), "medium", Lang.T("Prend plus de temps. Pour les questions en plusieurs étapes.")));
             effortBox.Items.Add(new Choice(Lang.T("Réflexion poussée"), "high", Lang.T("Pour le code, les maths et les problèmes difficiles. Plus lent à répondre.")));
+            Fill(compactBox, Lang.T("Proposer un résumé"), "ask", Lang.T("Résumer sans demander"), "on");
             Fill(lengthBox, Lang.T("Courte (500 tokens)"), "500", Lang.T("Normale (2 000 tokens)"), "2000", Lang.T("Longue (4 000 tokens)"), "4000",
                  Lang.T("Très longue (8 000 tokens)"), "8000");
             Fill(contextBox, Lang.T("Courte (8 000 tokens)"), "8192", Lang.T("Normale (32 000 tokens)"), "32768",
@@ -740,7 +747,9 @@ namespace Perlia
             "Ground", "#151A1B", "#F4F7F6", "Panel", "#1C2324", "#FFFFFF", "Raised", "#273133", "#E8EEEC", "Field", "#151A1B", "#F4F7F6",
             "Line", "#3A4749", "#CDD7D3", "Code", "#222B2D", "#E9EFEC", "Ink", "#E6ECEB", "#1A2220", "Muted", "#A3B0AF", "#53605C",
             "Accent", "#5CC4AB", "#0F6B5C", "AccentInk", "#0C1B17", "#FFFFFF", "Good", "#5FD08A", "#178A4C", "Warn", "#E8B04A", "#B87700",
-            "Bad", "#F0776A", "#C0392B", "Sleep", "#7FB0E8", "#2F6FB0", "Off", "#7C8988", "#8A9692"
+            "Bad", "#F0776A", "#C0392B", "Sleep", "#7FB0E8", "#2F6FB0", "Off", "#7C8988", "#8A9692",
+            // The parts of a bar. Next to each other in this order, or with one left out, color-blind people can tell them apart.
+            "Chart1", "#338CED", "#257DE0", "Chart2", "#D28E05", "#F2A600", "Chart3", "#00A888", "#00B894", "Chart4", "#E76624", "#F47230"
         };
 
         void ApplyTheme()
@@ -750,6 +759,7 @@ namespace Perlia
             themeButton.Content = dark ? "\uE706" : "\uE708";
             themeButton.ToolTip = dark ? Lang.T("Passer en mode clair") : Lang.T("Passer en mode sombre");
             System.Windows.Automation.AutomationProperties.SetName(themeButton, (string)themeButton.ToolTip);
+            foreach (var drawn in new UIElement[] { memoryBar, answerBar, cardBar, busyBar, ramBar, curve }) drawn.InvalidateVisual();
             var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
             if (handle == IntPtr.Zero) return;
             // Older versions of Windows refuse these attributes and keep their usual title bar.
@@ -783,6 +793,7 @@ namespace Perlia
             Func<string, string, string> get = (key, fallback) => saved.ContainsKey(key) ? saved[key] : fallback;
             Select(effortBox, get("effort", ""), "low");
             Select(lengthBox, get("length", ""), "2000");
+            Select(compactBox, get("compact", ""), "ask");
             Select(contextBox, get("context", ""), "32768");
             Select(sleepBox, get("sleep", ""), "600");
             Select(languageBox, Lang.Code, "en");
@@ -802,6 +813,8 @@ namespace Perlia
             webAccepted = get("webaccepted", "") == "yes";
             webButton.IsChecked = webAccepted && get("web", "") == "on";
             Select(updatesBox, get("updates", ""), "on");
+            backstageOpen = get("backstage", "") == "on";
+            FoldedSections = get("folded", "");
             skillsOff.UnionWith(get("skillsoff", "").Split(',').Where(n => n.Length > 0));
         }
 
@@ -812,11 +825,12 @@ namespace Perlia
                 Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath));
                 File.WriteAllLines(SettingsPath, new[]
                 {
-                    "effort=" + Value(effortBox), "length=" + Value(lengthBox), "context=" + Value(contextBox),
+                    "effort=" + Value(effortBox), "length=" + Value(lengthBox), "compact=" + Value(compactBox), "context=" + Value(contextBox),
                     "sleep=" + Value(sleepBox), "temperature=" + temperatureSlider.Value.ToString("0.0", Invariant),
                     "model=" + modelBox.Text.Trim(), "dflash=" + draftBox.Text.Trim(), "slots=" + slotsBox.Text.Trim(), "port=" + portBox.Text.Trim(),
                     "theme=" + (dark ? "dark" : "light"), "web=" + (webButton.IsChecked == true ? "on" : "off"), "webaccepted=" + (webAccepted ? "yes" : "no"),
-                    "skillsoff=" + string.Join(",", skillsOff), "language=" + Value(languageBox), "updates=" + Value(updatesBox)
+                    "skillsoff=" + string.Join(",", skillsOff), "language=" + Value(languageBox), "updates=" + Value(updatesBox),
+                    "backstage=" + (backstageOpen ? "on" : "off"), "folded=" + FoldedSections
                 });
             }
             catch (IOException) { }
@@ -1236,6 +1250,7 @@ namespace Perlia
                                        (documents ? Lang.T(" Les mots cherchés, parfois tirés de vos documents, et les adresses lues passent par Internet.") : Lang.T(" Les mots cherchés et les adresses lues passent par Internet."))
                                : light && Extended ? Lang.T("Vos compétences demandent une réflexion légère.")
                                                    : Lang.T("Entrée pour envoyer, Maj+Entrée pour aller à la ligne."));
+            ShowBackstageSoon();
         }
 
         void Fail(string message)
@@ -1318,6 +1333,11 @@ namespace Perlia
             logBox.ScrollToEnd();
         }
 
+        void ShowSpeed(string tokens, double speed)
+        {
+            Detail(Lang.T("{0}\nDernière réponse : {1} tokens, {2} par seconde", gpu, tokens, Math.Round(speed)));
+        }
+
         void OnLine(string line)
         {
             Log(line);
@@ -1326,15 +1346,19 @@ namespace Perlia
             if ((m = Regex.Match(line, @"^\[extensa\] (.+?) \| ready in")).Success)
             {
                 gpu = Regex.Replace(m.Groups[1].Value, @"\s+", " ");
+                if (meter != null && state == State.Asleep) meter.Enter(Phase.Reading);
                 if (state == State.Asleep) SetState(State.Ready);
             }
             else if (line.Contains("listening on")) SetState(State.Ready);
             else if (line.Contains("idle: releasing VRAM")) SetState(State.Asleep);
             else if ((m = Regex.Match(line, @"^\[extensa\] (\d+) experts preloaded")).Success) Detail(Lang.T("{0}\n{1} experts préchargés", gpu, m.Groups[1].Value));
-            else if ((m = Regex.Match(line, @"gen=(\d+) \(([\d.]+) tok/s")).Success)
-                Detail(Lang.T("{0}\nDernière réponse : {1} tokens, " +
-                       "{2} par seconde", gpu, m.Groups[1].Value, Math.Round(double.Parse(m.Groups[2].Value, Invariant))));
+            else if ((m = Regex.Match(line, @"req=(\S+) .*gen=(\d+) \(([\d.]+) tok/s")).Success)
+            {
+                // A request of this window is only a part of its answer, which has its own figures. The others come from other programs.
+                if (!asked.Remove(m.Groups[1].Value)) ShowSpeed(m.Groups[2].Value, double.Parse(m.Groups[3].Value, Invariant));
+            }
             else if (line.Contains("error")) problem = line;
+            if ((m = Regex.Match(line, @"dflash2=([\d.]+)/r")).Success) lastSpeculation = double.Parse(m.Groups[1].Value, Invariant).ToString("0.0", Lang.Culture);
         }
 
         void OnExit(int code)
@@ -1378,6 +1402,7 @@ namespace Perlia
                         chat.Sources.Add(new Source { Title = Get(source, "title") as string ?? "", Url = Get(source, "url") as string ?? "" });
                     chat.Title = Get(data, "title") as string ?? "";
                     chat.Folder = Get(data, "folder") as string;
+                    ReadUses(chat, data);
                     if (!DateTime.TryParse(Get(data, "updated") as string, Invariant, DateTimeStyles.RoundtripKind, out chat.Updated))
                         chat.Updated = File.GetLastWriteTime(file);
                 }
@@ -1412,6 +1437,9 @@ namespace Perlia
                 if (files.Count > 0) message["files"] = files;
                 var work = (Get(saved, "work") as IList ?? new object[0]).Cast<object>().Where(w => Get(w, "shown") is string).ToList();
                 if (work.Count > 0) message["work"] = work;
+                if (Get(saved, "figures") != null) message["figures"] = Get(saved, "figures");
+                if (Get(saved, "summary") is string) message["summary"] = Get(saved, "summary");
+                if (Equals(Get(saved, "keeps"), true)) message["keeps"] = true;
                 var versions = (Get(saved, "versions") as IList ?? new object[0]).Cast<object>().Select(ReadMessages).Where(v => v.Count > 0).ToList();
                 if (versions.Count > 0) SetVersions(message, versions, Math.Max(0, Math.Min(versions.Count, Get(saved, "version") as int? ?? 0)));
             }
@@ -1428,7 +1456,8 @@ namespace Perlia
                 File.WriteAllText(fresh, json.Serialize(new Dictionary<string, object>
                 {
                     { "title", chat.Title }, { "updated", chat.Updated.ToString("o", Invariant) }, { "folder", chat.Folder }, { "messages", chat.Messages },
-                    { "sources", chat.Sources.Select(s => new Dictionary<string, object> { { "title", s.Title }, { "url", s.Url } }) }
+                    { "sources", chat.Sources.Select(s => new Dictionary<string, object> { { "title", s.Title }, { "url", s.Url } }) },
+                    { "uses", chat.Uses }, { "unsure", chat.Unsure }, { "scale", Math.Round(chat.Scale, 3) }
                 }));
                 // A crash while writing must not cost the previous version.
                 if (File.Exists(path)) File.Replace(fresh, path, null); else File.Move(fresh, path);
@@ -1602,6 +1631,7 @@ namespace Perlia
         {
             foreach (var name in new[] { "Chat", "Extensions", "Settings", "Help", "Log" })
                 Find<FrameworkElement>(name + "Page").Visibility = name == shown ? Visibility.Visible : Visibility.Collapsed;
+            ShowBackstage();
         }
 
         void Open(Chat chat)
@@ -1649,6 +1679,7 @@ namespace Perlia
                 Render(chat, AddAnswer(chat.Panel), (string)message["content"], steps != null, true);
                 AddEnd(chat, chat.Panel, message);
             }
+            ShowSummary(chat);
         }
 
         StackPanel AddQuestion(Chat chat, Dictionary<string, object> message)
@@ -1862,8 +1893,7 @@ namespace Perlia
 
         static int Tokens(Dictionary<string, object> message)
         {
-            int end;
-            return Documents.Tokens((string)message["content"], int.MaxValue, out end) + Files(message).Sum(f => Documents.Tokens((string)Get(f, "text"), int.MaxValue, out end) + (Get(f, "size") as int? ?? 0) + 40);
+            return Estimate((string)message["content"]) + DocumentTokens(message);
         }
 
         // How many tokens of the text of each document the next question can hold: the short ones whole, the others share what
@@ -1871,7 +1901,7 @@ namespace Perlia
         // Keeps room for the answer, a few more questions, and the pages found on the web.
         Dictionary<Document, int> Shares(Chat chat)
         {
-            int room = Math.Max(0, int.Parse(Value(contextBox)) - int.Parse(Value(lengthBox)) - extraTokens - chat.Messages.Sum(m => Tokens(m)));
+            int room = Math.Max(0, int.Parse(Value(contextBox)) - int.Parse(Value(lengthBox)) - extraTokens - Seen(chat).Sum());
             room = (webButton.IsChecked == true ? room / 2 : room / 4 * 3) - chat.Files.Sum(f => f.Scan.Image == null ? 0 : f.Scan.Image.Tokens);
             var shares = new Dictionary<Document, int>();
             foreach (var file in chat.Files.OrderBy(f => f.Tokens))
@@ -2215,6 +2245,7 @@ namespace Perlia
                       : call.Name == "read_file" ? line > 1 ? Lang.T("Lecture du fichier : {0} (à partir de la ligne {1})", path, line) : Lang.T("Lecture du fichier : {0}", path)
                       : path.Trim('/', '\\', '.').Length > 0 ? Lang.T("Contenu du dossier : {0}", path) : Lang.T("Contenu du dossier");
             if (tokens < 200) return Lang.T("Il n’y a plus de place pour lire. Termine avec ce que tu as.");
+            Record(chat, "folder");
             bool follow = chat == current && AtEnd();
             var step = AddStep(trail, shown);
             if (follow) chatScroll.ScrollToEnd();
@@ -2387,11 +2418,17 @@ namespace Perlia
                 about.MaxHeight = 60;
                 about.TextTrimming = TextTrimming.CharacterEllipsis;
                 about.ToolTip = skill.Description.Length > 160 ? new TextBlock { Text = skill.Description, TextWrapping = TextWrapping.Wrap, MaxWidth = 420 } : null;
-                AddRow(skillsList, skill.Title, !skillsOff.Contains(skill.Name), on => { if (on) skillsOff.Remove(skill.Name); else skillsOff.Add(skill.Name); SaveSettings(); },
+                AddRow(skillsList, skill.Title, !skillsOff.Contains(skill.Name), on => Turn(skill, on),
                        new[] { about }, Small(Lang.T("Modifier"), () => EditSkill(skill)), Small(Lang.T("Retirer"), () => RemoveSkill(skill)));
             }
             skillsCard.Visibility = skills.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             Refresh();
+        }
+
+        void Turn(Skill skill, bool on)
+        {
+            if (on) skillsOff.Remove(skill.Name); else skillsOff.Add(skill.Name);
+            SaveSettings();
         }
 
         // Without a skill, starts a new one.
@@ -2517,17 +2554,19 @@ namespace Perlia
                     buttons.Add(Small(Lang.T("Outils"), () => tools.Visibility = tools.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible));
                 }
                 buttons.Add(Small(Lang.T("Retirer"), () => RemoveServer(server)));
-                AddRow(serversList, target.Name, target.On, on =>
-                {
-                    target.On = on;
-                    SaveServers();
-                    if (on) Try(server);
-                    else { var closed = server.Close(); }
-                    ShowServers();
-                }, about, buttons.ToArray());
+                AddRow(serversList, target.Name, target.On, on => Turn(server, on), about, buttons.ToArray());
             }
             serversCard.Visibility = servers.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             Refresh();
+        }
+
+        void Turn(McpServer server, bool on)
+        {
+            server.Target.On = on;
+            SaveServers();
+            if (on) Try(server);
+            else { var closed = server.Close(); }
+            ShowServers();
         }
 
         // Opens a connection from the page, to show whether it works. The first time, a program may have to be downloaded.
@@ -2688,6 +2727,7 @@ namespace Perlia
             int line;
             if (!int.TryParse(Convert.ToString(Get(arguments, "from_line"), Invariant), out line)) line = 1;
             if (room / 5 < 200) return Lang.T("Il n’y a plus de place pour lire. Termine avec ce que tu as.");
+            Record(chat, "skill:" + skill.Name);
             bool follow = chat == current && AtEnd();
             var shown = file.Length > 0 ? Lang.T("Compétence : {0}, fichier {1}", skill.Title, file) : Lang.T("Compétence : {0}", skill.Title);
             var step = AddStep(trail, shown);
@@ -2732,6 +2772,7 @@ namespace Perlia
             var step = AddStep(trail, shown);
             if (follow) chatScroll.ScrollToEnd();
             wait(Lang.T("{0} travaille…", server.Target.Name));
+            Record(chat, KeyOf(server));
             string text;
             try
             {
@@ -2804,6 +2845,7 @@ namespace Perlia
             ShowMessages(chat);
             var unsaved = SaveChat(chat);
             if (unsaved != null) AddNote(chat.Panel, Lang.T("Cette discussion n’a pas pu être enregistrée : {0}", unsaved));
+            Refresh();
             inputBox.Focus();
         }
 
@@ -2997,49 +3039,63 @@ namespace Perlia
             return message;
         }
 
-        // The discussion as the engine must receive it. Of earlier searches, only the list of pages is repeated.
-        List<object> History(Chat chat, bool web, string folder, Extras extras)
+        // The discussion as the engine must receive it. A summary takes the place of the messages that it covers.
+        List<object> History(Chat chat, string rules, bool web)
         {
-            var messages = new List<object> { Message("system", Rules(web, folder, extras)) };
-            foreach (var message in chat.Messages)
+            var messages = new List<object> { Message("system", rules) };
+            int at = Summarized(chat);
+            if (at >= 0)
             {
-                var steps = web ? Get(message, "web") as IList : null;
-                if (steps != null && steps.Count > 0)
-                {
-                    var calls = steps.Cast<object>().Select((step, i) => new Call { Id = "call_" + i, Name = (string)Get(step, "tool"), Arguments = (string)Get(step, "arguments") }).ToList();
-                    messages.Add(Calling(calls, new Reply()));
-                    for (int i = 0; i < calls.Count; i++)
-                    {
-                        var pages = Pages(chat, steps[i]).Select(n => "[" + n + "] " + chat.Sources[n - 1].Title + "\n" + chat.Sources[n - 1].Url);
-                        messages.Add(Result(calls[i].Id, Lang.T("{0}\n(Extraits effacés. Cherche ou lis de nouveau si nécessaire.)", string.Join("\n", pages))));
-                    }
-                }
-                // The documents go in a message of their own: the engine can start again from the end of the one before last,
-                // and does not have to read them for each new question.
-                var parts = new List<object>();  // each picture, then what is known about it
-                var files = "";
-                foreach (var file in Files(message))
-                {
-                    var photo = PhotoOf(chat, file);
-                    if (photo != null)
-                    {
-                        if (files.Length > 0) parts.Add(Part(files));
-                        files = "";
-                        parts.Add(Part(photo));
-                    }
-                    var text = (string)Get(file, "text");
-                    if (text.Length == 0) text = photo != null ? Lang.T("(C’est l’image ci-dessus.)") : Lang.T("(Cette image n’est plus sur ce PC.)");
-                    files += (files.Length > 0 ? "\n\n" : "") + "<document nom=\"" + Get(file, "name") + "\"" +
-                        (Get(file, "part") is int ? " extrait=\"" + Lang.T("{0} du document", Percent((int)Get(file, "part"))) + "\"" : "") + ">\n" + text + "\n</document>";
-                }
-                if (parts.Count > 0) parts.Add(Part(files));
-                if (files.Length > 0) messages.Add(parts.Count > 0 ? new Dictionary<string, object> { { "role", "user" }, { "content", parts } } : Message("user", files));
-                messages.Add(Message((string)message["role"], (string)message["content"]));
-                // Not as calls: with their contents left out, the model would take them as an example and write empty files.
-                var work = Work(message).Select(step => (string)step["shown"] + (step.ContainsKey("undone") ? Lang.T(" (annulé ensuite par l’utilisateur)") : "")).ToList();
-                if (work.Count > 0) messages.Add(Message("user", Lang.T("(Note de l’application, pour mémoire. Fait pendant cette réponse :\n{0}\nLe contenu lu n’est plus visible : relis un fichier avant de t’y fier.)", string.Join("\n", work))));
+                if (Keeps(chat.Messages[at])) foreach (var message in chat.Messages.Take(at + 1)) TellFiles(messages, chat, message);
+                messages.Add(Message("user", Recall((string)chat.Messages[at]["summary"])));
             }
+            foreach (var message in chat.Messages.Skip(at + 1)) Tell(messages, chat, message, web);
             return messages;
+        }
+
+        // Adds a message of the discussion for the engine. Of earlier searches, only the list of pages is repeated.
+        void Tell(List<object> messages, Chat chat, Dictionary<string, object> message, bool web)
+        {
+            var steps = web ? Get(message, "web") as IList : null;
+            if (steps != null && steps.Count > 0)
+            {
+                var calls = steps.Cast<object>().Select((step, i) => new Call { Id = "call_" + i, Name = (string)Get(step, "tool"), Arguments = (string)Get(step, "arguments") }).ToList();
+                messages.Add(Calling(calls, new Reply()));
+                for (int i = 0; i < calls.Count; i++)
+                {
+                    var pages = Pages(chat, steps[i]).Select(n => "[" + n + "] " + chat.Sources[n - 1].Title + "\n" + chat.Sources[n - 1].Url);
+                    messages.Add(Result(calls[i].Id, Lang.T("{0}\n(Extraits effacés. Cherche ou lis de nouveau si nécessaire.)", string.Join("\n", pages))));
+                }
+            }
+            TellFiles(messages, chat, message);
+            messages.Add(Message((string)message["role"], (string)message["content"]));
+            // Not as calls: with their contents left out, the model would take them as an example and write empty files.
+            var work = Work(message).Select(step => (string)step["shown"] + (step.ContainsKey("undone") ? Lang.T(" (annulé ensuite par l’utilisateur)") : "")).ToList();
+            if (work.Count > 0) messages.Add(Message("user", Lang.T("(Note de l’application, pour mémoire. Fait pendant cette réponse :\n{0}\nLe contenu lu n’est plus visible : relis un fichier avant de t’y fier.)", string.Join("\n", work))));
+        }
+
+        // The documents go in a message of their own: the engine can start again from the end of the one before last,
+        // and does not have to read them for each new question.
+        void TellFiles(List<object> messages, Chat chat, Dictionary<string, object> message)
+        {
+            var parts = new List<object>();  // each picture, then what is known about it
+            var files = "";
+            foreach (var file in Files(message))
+            {
+                var photo = PhotoOf(chat, file);
+                if (photo != null)
+                {
+                    if (files.Length > 0) parts.Add(Part(files));
+                    files = "";
+                    parts.Add(Part(photo));
+                }
+                var text = (string)Get(file, "text");
+                if (text.Length == 0) text = photo != null ? Lang.T("(C’est l’image ci-dessus.)") : Lang.T("(Cette image n’est plus sur ce PC.)");
+                files += (files.Length > 0 ? "\n\n" : "") + "<document nom=\"" + Get(file, "name") + "\"" +
+                    (Get(file, "part") is int ? " extrait=\"" + Lang.T("{0} du document", Percent((int)Get(file, "part"))) + "\"" : "") + ">\n" + text + "\n</document>";
+            }
+            if (parts.Count > 0) parts.Add(Part(files));
+            if (files.Length > 0) messages.Add(parts.Count > 0 ? new Dictionary<string, object> { { "role", "user" }, { "content", parts } } : Message("user", files));
         }
 
         // Whether a call read from a file can be sent to the engine again.
@@ -3110,6 +3166,7 @@ namespace Perlia
             if (follow) chatScroll.ScrollToEnd();
             var text = new StringBuilder();
             var numbers = new List<object>();
+            Record(chat, search ? "search" : "page");
             try
             {
                 var pages = (await internet.Call(tool, request, cancel)).Cast<object>().Where(p => Web.Key(Get(p, "url") as string) != null).Take(search ? 6 : 1).ToList();
@@ -3152,6 +3209,8 @@ namespace Perlia
             {
                 Content = new StringContent(json.Serialize(request), Encoding.UTF8, "application/json")
             };
+            var measured = meter;
+            measured.Enter(state == State.Asleep ? Phase.Starting : Phase.Reading);
             using (var response = await http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancel))
             using (var stream = await response.Content.ReadAsStreamAsync())
             using (cancel.Register(response.Dispose))  // reads do not observe the token
@@ -3159,35 +3218,55 @@ namespace Perlia
             {
                 if (!response.IsSuccessStatusCode) reply.Error = ErrorIn(await reader.ReadToEndAsync()) ?? Lang.T("erreur {0}", (int)response.StatusCode);
                 string line;
+                bool first = true;
                 while (reply.Error == null && (line = await reader.ReadLineAsync()) != null)
                 {
                     if (!line.StartsWith("data: ") || line == "data: [DONE]") continue;
                     var data = line.Substring(6);
                     if ((reply.Error = ErrorIn(data)) != null) break;
-                    var choices = Get(json.DeserializeObject(data), "choices") as IList;
+                    var part = json.DeserializeObject(data);
+                    var choices = Get(part, "choices") as IList;
+                    var id = Get(part, "id") as string;
+                    if (id != null && first) asked.Add(id);
+                    first = false;
+                    var usage = Get(part, "usage");
+                    if (usage != null)
+                    {
+                        Func<object, string, int> count = (from, key) => Get(from, key) as int? ?? 0;
+                        measured.Count(count(usage, "prompt_tokens"), count(Get(usage, "prompt_tokens_details"), "cached_tokens"),
+                                       count(usage, "completion_tokens"), count(Get(usage, "completion_tokens_details"), "reasoning_tokens"));
+                    }
                     if (choices == null || choices.Count == 0) continue;
                     reply.Finish = Get(choices[0], "finish_reason") as string ?? reply.Finish;
                     var delta = Get(choices[0], "delta");
                     var text = Get(delta, "content") as string ?? "";
                     reply.Text.Append(reply.Text.Length == 0 ? text.TrimStart() : text);
-                    reply.Reasoning.Append(Get(delta, "reasoning_content") as string);
-                    foreach (var part in Get(delta, "tool_calls") as IList ?? new object[0])
+                    var thought = Get(delta, "reasoning_content") as string ?? "";
+                    var calls = Get(delta, "tool_calls") as IList ?? new object[0];
+                    if (text.Length + thought.Length + calls.Count > 0) measured.Piece(thought.Length > 0);
+                    foreach (var piece in calls)
                     {
-                        int index = (Get(part, "index") as int?) ?? 0;
+                        int index = (Get(piece, "index") as int?) ?? 0;
                         while (reply.Calls.Count <= index) reply.Calls.Add(new Call());
                         var call = reply.Calls[index];
-                        call.Id += Get(part, "id") as string;
-                        call.Name += Get(Get(part, "function"), "name") as string;
-                        call.Arguments += Get(Get(part, "function"), "arguments") as string;
+                        call.Id += Get(piece, "id") as string;
+                        call.Name += Get(Get(piece, "function"), "name") as string;
+                        call.Arguments += Get(Get(piece, "function"), "arguments") as string;
                     }
+                    reply.Reasoning.Append(thought);
                     progress();
                 }
             }
         }
 
-        void Send()
+        async void Send()
         {
             var chat = current;
+            if (Automatic(chat))
+            {
+                // The question waits in its box, where the user may change it meanwhile. It is asked even if the summary failed.
+                if (await Compact(chat) == null || chat != current || !sendButton.IsEnabled) return;
+            }
             var files = chat.Files.ToArray();
             var question = inputBox.Text.Trim();
             bool photos = files.Length > 0 && files.All(f => f.Scan.Image != null);
@@ -3215,6 +3294,11 @@ namespace Perlia
             Answer(chat, chat.Messages.Count, message, files);
         }
 
+        static string About(int seconds)
+        {
+            return seconds < 10 ? "…" : seconds < 100 ? Lang.T(", environ {0} secondes…", seconds) : Lang.T(", environ {0} minutes…", Math.Max(2, (seconds + 30) / 60));
+        }
+
         // Asks a question in place of the messages from "at" on, or without one, only asks for another answer.
         // The messages replaced stay in the discussion as another version. They come back if no answer is written.
         // The user can open another discussion meanwhile. "files" are the documents to attach again in that case.
@@ -3228,11 +3312,14 @@ namespace Perlia
             var replaced = chat.Messages.GetRange(at, chat.Messages.Count - at);
             chat.Messages.RemoveRange(at, replaced.Count);
             if (replaced.Count > 0) ShowMessages(chat);
+            HideDone(chat);
             var question = message == null ? null : (string)message["content"];
             if (message != null) chat.Messages.Add(message);
             chat.Updated = DateTime.Now;
             answeringChat = chat;
             var cancel = answering = new CancellationTokenSource();
+            var measured = meter = new Figures();
+            measured.Enter(Phase.Starting);
             ListFirst(chat, question);
             var place = question != null ? AddQuestion(chat, chat.Messages.Last()) : null;
             var trail = AddTrail(panel);
@@ -3241,7 +3328,7 @@ namespace Perlia
             int seconds = files == null || files.Length == 0 ? 0 : (8 + Tokens(message) / 700) / 10 * 10;
             var reading = files == null || files.Length == 0 ? Lang.T("Lecture de la question…")
                         : files.All(f => f.Scan.Image != null) ? (files.Length > 1 ? Lang.T("Lecture des images…") : Lang.T("Lecture de l’image…"))
-                        : (files.Length > 1 ? Lang.T("Lecture des documents") : Lang.T("Lecture du document")) + (seconds < 10 ? "…" : seconds < 100 ? Lang.T(", environ {0} secondes…", seconds) : Lang.T(", environ {0} minutes…", Math.Max(2, (seconds + 30) / 60)));
+                        : (files.Length > 1 ? Lang.T("Lecture des documents") : Lang.T("Lecture du document")) + About(seconds);
             var waiting = new Run();
             waiting.SetResourceReference(TextElement.ForegroundProperty, "Muted");
             var waitingBlock = new Paragraph(waiting) { Margin = new Thickness(0) };
@@ -3292,18 +3379,20 @@ namespace Perlia
                 var work = folder == null ? null : await Task.Run(() => new Workspace(folder));
                 // Characters for the pages: about a third of the context, less if documents or a long discussion fill it.
                 // The files of the folder and the results of the extensions can take more.
-                int context = int.Parse(Value(contextBox)), length = int.Parse(Value(lengthBox));
+                int context = int.Parse(Value(contextBox));
                 var extras = Gather(ready, trail, done, context / 4);
-                var messages = History(chat, web, folder, extras);
+                var rules = Rules(web, folder, extras);
+                var messages = History(chat, rules, web);
                 var tools = new List<object>();
                 if (web) tools.AddRange(((IList)json.DeserializeObject(WebTools)).Cast<object>());
                 if (work != null) tools.AddRange(((IList)json.DeserializeObject(FolderTools)).Cast<object>());
                 tools.AddRange(extras.Tools);
+                chat.Sent = new Sent { Rules = rules, Tools = tools, Effort = effort, Web = web };
                 extraTokens = extras.Tools.Count > 0 ? Weigh(extras.Tools) + extras.Rules.Sum(rule => rule.Length) / 3 : 0;
                 bool busy = work != null || extras.Calls.Count > 0;
                 int most = busy ? FolderRounds : Rounds;
-                if (busy) length = Math.Max(length, Math.Min(8000, context / 4));  // a call can hold a whole file to write
-                int room = Math.Min(busy ? context * 2 : context * 6 / 5, (context - length - 1500 - extraTokens - chat.Messages.Sum(m => Tokens(m))) * 5 / 2);
+                int length = Longest(busy);
+                int room = Math.Min(busy ? context * 2 : context * 6 / 5, (context - length - 1500 - extraTokens - Seen(chat).Sum()) * 5 / 2);
                 for (int round = 0; ; round++)
                 {
                     var request = new Dictionary<string, object>
@@ -3313,8 +3402,11 @@ namespace Perlia
                         { "reasoning_effort", effort }
                     };
                     if (tools.Count > 0) request["tools"] = tools;
+                    double guess = round == 0 ? Filling(chat).Take(3).Sum() : 0;
                     await Ask(request, reply, progress, cancel.Token);
+                    if (guess > 0 && measured.Read + measured.Reused > 0) chat.Scale = Math.Max(0.4, Math.Min(2, (measured.Read + measured.Reused) / guess));
                     if (reply.Error != null || reply.Finish != "tool_calls" || reply.Calls.Count == 0) break;
+                    measured.Enter(Phase.Using);
                     // Taking the tools away here would not do: the model would write its next call as plain text.
                     var asked = reply;
                     reply = new Reply();
@@ -3384,6 +3476,13 @@ namespace Perlia
                 // A cancelled read fails in several ways, all of them expected.
                 if (!cancel.IsCancellationRequested) error = e is HttpRequestException || e is IOException ? Lang.T("le moteur ne répond plus") : e.Message;
             }
+            measured.Stop();
+            meter = null;
+            if (measured.Known && state == State.Ready)
+            {
+                if (measured.Speed > 0) ShowSpeed(Number(measured.Tokens), measured.Speed);
+                else Detail(gpu);  // too short to tell
+            }
             answering = null;
             answeringChat = null;
             chat.Row.Tag = null;
@@ -3399,6 +3498,7 @@ namespace Perlia
                 chat.Messages.Add(Message("assistant", answer));
                 if (web) chat.Messages.Last()["web"] = steps;
                 if (done.Count > 0) chat.Messages.Last()["work"] = done;
+                if (measured.Known) chat.Messages.Last()["figures"] = measured.Save();
                 AddUndoAll(chat, trail, chat.Messages.Last());
                 if (replaced.Count > 0)
                 {
@@ -3429,9 +3529,10 @@ namespace Perlia
                     if (chat.Messages.Count == 0) Unlist(chat);
                 }
             }
+            if (answer.Length == 0 && chat.Messages.Count > 0 && steps.Count + done.Count > 0) SaveChat(chat);  // for what was sent outside
             if (cancel.IsCancellationRequested) note = Lang.T("Réponse interrompue.");
             else if (!started) note = Lang.T("Le moteur n’a pas démarré. {0}", error);
-            else if (error != null) note = error.Contains("exceeds context") || error.Contains("exceeds maximum") ? Lang.T("La discussion est trop longue. Commencez-en une nouvelle, ou augmentez la mémoire de la discussion dans Réglages.")
+            else if (error != null) note = error.Contains("exceeds context") || error.Contains("exceeds maximum") ? Lang.T("La discussion est trop longue. Compactez-la dans les coulisses (Ctrl+I), commencez-en une nouvelle, ou augmentez la mémoire de la discussion dans Réglages.")
                                                                          : Lang.T("La réponse a échoué : {0}", error);
             else if (reply.Finish == "length") note = answer.Length > 0 ? Lang.T("Réponse coupée : elle a atteint la longueur maximale. Écrivez « continue » pour la suite.")
                                                                         : folder != null || Extended ? Lang.T("Le modèle a atteint la longueur maximale avant de finir. Demandez un travail plus petit, ou en plusieurs fois.")
@@ -3455,6 +3556,7 @@ namespace Perlia
             if (atEnd) chatScroll.ScrollToEnd();
             Refresh();
             if (chat == current && inputBox.IsVisible && !(Keyboard.FocusedElement is TextBox)) inputBox.Focus();
+            if (answer.Length > 0 && !cancel.IsCancellationRequested && Automatic(chat)) await Compact(chat);
         }
 
         void Render(Chat chat, FlowDocument document, string text, bool web, bool done)

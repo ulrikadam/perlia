@@ -151,8 +151,15 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
         // Bytes of RAM, 0 if Windows does not say.
         public static long Memory()
         {
+            long free;
+            return Memory(out free);
+        }
+
+        public static long Memory(out long free)
+        {
             var memory = new MemoryStatus { Size = Marshal.SizeOf(typeof(MemoryStatus)) };
             GlobalMemoryStatusEx(ref memory);
+            free = (long)memory.Free;
             return (long)memory.Total;
         }
 

@@ -484,12 +484,62 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <!-- On or off, at the end of a line of the panel « Coulisses ». -->
+    <Style x:Key="Switch" TargetType="ToggleButton">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="Track" Width="34" Height="19" CornerRadius="9.5" Background="Transparent" BorderBrush="{DynamicResource Off}" BorderThickness="1.5">
+              <Ellipse x:Name="Knob" Width="9" Height="9" Fill="{DynamicResource Off}" HorizontalAlignment="Left" Margin="3.5,0"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Track" Property="Background" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource AccentInk}"/>
+                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="Opacity" Value="0.85"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- The title of a part of this panel, which folds it. -->
+    <Style x:Key="Fold" TargetType="ToggleButton">
+      <Setter Property="IsChecked" Value="True"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border Background="Transparent" Padding="0,13,0,10">
+              <DockPanel>
+                <TextBlock x:Name="Arrow" DockPanel.Dock="Right" Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" FontWeight="Normal" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                <ContentPresenter/>
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="Arrow" Property="Text" Value="&#xE70E;"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Arrow" Property="Foreground" Value="{DynamicResource Ink}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <BooleanToVisibilityConverter x:Key="Shown"/>
   </Window.Resources>
 
   <Grid>
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="264"/>
       <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="Auto"/>
     </Grid.ColumnDefinitions>
 
     <Border Background="{DynamicResource Panel}">
@@ -565,6 +615,17 @@
 
     <DockPanel x:Name="ChatPage" Grid.Column="1" AllowDrop="True" Background="Transparent">
       <StackPanel DockPanel.Dock="Bottom" MaxWidth="820" Margin="28,0,28,14">
+        <!-- Shown by Compact.cs when the memory of the discussion is almost full. -->
+        <Border x:Name="CompactNotice" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Panel}" Padding="16,10,10,10" Margin="0,0,0,8" Visibility="Collapsed">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+              <Button x:Name="CompactNow" Content="Compacter" FontSize="13" Padding="12,6" AutomationProperties.Name="Compacter la discussion maintenant"/>
+              <Button x:Name="CompactLater" Content="Plus tard" Style="{StaticResource Quiet}" Margin="6,0,0,0" AutomationProperties.Name="Ne pas compacter maintenant"/>
+            </StackPanel>
+            <TextBlock Style="{StaticResource Hint}" FontSize="13" LineHeight="18" VerticalAlignment="Center"
+                       Text="La mémoire de cette discussion est presque pleine. Le modèle peut en résumer le début pour faire de la place. Rien ne s’efface de l’écran."/>
+          </DockPanel>
+        </Border>
         <Border x:Name="Composer" CornerRadius="12" BorderThickness="1" Background="{DynamicResource Panel}" Padding="8,8,8,8">
           <Border.Style>
             <Style TargetType="Border">
@@ -583,7 +644,7 @@
                        FontSize="15" Background="Transparent" BorderThickness="0" Padding="8" AutomationProperties.Name="Votre message"/>
             </Grid>
             <DockPanel Margin="2,4,0,0">
-              <Button x:Name="SendButton" DockPanel.Dock="Right" Content="Envoyer" Style="{StaticResource Primary}" Padding="18,8"/>
+              <Button x:Name="SendButton" DockPanel.Dock="Right" Content="Envoyer" Style="{StaticResource Primary}" Padding="18,8" VerticalAlignment="Bottom"/>
               <WrapPanel VerticalAlignment="Center" Margin="0,-6,0,0">
                 <Button x:Name="FileButton" Content="Document" Tag="&#xE710;" Style="{StaticResource PillButton}" Margin="0,6,8,0" AutomationProperties.Name="Joindre un document"
                         ToolTip="Texte, CSV, Word, PDF ou image. Vous pouvez aussi déposer les fichiers dans la fenêtre."/>
@@ -651,6 +712,114 @@
         <TextBlock Text="Déposez vos documents ici" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center"/>
         <TextBlock Text="Texte, CSV, Word, PDF ou image, ou un dossier où travailler" Style="{StaticResource Hint}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
       </StackPanel>
+    </Border>
+
+    <!-- The panel « Coulisses », filled by Backstage.cs: a strip when it is folded. -->
+    <Button x:Name="BackstageRail" Grid.Column="2" Width="48" Foreground="{DynamicResource Muted}" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}" AutomationProperties.Name="Voir les coulisses">
+      <Button.Template>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="Box" Background="{DynamicResource Panel}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Top"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource Raised}"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Button.Template>
+      <StackPanel Margin="0,24,0,0">
+        <TextBlock Text="&#xE76B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" HorizontalAlignment="Center"/>
+        <Border Width="8" Height="110" CornerRadius="4" Background="{DynamicResource Line}" HorizontalAlignment="Center" Margin="0,22,0,0">
+          <Border x:Name="RailFill" CornerRadius="4" VerticalAlignment="Bottom"/>
+        </Border>
+        <TextBlock x:Name="RailShare" FontSize="12.5" Foreground="{DynamicResource Ink}" HorizontalAlignment="Center" Margin="0,7,0,0"/>
+        <TextBlock x:Name="RailSpeed" FontSize="12.5" LineHeight="16" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,20,0,0"/>
+        <TextBlock x:Name="RailTools" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" LineHeight="27" Foreground="{DynamicResource Accent}" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+        <TextBlock x:Name="RailOut" FontFamily="Segoe UI, Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" LineHeight="20" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+      </StackPanel>
+    </Button>
+    <Border x:Name="Backstage" Grid.Column="2" Panel.ZIndex="2" Width="312" HorizontalAlignment="Right" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" Visibility="Collapsed">
+      <DockPanel Margin="20,14,0,0">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,10,2">
+          <Button x:Name="BackstageCloseButton" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Padding="10,9" ToolTip="Replier (Ctrl+I)" AutomationProperties.Name="Replier les coulisses"/>
+          <TextBlock Text="Coulisses" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        </DockPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Padding="0,0,18,0">
+          <StackPanel>
+            <ToggleButton x:Name="MemoryFold" Style="{StaticResource Fold}" Content="Mémoire de la discussion"/>
+            <StackPanel Visibility="{Binding IsChecked, ElementName=MemoryFold, Converter={StaticResource Shown}}" Margin="0,0,0,14">
+              <StackPanel Orientation="Horizontal" Margin="0,-8,0,8">
+                <TextBlock x:Name="MemoryShare" FontSize="40" FontWeight="SemiBold"/>
+                <TextBlock x:Name="MemoryCount" Style="{StaticResource Hint}" FontSize="12.5" LineHeight="17" VerticalAlignment="Bottom" Margin="12,0,0,9" ToolTip="Un token est un petit morceau de mot. Une page de texte en contient environ 500."/>
+              </StackPanel>
+              <Border x:Name="MemoryBar" Margin="0,0,0,12"/>
+              <StackPanel x:Name="MemoryLegend"/>
+              <TextBlock x:Name="MemoryNote" Style="{StaticResource Hint}" FontSize="13" LineHeight="18" Margin="0,5,0,0"/>
+              <Button x:Name="CompactButton" Content="Compacter la discussion" FontSize="13" Padding="12,6" HorizontalAlignment="Left" Margin="0,10,0,2" ToolTipService.ShowOnDisabled="True"/>
+            </StackPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <ToggleButton x:Name="AnswerFold" Style="{StaticResource Fold}" AutomationProperties.Name="Dernière réponse"><TextBlock x:Name="AnswerTitle"/></ToggleButton>
+            <StackPanel Visibility="{Binding IsChecked, ElementName=AnswerFold, Converter={StaticResource Shown}}" Margin="0,0,0,14">
+              <TextBlock x:Name="AnswerNote" Style="{StaticResource Hint}" FontSize="13" LineHeight="18"/>
+              <StackPanel x:Name="AnswerFigures">
+                <StackPanel Orientation="Horizontal" Margin="0,-6,0,4">
+                  <TextBlock x:Name="AnswerSpeed" FontSize="30" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="AnswerUnit" Style="{StaticResource Hint}" FontSize="12.5" LineHeight="17" VerticalAlignment="Bottom" Margin="12,0,0,5"/>
+                </StackPanel>
+                <Border x:Name="AnswerCurve"/>
+                <TextBlock x:Name="CurveNote" Style="{StaticResource Hint}" FontSize="12.5" LineHeight="17" Margin="0,5,0,0"/>
+                <TextBlock Text="Où est passé le temps" FontSize="13" Margin="0,14,0,7"/>
+                <Border x:Name="AnswerBar" Margin="0,0,0,10"/>
+                <StackPanel x:Name="AnswerLegend"/>
+                <StackPanel x:Name="AnswerTokens" Margin="0,9,0,0"/>
+                <TextBlock x:Name="AnswerTotal" Style="{StaticResource Hint}" FontSize="12.5" LineHeight="17" Margin="0,7,0,0"/>
+              </StackPanel>
+            </StackPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <ToggleButton x:Name="ToolsFold" Style="{StaticResource Fold}" Content="Outils du modèle"/>
+            <StackPanel Visibility="{Binding IsChecked, ElementName=ToolsFold, Converter={StaticResource Shown}}" Margin="0,0,0,14">
+              <StackPanel x:Name="ToolsList"/>
+              <Button x:Name="ManageToolsButton" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="-8,0,0,-4"/>
+            </StackPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <ToggleButton x:Name="PrivacyFold" Style="{StaticResource Fold}" Content="Vie privée"/>
+            <StackPanel Visibility="{Binding IsChecked, ElementName=PrivacyFold, Converter={StaticResource Shown}}" Margin="0,0,0,14">
+              <DockPanel>
+                <TextBlock x:Name="PrivacyIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Margin="0,1,10,0" VerticalAlignment="Top"/>
+                <TextBlock x:Name="PrivacyNote" FontSize="13" LineHeight="18" TextWrapping="Wrap"/>
+              </DockPanel>
+              <StackPanel x:Name="PrivacyList" Margin="26,8,0,0"/>
+            </StackPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <ToggleButton x:Name="EngineFold" Style="{StaticResource Fold}" Content="Moteur"/>
+            <StackPanel Visibility="{Binding IsChecked, ElementName=EngineFold, Converter={StaticResource Shown}}" Margin="0,0,0,14">
+              <TextBlock x:Name="CardNote" Style="{StaticResource Hint}" FontSize="13" LineHeight="19"/>
+              <StackPanel x:Name="CardGauges">
+                <StackPanel x:Name="CardGauge" Visibility="Collapsed" Margin="0,8,0,0">
+                  <DockPanel Margin="0,0,0,5">
+                    <TextBlock x:Name="CardText" DockPanel.Dock="Right" FontSize="13"/>
+                    <TextBlock Text="Mémoire de la carte" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="{DynamicResource Muted}"/>
+                  </DockPanel>
+                  <Border x:Name="CardBar"/>
+                </StackPanel>
+                <StackPanel x:Name="BusyGauge" Visibility="Collapsed" Margin="0,8,0,0">
+                  <DockPanel Margin="0,0,0,5">
+                    <TextBlock x:Name="BusyText" DockPanel.Dock="Right" FontSize="13"/>
+                    <TextBlock Text="Activité de la carte" FontSize="13" Foreground="{DynamicResource Muted}"/>
+                  </DockPanel>
+                  <Border x:Name="BusyBar"/>
+                </StackPanel>
+                <StackPanel x:Name="RamGauge" Visibility="Collapsed" Margin="0,8,0,0">
+                  <DockPanel Margin="0,0,0,5">
+                    <TextBlock x:Name="RamText" DockPanel.Dock="Right" FontSize="13"/>
+                    <TextBlock Text="Mémoire vive du PC" FontSize="13" Foreground="{DynamicResource Muted}"/>
+                  </DockPanel>
+                  <Border x:Name="RamBar"/>
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
     </Border>
 
     <ScrollViewer x:Name="ExtensionsPage" Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed" AllowDrop="True" Background="Transparent">
@@ -752,6 +921,14 @@
               <StackPanel>
                 <TextBlock Text="Longueur maximale" Style="{StaticResource Name}"/>
                 <TextBlock Text="La réponse s’arrête à cette limite. La réflexion compte dedans. Un token est un petit morceau de mot." Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="CompactBox" AutomationProperties.Name="Discussion presque pleine"/></Grid>
+              <StackPanel>
+                <TextBlock Text="Discussion presque pleine" Style="{StaticResource Name}"/>
+                <TextBlock Text="Le modèle peut résumer le début d’une longue discussion pour libérer sa mémoire. Un résumé perd des détails, mais vous pouvez le relire, le corriger ou l’annuler." Style="{StaticResource Hint}"/>
               </StackPanel>
             </DockPanel>
           </StackPanel>
@@ -875,6 +1052,22 @@
             <TextBlock Grid.Row="3" Grid.Column="1" Text="En veille" Style="{StaticResource Name}"/>
             <TextBlock Grid.Row="3" Grid.Column="2" Text="La carte graphique est libérée. Posez une question pour réveiller le moteur." Style="{StaticResource Hint}"/>
           </Grid>
+        </Border>
+
+        <TextBlock Text="Que montrent les coulisses ?" Style="{StaticResource SectionTitle}"/>
+        <Border Style="{StaticResource Card}" Padding="22,18">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Hint}" Text="La bande à droite d’une discussion indique la place déjà prise dans sa mémoire, la vitesse de la dernière réponse et ce qui est sorti de ce PC. Cliquez dessus, ou appuyez sur Ctrl+I, pour voir le détail."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Pourquoi la mémoire se remplit" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="À chaque question, le modèle relit toute la discussion : vos messages, vos documents et la description de ses outils. Cela se compte en tokens, de petits morceaux de mots. Désactiver une extension inutile libère de la place."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Quand la mémoire est presque pleine" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Cliquez sur « Compacter la discussion ». Le modèle résume le début, et les derniers échanges restent mot pour mot. Rien ne s’efface de l’écran : seul ce que le modèle garde en tête est raccourci. Sous la ligne « Résumé jusqu’ici », vous pouvez lire le résumé, le corriger, garder aussi les documents, ou l’annuler."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Vie privée" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Perlia compte chaque recherche web, chaque page lue et chaque utilisation d’une connexion, même quand vous interrompez la réponse. Un programme de ce PC peut aller sur Internet sans que Perlia le sache."/>
+          </StackPanel>
         </Border>
 
         <TextBlock Text="Interroger vos documents" Style="{StaticResource SectionTitle}"/>
