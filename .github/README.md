@@ -13,7 +13,8 @@ Son nom veut dire **P**rogramme d’**É**change, de **R**édaction et de **L**e
 ## Ce que fait Perlia
 
 - **Discuter.** Les discussions sont enregistrées. On peut les rouvrir, y chercher un mot, corriger une question ou refaire une réponse.
-- **Interroger des documents.** Textes, CSV, Word, PDF même scannés, photos de papiers et captures d’écran, par un bouton, en les déposant dans la fenêtre ou avec Ctrl+V. Windows reconnaît le texte des images, sans rien envoyer sur Internet. Le modèle ne voit que ce texte : il ne décrit pas une photo.
+- **Interroger des documents.** Textes, CSV, Word et PDF même scannés, par un bouton, en les déposant dans la fenêtre ou avec Ctrl+V.
+- **Montrer une image.** Photo, dessin, graphique, ticket ou capture d’écran : le modèle la voit, la décrit et recopie ce qui y est écrit. Rien n’est envoyé sur Internet.
 - **Travailler dans un dossier.** Le modèle range, renomme, corrige et crée des fichiers. Il montre chaque changement et attend votre accord. Tout changement peut être annulé. Il ne peut ni supprimer un fichier, ni lancer un programme.
 - **Chercher sur le web**, si vous l’activez, en citant ses sources.
 - **Ajouter des compétences et des outils.** Une compétence est un mode d’emploi que le modèle suit, écrit par vous ou installé. Une connexion MCP lui donne les outils d’un programme ou d’un service. Il demande votre accord avant de s’en servir.
@@ -33,7 +34,7 @@ Le modèle est téléchargé une seule fois, depuis Hugging Face. Ensuite, sans 
 | Mémoire | 16 Go |
 | Disque | Un SSD, avec environ 47 Go libres pour le modèle et son accélération DFlash2 |
 
-Cette première version est un **essai**. La fenêtre n’a été essayée que sur **une seule machine** : Radeon RX 7800 XT 16 Go, 16 Go de mémoire vive, Windows 11. Le moteur seul a aussi [fonctionné chez une autre personne](https://github.com/dialectmaterial/extensa/issues/25), sur une Radeon RX 6950 XT 16 Go. Sur la première, Perlia écrit environ 58 à 78 tokens par seconde. Sur cette même carte limitée à la place d’une carte de 12 Go, il en écrit environ 47, et 26 avec celle d’une carte de 8 Go ; une vraie carte plus petite calcule aussi moins vite. D’autres cartes peuvent fonctionner, sans garantie. Avant de télécharger le modèle, Perlia essaie la carte et prévient si elle ne convient pas. Perlia lit le texte d’une image, mais ne décrit pas une photo. Dans un papier scanné ou photographié, quelques lettres et chiffres peuvent être mal lus : vérifiez ce qui compte.
+Cette version est un **essai**. La fenêtre n’a été essayée que sur **une seule machine** : Radeon RX 7800 XT 16 Go, 16 Go de mémoire vive, Windows 11. Le moteur seul a aussi [fonctionné chez une autre personne](https://github.com/dialectmaterial/extensa/issues/25), sur une Radeon RX 6950 XT 16 Go. Sur la première, Perlia écrit environ 58 à 78 tokens par seconde. Sur cette même carte limitée à la place d’une carte de 12 Go, il en écrit environ 47, et 26 avec celle d’une carte de 8 Go ; une vraie carte plus petite calcule aussi moins vite. D’autres cartes peuvent fonctionner, sans garantie. Avant de télécharger le modèle, Perlia essaie la carte et prévient si elle ne convient pas. La vue des images n’a été essayée que sur des images fabriquées. Le modèle peut inventer les très petits détails d’une grande image, et quelques lettres et chiffres d’un PDF scanné peuvent être mal lus : vérifiez ce qui compte.
 
 ## Installer
 
