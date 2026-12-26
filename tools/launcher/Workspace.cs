@@ -1,0 +1,509 @@
+// The folder that the user lets the model work in. The model reads it freely. What it wants to change is first
+// prepared as a Change, which the window shows to the user, and done only after they agree. No change deletes
+// or runs a file, and no path leads out of the folder.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using Microsoft.Win32.SafeHandles;
+
+namespace Perlia
+{
+    // Paths start from the folder, with "/" between names.
+    sealed class Change
+    {
+        public string Kind;           // "create", "replace" or "move"
+        public string Path, To;       // To: the new place of a moved file
+        public byte[] Before, After;  // the file, null where there is none
+        public string Old, New;       // its text
+    }
+
+    // A line of a comparison: '+' added, '-' removed, ' ' kept, '…' where kept lines are left out.
+    struct DiffLine { public char Mark; public string Text; }
+
+    sealed class Workspace
+    {
+        const int LargestText = 2 << 20;  // bytes, for a file to change
+        static readonly string[] Unwritable = (".doc .docx .docm .dot .dotx .rtf .odt .xls .xlsx .xlsm .xlsb .ods .ppt .pptx .pptm .odp .pdf " +
+            ".png .jpg .jpeg .gif .webp .bmp .jfif .tif .tiff .heic .heif .avif .ico .mp3 .mp4 .wav .zip .7z .rar .exe .dll .com .scr .cpl .sys .msi .lnk .pif").Split(' ');
+        static readonly string[] Runnable = ".bat .cmd .ps1 .psm1 .vbs .vbe .js .jse .wsf .wsh .hta .reg .url .inf .jar .py .pyw .exe .com .scr .cpl .msi .lnk .pif".Split(' ');
+        static readonly string[] Reserved = "CON PRN AUX NUL COM1 COM2 COM3 COM4 COM5 COM6 COM7 COM8 COM9 LPT1 LPT2 LPT3 LPT4 LPT5 LPT6 LPT7 LPT8 LPT9".Split(' ');
+
+        public readonly string Root;
+        // Changes prepared and not done yet, so that several can touch the same file.
+        readonly Dictionary<string, Change> prepared = new Dictionary<string, Change>(StringComparer.OrdinalIgnoreCase);
+
+        // "own" is for a folder of this program, only to read it.
+        public Workspace(string folder, bool own = false)
+        {
+            Root = Real(folder);
+            if (!Directory.Exists(Root)) throw new FileProblem(Lang.T("le dossier « {0} » est introuvable", folder));
+            if (own) return;
+            // A mistake there would cost too much, and the discussions themselves are in AppData.
+            Func<Environment.SpecialFolder, string> known = f => Environment.GetFolderPath(f);
+            var closed = new[]
+            {
+                known(Environment.SpecialFolder.Windows), known(Environment.SpecialFolder.ProgramFiles), known(Environment.SpecialFolder.ProgramFilesX86),
+                known(Environment.SpecialFolder.CommonApplicationData), Path.GetDirectoryName(known(Environment.SpecialFolder.LocalApplicationData))
+            };
+            if (Path.GetDirectoryName(Root) == null || closed.Any(c => c.Length > 0 && (Within(Root, c) || Within(c, Root))) ||
+                Within(Root, AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\')))
+                throw new FileProblem(Lang.T("ce dossier contient Windows, des programmes ou leurs données. Choisissez un dossier plus précis, par exemple dans Documents"));
+        }
+
+        public string Name { get { return Path.GetFileName(Root); } }
+
+        // ---- Paths ----
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr security, uint mode, uint flags, IntPtr template);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern uint GetFinalPathNameByHandle(SafeFileHandle file, StringBuilder path, uint size, uint flags);
+
+        // Where a path leads once links and short names are followed. What does not exist yet is kept as it is.
+        static string Real(string path)
+        {
+            const uint AnyShare = 7, OpenExisting = 3, Directories = 0x02000000;
+            using (var file = CreateFile(path, 0, AnyShare, IntPtr.Zero, OpenExisting, Directories, IntPtr.Zero))
+            {
+                if (file.IsInvalid)
+                {
+                    int error = Marshal.GetLastWin32Error();
+                    var parent = Path.GetDirectoryName(path);
+                    if (error != 2 && error != 3) throw new FileProblem(Lang.T("Windows refuse l’accès à « {0} »", Path.GetFileName(path)));
+                    if (parent == null) throw new FileProblem(Lang.T("« {0} » est introuvable", path));
+                    return Path.Combine(Real(parent), Path.GetFileName(path));
+                }
+                var real = new StringBuilder(33000);
+                if (GetFinalPathNameByHandle(file, real, (uint)real.Capacity, 0) == 0) throw new FileProblem(Lang.T("Windows ne sait pas où se trouve « {0} »", path));
+                var text = real.ToString();
+                return text.StartsWith(@"\\?\UNC\", StringComparison.Ordinal) ? @"\\" + text.Substring(8) : text.StartsWith(@"\\?\", StringComparison.Ordinal) ? text.Substring(4) : text;
+            }
+        }
+
+        static bool Within(string path, string folder)
+        {
+            return path.Equals(folder, StringComparison.OrdinalIgnoreCase) || path.StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
+        }
+
+        string Relative(string full) { return full.Length <= Root.Length ? "" : full.Substring(Root.Length).TrimStart('\\').Replace('\\', '/'); }
+
+        // The full path of a file named by the model.
+        string Full(string path)
+        {
+            path = (path ?? "").Trim().Replace('/', '\\');
+            if (path.StartsWith(Root + "\\", StringComparison.OrdinalIgnoreCase)) path = path.Substring(Root.Length + 1);
+            else if (path.Equals(Root, StringComparison.OrdinalIgnoreCase)) path = "";
+            var names = path.Split('\\').Where(n => n.Length > 0 && n != ".").ToArray();
+            if (path.StartsWith("\\", StringComparison.Ordinal) || names.Contains("..") || Regex.IsMatch(path, "^[A-Za-z]:"))
+                throw new FileProblem(Lang.T("ce chemin sort du dossier. Donne un chemin à partir du dossier, par exemple « notes/liste.txt »"));
+            foreach (var name in names)
+                if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.EndsWith(".", StringComparison.Ordinal) || name != name.Trim() ||
+                    name.Any(c => char.GetUnicodeCategory(c) == UnicodeCategory.Format) || Reserved.Contains(name.Split('.')[0].Trim(), StringComparer.OrdinalIgnoreCase))
+                    throw new FileProblem(Lang.T("Windows n’accepte pas le nom « {0} »", name));
+            var full = Path.Combine(new[] { Root }.Concat(names).ToArray());
+            if (full.Length > 240) throw new FileProblem(Lang.T("ce chemin est trop long pour Windows"));
+            full = Real(full);
+            if (!Within(full, Root)) throw new FileProblem(Lang.T("ce chemin sort du dossier par un lien"));
+            if (full.Length > Root.Length && (Relative(full).Split('/').Reverse().Skip(1).Any(Private) || Private(Path.GetFileName(full)) && Directory.Exists(full)))
+                throw new FileProblem(Lang.T("les dossiers masqués et ceux des programmes ne sont pas ouverts au modèle"));
+            return full;
+        }
+
+        static bool Private(string name) { return name.StartsWith(".", StringComparison.Ordinal) && name.Length > 1 || name.Equals("node_modules", StringComparison.OrdinalIgnoreCase); }
+
+        // ---- Reading ----
+
+        // The files and folders to show, the nearest first.
+        IEnumerable<FileSystemInfo> Walk(string from)
+        {
+            var folders = new Queue<string>();
+            folders.Enqueue(from);
+            while (folders.Count > 0)
+            {
+                FileSystemInfo[] inside;
+                try { inside = new DirectoryInfo(folders.Dequeue()).GetFileSystemInfos(); }
+                catch (UnauthorizedAccessException) { continue; }
+                catch (IOException) { continue; }
+                foreach (var each in inside.OrderBy(i => i is FileInfo).ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase))
+                {
+                    bool folder = each is DirectoryInfo;
+                    if ((each.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0 || folder && Private(each.Name) || each.Name.StartsWith("~$", StringComparison.Ordinal)) continue;
+                    if ((each.Attributes & FileAttributes.ReparsePoint) != 0)
+                    {
+                        // Files kept online by OneDrive are marked in the same way as links.
+                        try { if (!Real(each.FullName).Equals(each.FullName, StringComparison.OrdinalIgnoreCase)) continue; }
+                        catch (FileProblem) { continue; }
+                    }
+                    yield return each;
+                    if (folder) folders.Enqueue(each.FullName);
+                }
+            }
+        }
+
+        static string Size(long bytes)
+        {
+            return bytes < 1024 ? Lang.T("{0} o", bytes) : bytes < 1 << 20 ? Lang.T("{0} Ko", bytes / 1024) : Lang.T("{0} Mo", bytes >> 20);
+        }
+
+        public string List(string path, int tokens)
+        {
+            var from = Full(path);
+            if (!Directory.Exists(from)) throw new FileProblem(File.Exists(from) ? Lang.T("c’est un fichier : lis-le avec read_file") : Lang.T("ce dossier n’existe pas"));
+            var text = new StringBuilder();
+            int end;
+            foreach (var each in Walk(from))
+            {
+                var file = each as FileInfo;
+                var line = Relative(each.FullName) + (file == null ? "/" : " | " + Size(file.Length) + " | " + file.LastWriteTime.ToString("yyyy-MM-dd")) + "\n";
+                tokens -= Documents.Tokens(line, int.MaxValue, out end);
+                if (tokens < 0) return Lang.T("{0}(Liste coupée. Donne un sous-dossier pour voir la suite.)", text);
+                text.Append(line);
+            }
+            return text.Length > 0 ? text.ToString() : Lang.T("(Dossier vide.)");
+        }
+
+        static bool Formatted(byte[] bytes)
+        {
+            var start = Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 5));
+            return start == "%PDF-" || start == "{\\rtf";
+        }
+
+        // The text of any file that can be read, to the letter for a text file.
+        static string Text(string full, Scan scan)
+        {
+            var bytes = Documents.Load(full);
+            Encoding encoding;
+            return (Formatted(bytes) || Documents.Picture(full) ? null : Documents.Decode(bytes, out encoding)) ?? Documents.Read(full, scan);
+        }
+
+        // Runs a reading and gives its problems one form.
+        static T Try<T>(Func<T> read)
+        {
+            try { return read(); }
+            catch (UnauthorizedAccessException) { throw new FileProblem(Lang.T("Windows refuse l’accès à ce fichier")); }
+            catch (FileNotFoundException) { throw new FileProblem(Lang.T("ce fichier n’existe pas")); }
+            catch (DirectoryNotFoundException) { throw new FileProblem(Lang.T("ce fichier n’existe pas")); }
+            catch (IOException e) { throw new FileProblem(e.Message.TrimEnd('.')); }
+        }
+
+        public string Read(string path, int line, int tokens, Scan scan = null)
+        {
+            var full = Full(path);
+            if (Directory.Exists(full)) throw new FileProblem(Lang.T("c’est un dossier : utilise list_files"));
+            var lines = Regex.Replace(Try(() => Text(full, scan)).Replace("\r\n", "\n"), "\n$", "").Split('\n');
+            line = Math.Max(1, line);
+            if (line > lines.Length) throw new FileProblem(Lang.T("ce fichier n’a que {0} lignes", lines.Length));
+            var text = new StringBuilder();
+            int last = line - 1, end;
+            for (; last < lines.Length; last++)
+            {
+                int cost = Documents.Tokens(lines[last] + "\n", int.MaxValue, out end);
+                if (cost > tokens)
+                {
+                    if (last == line - 1) text.Append(Documents.Start(lines[last++], tokens)).Append(Lang.T(" (ligne coupée)\n"));
+                    break;
+                }
+                tokens -= cost;
+                text.Append(lines[last]).Append('\n');
+            }
+            if (line == 1 && last == lines.Length) return text.Length > 1 ? text.ToString(0, text.Length - 1) : Lang.T("(Fichier vide.)");
+            return Lang.T("(Lignes {0} à {1} sur {2}{3})\n{4}", line, last, lines.Length, last < lines.Length ? Lang.T(". Pour la suite : from_line = {0}", last + 1) : "", text);
+        }
+
+        // Looks for words in names and texts, whatever the accents and capitals.
+        public string Search(string words, int tokens, CancellationToken cancel)
+        {
+            const CompareOptions Loose = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
+            const int Around = 80, Seconds = 20, LargestSearched = 20 << 20;
+            words = Regex.Replace((words ?? "").Trim(), @"\s+", " ");
+            if (words.Length < 2) throw new FileProblem(Lang.T("donne au moins deux lettres à chercher"));
+            var compare = CultureInfo.GetCultureInfo("fr-FR").CompareInfo;
+            var text = new StringBuilder();
+            var limit = DateTime.UtcNow.AddSeconds(Seconds);
+            int unread = 0, end;
+            string stopped = "";
+            foreach (var file in Walk(Root).OfType<FileInfo>())
+            {
+                cancel.ThrowIfCancellationRequested();
+                if (DateTime.UtcNow > limit) { stopped = Lang.T("(Recherche arrêtée après {0} secondes : il reste des fichiers.)\n", Seconds); break; }
+                var found = new List<string>();
+                if (compare.IndexOf(file.Name, words, Loose) >= 0) found.Add(Lang.T("(dans le nom)"));
+                try
+                {
+                    if (file.Length > LargestSearched || Documents.Picture(file.Name) && !Ocr.Met(file.Length)) throw new IOException();
+                    var inside = Regex.Replace(Text(file.FullName, new Scan { Off = true }), @"\s+", " ");
+                    for (int at = 0; found.Count < 3 && (at = compare.IndexOf(inside, words, at, Loose)) >= 0; at = Math.Min(inside.Length, at + Around))
+                    {
+                        int start = Math.Max(0, at - Around);
+                        found.Add("… " + inside.Substring(start, Math.Min(inside.Length - start, 2 * Around + words.Length)).Trim() + " …");
+                    }
+                }
+                catch (Exception e)
+                {
+                    if (!(e is FileProblem || e is IOException || e is UnauthorizedAccessException)) throw;
+                    unread++;
+                }
+                if (found.Count == 0) continue;
+                var lines = Relative(file.FullName) + "\n" + string.Concat(found.Select(f => "  " + f + "\n"));
+                tokens -= Documents.Tokens(lines, int.MaxValue, out end);
+                if (tokens < 0) { stopped = Lang.T("(Il y a d’autres résultats. Cherche des mots plus précis.)\n"); break; }
+                text.Append(lines);
+            }
+            if (text.Length == 0) text.Append(Lang.T("Rien trouvé.\n"));
+            return text + stopped + (unread > 0 ? Lang.T("(Sans texte lisible, comme des images : {0}. Seul read_file lit les images et les PDF scannés.)", unread) : "");
+        }
+
+        // ---- Preparing a change ----
+
+        public static bool CanRun(string path) { return Runnable.Contains(Path.GetExtension(path).ToLowerInvariant()); }
+
+        // Forgets the prepared changes: they are done or refused.
+        public void Clear() { prepared.Clear(); }
+
+        static FileProblem Busy() { return new FileProblem(Lang.T("un autre changement en attente concerne déjà ce fichier. Attends sa réponse")); }
+
+        // What a file to change holds, prepared changes included. Null if there is none.
+        byte[] Bytes(string full)
+        {
+            if (prepared.Any(p => p.Value.Kind == "move" && (Within(full, p.Key) || Within(p.Key, full)))) throw Busy();
+            Change waiting;
+            if (prepared.TryGetValue(full, out waiting)) return waiting.After;
+            if (Directory.Exists(full)) throw new FileProblem(Lang.T("c’est un dossier"));
+            if (!File.Exists(full)) return null;
+            if (new FileInfo(full).Length > LargestText) throw new FileProblem(Lang.T("ce fichier est trop gros pour être modifié ici"));
+            return Try(() => File.ReadAllBytes(full));
+        }
+
+        Change Prepare(string full, Change change)
+        {
+            prepared[full] = change;
+            return change;
+        }
+
+        static string TextToChange(byte[] bytes, out Encoding encoding)
+        {
+            var text = Documents.Decode(bytes, out encoding);
+            if (text == null || Formatted(bytes))
+                throw new FileProblem(Lang.T("ce n’est pas un fichier texte : il ne peut pas être modifié ici"));
+            return text;
+        }
+
+        static byte[] Encode(string text, Encoding encoding)
+        {
+            // Not every character exists in the older encodings.
+            if (encoding.GetString(encoding.GetBytes(text)) != text) encoding = new UTF8Encoding(true);
+            return encoding.GetPreamble().Concat(encoding.GetBytes(text)).ToArray();
+        }
+
+        static string Lines(string text, string end) { return text.Replace("\r\n", "\n").Replace("\n", end); }
+
+        static string LineEnd(string text)
+        {
+            int all = text.Count(c => c == '\n'), windows = Regex.Matches(text, "\r\n").Count;
+            return windows * 2 > all ? "\r\n" : "\n";
+        }
+
+        public Change Write(string path, string content)
+        {
+            var full = Full(path);
+            var kind = Path.GetExtension(full).ToLowerInvariant();
+            if (full.Length == Root.Length) throw new FileProblem(Lang.T("donne le nom du fichier"));
+            if (Unwritable.Contains(kind)) throw new FileProblem(Lang.T("seuls les fichiers texte peuvent être écrits (txt, md, csv, html, code…), pas les « {0} »", kind));
+            content = (content ?? "").Replace("\r\n", "\n");
+            if (content.Length > 0 && !content.EndsWith("\n", StringComparison.Ordinal)) content += "\n";
+            var before = Bytes(full);
+            var change = new Change { Kind = before == null ? "create" : "replace", Path = Relative(full), Before = before };
+            if (before == null)
+            {
+                change.New = Lines(content, Regex.IsMatch(kind, @"^\.(txt|csv|bat|cmd|ps1|ini)$") ? "\r\n" : "\n");
+                // Excel and PowerShell need the mark to read accents.
+                change.After = Encode(change.New, new UTF8Encoding(kind == ".csv" || kind == ".ps1"));
+            }
+            else
+            {
+                Encoding encoding;
+                change.Old = TextToChange(before, out encoding);
+                change.New = Lines(content, change.Old.Length > 0 ? LineEnd(change.Old) : "\n");
+                change.After = Encode(change.New, encoding);
+                if (change.Old == change.New) throw new FileProblem(Lang.T("le fichier contient déjà exactement ce texte"));
+            }
+            return Prepare(full, change);
+        }
+
+        public Change Edit(string path, string old, string fresh)
+        {
+            var full = Full(path);
+            var before = Bytes(full);
+            if (before == null) throw new FileProblem(Lang.T("ce fichier n’existe pas. Crée-le avec write_file"));
+            Encoding encoding;
+            var text = TextToChange(before, out encoding);
+            old = (old ?? "").Replace("\r\n", "\n");
+            if (old.Length == 0) throw new FileProblem(Lang.T("old_text est vide : recopie le passage à remplacer"));
+            if (text.IndexOf(old, StringComparison.Ordinal) < 0) old = Lines(old, "\r\n");
+            int at = text.IndexOf(old, StringComparison.Ordinal);
+            if (at < 0) throw new FileProblem(Lang.T("old_text est introuvable dans le fichier. Relis-le et recopie le passage à l’identique"));
+            if (text.IndexOf(old, at + 1, StringComparison.Ordinal) >= 0) throw new FileProblem(Lang.T("old_text apparaît plusieurs fois. Ajoute les lignes voisines pour désigner un seul passage"));
+            var change = new Change { Kind = "replace", Path = Relative(full), Before = before, Old = text };
+            change.New = text.Substring(0, at) + Lines(fresh ?? "", LineEnd(text)) + text.Substring(at + old.Length);
+            if (change.New == text) throw new FileProblem(Lang.T("old_text et new_text sont identiques"));
+            change.After = Encode(change.New, encoding);
+            return Prepare(full, change);
+        }
+
+        // Where a file goes. When only the capitals of its name change, the file already there is the same one.
+        string Target(string from, string to)
+        {
+            var target = Full(to);
+            var name = Path.GetFileName(to.Trim().TrimEnd('/', '\\').Replace('/', '\\'));
+            return target == from && name.Equals(Path.GetFileName(from), StringComparison.OrdinalIgnoreCase) ? Path.Combine(Path.GetDirectoryName(from), name) : target;
+        }
+
+        public Change Move(string path, string to)
+        {
+            to = to ?? "";
+            string from = Full(path), target = Target(from, to);
+            if (from.Length == Root.Length) throw new FileProblem(Lang.T("le dossier de travail lui-même ne peut pas être déplacé"));
+            bool folder = Directory.Exists(from), same = target.Equals(from, StringComparison.OrdinalIgnoreCase);
+            if (!folder && !File.Exists(from)) throw new FileProblem(Lang.T("ce fichier n’existe pas"));
+            if (!same && (Directory.Exists(target) || Regex.IsMatch(to, @"[/\\]\s*$")))
+            {
+                target = Full(Relative(target) + "/" + Path.GetFileName(from));
+                same = target.Equals(from, StringComparison.OrdinalIgnoreCase);
+            }
+            if (target == from) throw new FileProblem(Lang.T("le fichier est déjà à cet endroit"));
+            if (folder && Within(target, from)) throw new FileProblem(same ? Lang.T("Windows ne sait pas changer seulement les majuscules d’un dossier") : Lang.T("un dossier ne peut pas aller dans lui-même"));
+            if (!same && (File.Exists(target) || Directory.Exists(target))) throw new FileProblem(Lang.T("« {0} » existe déjà", Relative(target)));
+            if (prepared.Keys.Any(k => Within(k, from) || Within(from, k) || Within(k, target) || Within(target, k))) throw Busy();
+            var change = new Change { Kind = "move", Path = Relative(from), To = Relative(target) };
+            prepared[from] = change;
+            return Prepare(target, change);
+        }
+
+        // ---- Doing and undoing ----
+
+        static string Hash(byte[] bytes) { using (var sha = SHA256.Create()) return Convert.ToBase64String(sha.ComputeHash(bytes)); }
+
+        // Creates the missing folders above a file. Returns them, the highest first.
+        List<object> MakeFolders(string full)
+        {
+            var made = new List<object>();
+            for (var folder = Path.GetDirectoryName(full); !Directory.Exists(folder); folder = Path.GetDirectoryName(folder)) made.Insert(0, Relative(folder));
+            Directory.CreateDirectory(Path.GetDirectoryName(full));
+            return made;
+        }
+
+        // Does a change that the user agreed to. Returns what is needed to undo it. The previous text goes to the folder "kept".
+        public Dictionary<string, object> Apply(Change change, string kept)
+        {
+            return Try(() =>
+            {
+                var full = Full(change.Path);
+                var done = new Dictionary<string, object> { { "kind", change.Kind }, { "root", Root }, { "path", change.Path } };
+                if (change.Kind == "move")
+                {
+                    var target = Target(full, change.To);
+                    done["to"] = change.To;
+                    done["made"] = MakeFolders(target);
+                    if (Directory.Exists(full)) Directory.Move(full, target); else File.Move(full, target);
+                    return done;
+                }
+                done["hash"] = Hash(change.After);
+                if (change.Kind == "create")
+                {
+                    done["made"] = MakeFolders(full);
+                    using (var file = new FileStream(full, FileMode.CreateNew)) file.Write(change.After, 0, change.After.Length);
+                    return done;
+                }
+                if (!File.ReadAllBytes(full).SequenceEqual(change.Before)) throw new FileProblem(Lang.T("le fichier a changé entre-temps. Relis-le"));
+                Directory.CreateDirectory(kept);
+                var copy = Guid.NewGuid().ToString("N");
+                File.WriteAllBytes(Path.Combine(kept, copy), change.Before);
+                done["copy"] = copy;
+                File.WriteAllBytes(full, change.After);
+                return done;
+            });
+        }
+
+        // Puts back what a change replaced, unless the file changed since.
+        public void Undo(IDictionary<string, object> done, string kept)
+        {
+            Try<object>(() =>
+            {
+                var full = Full((string)done["path"]);
+                if ((string)done["kind"] == "move")
+                {
+                    var target = Full((string)done["to"]);
+                    bool folder = Directory.Exists(target);
+                    if (!folder && !File.Exists(target)) throw new FileProblem(Lang.T("« {0} » n’est plus là", done["to"]));
+                    if (!full.Equals(target, StringComparison.OrdinalIgnoreCase) && (File.Exists(full) || Directory.Exists(full))) throw new FileProblem(Lang.T("« {0} » existe de nouveau", done["path"]));
+                    MakeFolders(full);
+                    full = Target(target, (string)done["path"]);
+                    if (folder) Directory.Move(target, full); else File.Move(target, full);
+                }
+                else
+                {
+                    if (!File.Exists(full)) throw new FileProblem(Lang.T("« {0} » n’est plus là", done["path"]));
+                    if (Hash(File.ReadAllBytes(full)) != (string)done["hash"]) throw new FileProblem(Lang.T("« {0} » a changé depuis", done["path"]));
+                    if ((string)done["kind"] == "create") File.Delete(full);
+                    else File.WriteAllBytes(full, File.ReadAllBytes(Path.Combine(kept, Path.GetFileName((string)done["copy"]))));
+                }
+                object made;
+                if (done.TryGetValue("made", out made))
+                    foreach (var folder in ((IList)made).Cast<string>().Reverse().Select(Full))
+                        if (Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
+                return null;
+            });
+        }
+
+        // ---- Comparing ----
+
+        public static List<DiffLine> Compare(string old, string fresh)
+        {
+            const int Near = 3, Largest = 4000000;
+            Func<string, string[]> split = t => t.Length == 0 ? new string[0] : Regex.Replace(t.Replace("\r\n", "\n"), "\n$", "").Split('\n');
+            string[] a = split(old), b = split(fresh);
+            int start = 0, end = 0;
+            while (start < a.Length && start < b.Length && a[start] == b[start]) start++;
+            while (end < a.Length - start && end < b.Length - start && a[a.Length - 1 - end] == b[b.Length - 1 - end]) end++;
+            int rows = a.Length - start - end, columns = b.Length - start - end;
+            var all = a.Take(start).Select(t => new DiffLine { Mark = ' ', Text = t }).ToList();
+            int i = 0, j = 0;
+            if ((long)rows * columns <= Largest)
+            {
+                // The longest run of common lines from each pair of positions.
+                var common = new int[rows + 1, columns + 1];
+                for (i = rows - 1; i >= 0; i--)
+                    for (j = columns - 1; j >= 0; j--)
+                        common[i, j] = a[start + i] == b[start + j] ? common[i + 1, j + 1] + 1 : Math.Max(common[i + 1, j], common[i, j + 1]);
+                for (i = j = 0; i < rows && j < columns; )
+                {
+                    if (a[start + i] == b[start + j]) { all.Add(new DiffLine { Mark = ' ', Text = a[start + i++] }); j++; }
+                    else if (common[i + 1, j] >= common[i, j + 1]) all.Add(new DiffLine { Mark = '-', Text = a[start + i++] });
+                    else all.Add(new DiffLine { Mark = '+', Text = b[start + j++] });
+                }
+            }
+            for (; i < rows; i++) all.Add(new DiffLine { Mark = '-', Text = a[start + i] });
+            for (; j < columns; j++) all.Add(new DiffLine { Mark = '+', Text = b[start + j] });
+            all.AddRange(a.Skip(a.Length - end).Select(t => new DiffLine { Mark = ' ', Text = t }));
+
+            if (all.All(l => l.Mark == ' ')) return new List<DiffLine>();  // only the end of the last line changes
+            var near = new bool[all.Count];
+            for (int at = 0; at < all.Count; at++)
+                if (all[at].Mark != ' ')
+                    for (int n = Math.Max(0, at - Near); n <= Math.Min(all.Count - 1, at + Near); n++) near[n] = true;
+            var shown = new List<DiffLine>();
+            for (int at = 0; at < all.Count; at++)
+                if (near[at]) shown.Add(all[at]);
+                else if (at == 0 || near[at - 1]) shown.Add(new DiffLine { Mark = '…', Text = "" });
+            return shown;
+        }
+    }
+}

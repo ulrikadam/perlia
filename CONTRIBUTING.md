@@ -24,9 +24,12 @@ python3 -B tools/bench_suite.py --self-test
 python3 -B scripts/check_kernel_resources.py --self-test
 python3 -B scripts/check_env_docs.py --self-test
 python3 -B scripts/check_env_docs.py
+python3 -B scripts/check_launcher_lang.py
 ```
 
 `scripts/check_env_docs.py` fails if an `EXTENSA_*` environment variable read in `src/` or `include/` is missing from [docs/ENV.md](docs/ENV.md), or if ENV.md lists one the code no longer reads. Add or remove the row in the same PR as the code change.
+
+`scripts/check_launcher_lang.py` fails if a text of the Perlia window has no translation in [tools/launcher/Languages.txt](tools/launcher/Languages.txt), or if that file holds one the window no longer uses. The French text in the source is the key; `--missing` prints the groups to add.
 
 ## With a GPU
 

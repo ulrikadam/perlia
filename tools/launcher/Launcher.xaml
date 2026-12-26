@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Extensa" Width="1160" Height="780" MinWidth="900" MinHeight="620"
+        Title="Perlia" Width="1160" Height="780" MinWidth="900" MinHeight="620"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource Ground}" Foreground="{DynamicResource Ink}"
         FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
   <!-- The brushes come from Launcher.cs, one set per theme. -->
@@ -51,8 +51,72 @@
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="Padding" Value="8,4"/>
     </Style>
+    <!-- A button with the look of Pill. -->
+    <Style x:Key="PillButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Background="Transparent" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="15" Padding="11,5,13,6">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Margin="0,1,7,0"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Buttons that start another answer: off while one is being written, which Launcher.cs notes in the Tag of ChatScroll. -->
+    <Style x:Key="Again" TargetType="Button" BasedOn="{StaticResource Quiet}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Value="busy"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="AgainPrimary" TargetType="Button" BasedOn="{StaticResource Primary}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Value="busy"><Setter Property="IsEnabled" Value="False"/></DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Pill" TargetType="ToggleButton">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="15" Padding="11,5,13,6">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,1,7,0"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter Property="Background" Value="{DynamicResource Raised}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
 
     <Style x:Key="Nav" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="Pages"/>
       <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -73,6 +137,95 @@
                 <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
               </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Tab" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="Pages"/>
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Box" Background="Transparent" CornerRadius="7" Padding="1,8,1,7">
+              <StackPanel>
+                <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" HorizontalAlignment="Center"/>
+                <ContentPresenter HorizontalAlignment="Center" Margin="0,4,0,0" TextElement.FontSize="12"/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Box" Property="Background" Value="{DynamicResource Raised}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- A saved discussion. Its Tag is "busy" while the model answers in it. -->
+    <Style x:Key="ChatRow" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="Pages"/>
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="0,0,0,2"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Box" Background="Transparent" CornerRadius="7" Padding="12,0,3,0" MinHeight="35">
+              <DockPanel>
+                <Button x:Name="More" DockPanel.Dock="Right" Content="&#xE712;" Style="{StaticResource Quiet}" Opacity="0" Padding="7,6" IsTabStop="False"
+                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" AutomationProperties.Name="Renommer ou supprimer"/>
+                <Ellipse x:Name="Busy" Width="8" Height="8" Fill="{DynamicResource Accent}" Visibility="Collapsed" VerticalAlignment="Center" Margin="0,1,8,0"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="Tag" Value="busy"><Setter TargetName="Busy" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                <Setter TargetName="More" Property="Opacity" Value="1"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Box" Property="Background" Value="{DynamicResource Raised}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                <Setter TargetName="More" Property="Opacity" Value="1"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Menu" TargetType="ContextMenu">
+      <Setter Property="FontFamily" Value="Segoe UI"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ContextMenu">
+            <Border Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="150">
+              <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="MenuRow" TargetType="MenuItem">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="MenuItem">
+            <Border x:Name="Box" Background="Transparent" CornerRadius="5" Padding="10,7"><ContentPresenter ContentSource="Header"/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource Line}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value="0.4"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -207,6 +360,19 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <Style TargetType="ProgressBar">
+      <Setter Property="Height" Value="8"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ProgressBar">
+            <Grid>
+              <Border x:Name="PART_Track" Background="{DynamicResource Raised}" CornerRadius="4"/>
+              <Border x:Name="PART_Indicator" Background="{DynamicResource Accent}" CornerRadius="4" HorizontalAlignment="Left"/>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style TargetType="ScrollBar">
       <Style.Triggers>
         <Trigger Property="Orientation" Value="Vertical">
@@ -252,6 +418,7 @@
     <Style x:Key="Name" TargetType="TextBlock">
       <Setter Property="FontSize" Value="14.5"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
       <Setter Property="Margin" Value="0,0,0,3"/>
     </Style>
     <Style x:Key="Card" TargetType="Border">
@@ -271,6 +438,52 @@
       <Setter Property="Margin" Value="28,0,0,0"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
+    <!-- A choice below the question, with the look of Pill. Its list opens upwards. -->
+    <Style x:Key="PillBox" TargetType="ComboBox">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="ItemTemplate">
+        <Setter.Value>
+          <DataTemplate>
+            <StackPanel Width="290">
+              <TextBlock Text="{Binding Label}" FontSize="14"/>
+              <TextBlock Text="{Binding Hint}" Style="{StaticResource Hint}" FontSize="12.5" LineHeight="17" FontWeight="Normal"/>
+            </StackPanel>
+          </DataTemplate>
+        </Setter.Value>
+      </Setter>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Grid>
+              <ToggleButton Focusable="False" ClickMode="Press"
+                            IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border Background="Transparent" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="15"/>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <StackPanel Orientation="Horizontal" IsHitTestVisible="False" Margin="12,6,12,7">
+                <TextBlock Text="&#xE82F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,1,6,0"/>
+                <TextBlock Text="{Binding SelectedItem.Label, RelativeSource={RelativeSource TemplatedParent}}" VerticalAlignment="Center"/>
+                <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" VerticalAlignment="Center" Margin="8,2,0,0"/>
+              </StackPanel>
+              <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Top" VerticalOffset="-4" AllowsTransparency="True" Focusable="False">
+                <Border Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="4">
+                  <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
+                </Border>
+              </Popup>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </Window.Resources>
 
   <Grid>
@@ -280,39 +493,77 @@
     </Grid.ColumnDefinitions>
 
     <Border Background="{DynamicResource Panel}">
-      <DockPanel Margin="16,20,16,14" LastChildFill="False">
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,20">
-          <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource Accent}">
-            <Path Data="M9,9.5 H21 M9,15 H17 M9,20.5 H21" Stroke="{DynamicResource AccentInk}" StrokeThickness="2.6"
-                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-          </Border>
-          <TextBlock Text="Extensa" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" Margin="11,0,0,2"/>
-        </StackPanel>
+      <DockPanel Margin="12,16,12,10">
+        <DockPanel DockPanel.Dock="Top" Margin="8,0,0,14">
+          <Button x:Name="ThemeButton" DockPanel.Dock="Right" Style="{StaticResource Quiet}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Padding="9,8"/>
+          <StackPanel Orientation="Horizontal">
+            <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource Accent}">
+              <!-- A pearl that is also a speech bubble, as in Launcher.ico: tail, pearl, glint. -->
+              <Canvas>
+                <Path Data="M9,17.5 L7.6,23.2 L14,21.8 Z" Fill="{DynamicResource AccentInk}" Stroke="{DynamicResource AccentInk}" StrokeThickness="1.6" StrokeLineJoin="Round"/>
+                <Ellipse Canvas.Left="7" Canvas.Top="5.6" Width="17.2" Height="17.2" Fill="{DynamicResource AccentInk}"/>
+                <Path Data="M10.45,13.48 A5.2,5.2 0 0 1 14.88,9.05" Stroke="{DynamicResource Accent}" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              </Canvas>
+            </Border>
+            <TextBlock Text="Perlia" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" Margin="11,0,0,2"/>
+          </StackPanel>
+        </DockPanel>
+        <RadioButton x:Name="ChatNav" DockPanel.Dock="Top" Content="Nouvelle discussion" Tag="&#xE710;" Style="{StaticResource Nav}" IsChecked="True" ToolTip="Ctrl+N"/>
+        <Grid x:Name="SearchArea" DockPanel.Dock="Top" Margin="0,5,0,8">
+          <TextBox x:Name="SearchBox" Padding="33,7,7,7" AutomationProperties.Name="Rechercher dans les discussions"/>
+          <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="13,0,0,0" IsHitTestVisible="False"/>
+          <TextBlock x:Name="SearchPlaceholder" Text="Rechercher" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="37,0,0,0" IsHitTestVisible="False"/>
+        </Grid>
 
-        <Border DockPanel.Dock="Top" Background="{DynamicResource Raised}" CornerRadius="10" Padding="16,14,16,16" Margin="0,0,0,20">
+        <Grid DockPanel.Dock="Bottom" Margin="-4,8,-4,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" MinWidth="44"/>
+            <ColumnDefinition/>
+            <ColumnDefinition Width="Auto" MinWidth="44"/>
+            <ColumnDefinition/>
+            <ColumnDefinition Width="Auto" MinWidth="44"/>
+            <ColumnDefinition/>
+            <ColumnDefinition Width="Auto" MinWidth="44"/>
+          </Grid.ColumnDefinitions>
+          <RadioButton x:Name="ExtensionsNav" Content="Extensions" Tag="&#xEA86;" Style="{StaticResource Tab}"/>
+          <RadioButton x:Name="SettingsNav" Grid.Column="2" Content="Réglages" Tag="&#xE713;" Style="{StaticResource Tab}"/>
+          <RadioButton x:Name="HelpNav" Grid.Column="4" Content="Aide" Tag="&#xE897;" Style="{StaticResource Tab}"/>
+          <RadioButton x:Name="LogNav" Grid.Column="6" Content="Journal" Tag="&#xE7C3;" Style="{StaticResource Tab}"/>
+        </Grid>
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Raised}" CornerRadius="10" Padding="14,11,11,12" Margin="0,8,0,0">
           <StackPanel>
-            <StackPanel Orientation="Horizontal">
-              <Ellipse x:Name="StateDot" Width="10" Height="10" Fill="{DynamicResource Off}" VerticalAlignment="Center" Margin="0,2,9,0"/>
-              <TextBlock x:Name="StateText" Text="Arrêté" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
-            </StackPanel>
-            <TextBlock x:Name="StateDetail" Style="{StaticResource Hint}" FontSize="13" LineHeight="18" Margin="0,5,0,13" MinHeight="54"/>
-            <Button x:Name="PowerButton" Content="Démarrer le moteur" Style="{StaticResource Primary}" Padding="10,9"/>
+            <DockPanel>
+              <Button x:Name="PowerButton" DockPanel.Dock="Right" Padding="11,5" FontSize="13" VerticalAlignment="Top" Margin="8,0,0,0"/>
+              <Ellipse x:Name="StateDot" Width="10" Height="10" Fill="{DynamicResource Off}" VerticalAlignment="Top" Margin="0,10,9,0"/>
+              <TextBlock x:Name="StateText" Text="Arrêté" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </DockPanel>
+            <TextBlock x:Name="StateDetail" Style="{StaticResource Hint}" FontSize="12.5" LineHeight="17" Margin="0,6,0,0"/>
+          </StackPanel>
+        </Border>
+        <Border x:Name="NoticePanel" DockPanel.Dock="Bottom" Background="{DynamicResource Raised}" CornerRadius="10" Padding="14,10,8,12" Margin="0,8,0,0" Visibility="Collapsed">
+          <StackPanel>
+            <DockPanel>
+              <Button x:Name="NoticeCloseButton" DockPanel.Dock="Right" Content="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Style="{StaticResource Quiet}"
+                      Padding="7,6" VerticalAlignment="Top" ToolTip="Masquer" AutomationProperties.Name="Masquer"/>
+              <TextBlock x:Name="NoticeText" FontSize="13.5" LineHeight="19" TextWrapping="Wrap" Margin="0,3,4,0"/>
+            </DockPanel>
+            <WrapPanel>
+              <Button x:Name="NoticeButton" Style="{StaticResource Primary}" Padding="12,5" FontSize="13" Margin="0,8,4,0"/>
+              <Button x:Name="NewsButton" Content="Nouveautés" Style="{StaticResource Quiet}" Margin="0,8,0,0" ToolTip="Ce qui change, sur GitHub"/>
+            </WrapPanel>
           </StackPanel>
         </Border>
 
-        <StackPanel DockPanel.Dock="Top">
-          <RadioButton x:Name="ChatNav" Content="Discussion" Tag="&#xE8BD;" Style="{StaticResource Nav}" IsChecked="True"/>
-          <RadioButton x:Name="SettingsNav" Content="Réglages" Tag="&#xE713;" Style="{StaticResource Nav}"/>
-          <RadioButton x:Name="HelpNav" Content="Aide" Tag="&#xE897;" Style="{StaticResource Nav}"/>
-          <RadioButton x:Name="LogNav" Content="Journal" Tag="&#xE7C3;" Style="{StaticResource Nav}"/>
-        </StackPanel>
-
-        <Button x:Name="ThemeButton" DockPanel.Dock="Bottom" Content="Passer en mode clair" Style="{StaticResource Quiet}"
-                HorizontalContentAlignment="Left" Padding="12,8"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,-8,0" Padding="0,0,8,0">
+          <StackPanel>
+            <TextBlock x:Name="ListHint" Style="{StaticResource Hint}" FontSize="13" Margin="12,6,8,0"/>
+            <StackPanel x:Name="ChatList" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained"/>
+          </StackPanel>
+        </ScrollViewer>
       </DockPanel>
     </Border>
 
-    <DockPanel x:Name="ChatPage" Grid.Column="1">
+    <DockPanel x:Name="ChatPage" Grid.Column="1" AllowDrop="True" Background="Transparent">
       <StackPanel DockPanel.Dock="Bottom" MaxWidth="820" Margin="28,0,28,14">
         <Border x:Name="Composer" CornerRadius="12" BorderThickness="1" Background="{DynamicResource Panel}" Padding="8,8,8,8">
           <Border.Style>
@@ -323,55 +574,167 @@
               </Style.Triggers>
             </Style>
           </Border.Style>
-          <DockPanel>
-            <Button x:Name="SendButton" DockPanel.Dock="Right" Content="Envoyer" Style="{StaticResource Primary}" Padding="18,9"
-                    VerticalAlignment="Bottom" Margin="8,0,0,0"/>
+          <StackPanel>
+            <WrapPanel x:Name="FilesPanel" Margin="6,4,0,0"/>
+            <TextBlock x:Name="FilesNote" Style="{StaticResource Hint}" Foreground="{DynamicResource Warn}" FontSize="13" Margin="10,2,8,4" Visibility="Collapsed"/>
             <Grid>
               <TextBlock x:Name="Placeholder" Text="Posez votre question" Foreground="{DynamicResource Muted}" FontSize="15" Margin="10,8,0,0" IsHitTestVisible="False"/>
-              <TextBox x:Name="InputBox" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MinHeight="60" MaxHeight="190"
+              <TextBox x:Name="InputBox" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MinHeight="42" MaxHeight="190"
                        FontSize="15" Background="Transparent" BorderThickness="0" Padding="8" AutomationProperties.Name="Votre message"/>
             </Grid>
-          </DockPanel>
+            <DockPanel Margin="2,4,0,0">
+              <Button x:Name="SendButton" DockPanel.Dock="Right" Content="Envoyer" Style="{StaticResource Primary}" Padding="18,8"/>
+              <WrapPanel VerticalAlignment="Center" Margin="0,-6,0,0">
+                <Button x:Name="FileButton" Content="Document" Tag="&#xE710;" Style="{StaticResource PillButton}" Margin="0,6,8,0" AutomationProperties.Name="Joindre un document"
+                        ToolTip="Texte, CSV, Word, PDF ou image avec du texte. Vous pouvez aussi déposer les fichiers dans la fenêtre."/>
+                <ToggleButton x:Name="FolderButton" Tag="&#xE8B7;" Style="{StaticResource Pill}" Margin="0,6,8,0"/>
+                <ToggleButton x:Name="WebButton" Content="Recherche web" Tag="&#xE774;" Style="{StaticResource Pill}" Margin="0,6,8,0"
+                              ToolTip="Le modèle peut chercher sur Internet, lire des pages et citer ses sources."/>
+                <ComboBox x:Name="EffortBox" Style="{StaticResource PillBox}" Margin="0,6,8,0" AutomationProperties.Name="Réflexion"
+                          ToolTip="Plus le modèle réfléchit, plus la réponse est soignée, et plus elle se fait attendre."/>
+              </WrapPanel>
+            </DockPanel>
+          </StackPanel>
         </Border>
-        <TextBlock Text="Entrée pour envoyer, Maj+Entrée pour aller à la ligne. Le modèle peut se tromper : vérifiez ce qui compte."
+        <TextBlock x:Name="ComposerHint" TextAlignment="Center"
                    Style="{StaticResource Hint}" FontSize="12.5" HorizontalAlignment="Center" Margin="0,8,0,0"/>
       </StackPanel>
-      <Button x:Name="NewButton" DockPanel.Dock="Top" Content="Nouvelle discussion" HorizontalAlignment="Right" Margin="0,16,24,8"/>
       <Grid>
         <ScrollViewer x:Name="ChatScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
-          <StackPanel x:Name="ChatPanel" MaxWidth="820" Margin="28,4,28,20"/>
+          <Border x:Name="ChatHost" MaxWidth="820" Margin="28,14,28,20"/>
         </ScrollViewer>
         <ScrollViewer x:Name="Welcome" VerticalScrollBarVisibility="Auto" Focusable="False">
-          <StackPanel MaxWidth="560" Margin="28,40,28,20" VerticalAlignment="Center">
-            <TextBlock Text="Que voulez-vous savoir ?" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap"/>
-            <TextBlock x:Name="WelcomeHint" Style="{StaticResource Hint}" FontSize="15" LineHeight="23" Margin="0,8,0,24"/>
-            <StackPanel x:Name="Examples">
-              <Button Content="Explique-moi simplement ce qu’est un trou noir" HorizontalContentAlignment="Left" Padding="16,12" Margin="0,0,0,8"/>
-              <Button Content="Propose un menu équilibré pour la semaine" HorizontalContentAlignment="Left" Padding="16,12" Margin="0,0,0,8"/>
-              <Button Content="Aide-moi à écrire une lettre de résiliation" HorizontalContentAlignment="Left" Padding="16,12"/>
+          <Grid MaxWidth="560" Margin="28,40,28,20" VerticalAlignment="Center">
+            <StackPanel x:Name="WelcomeStart">
+              <TextBlock Text="Que voulez-vous savoir ?" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap"/>
+              <TextBlock x:Name="WelcomeHint" Style="{StaticResource Hint}" FontSize="15" LineHeight="23" Margin="0,8,0,24"/>
+              <StackPanel x:Name="Examples">
+                <Button Content="Explique-moi simplement ce qu’est un trou noir" HorizontalContentAlignment="Left" Padding="16,12" Margin="0,0,0,8"/>
+                <Button Content="Propose un menu équilibré pour la semaine" HorizontalContentAlignment="Left" Padding="16,12" Margin="0,0,0,8"/>
+                <Button Content="Aide-moi à écrire une lettre de résiliation" HorizontalContentAlignment="Left" Padding="16,12"/>
+              </StackPanel>
             </StackPanel>
-          </StackPanel>
+            <StackPanel x:Name="ModelPanel" Visibility="Collapsed">
+              <TextBlock x:Name="ModelTitle" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap"/>
+              <TextBlock x:Name="ModelHint" Style="{StaticResource Hint}" FontSize="15" LineHeight="23" Margin="0,8,0,0"/>
+              <Border Style="{StaticResource Card}" Padding="20,16,20,18" Margin="0,22,0,0">
+                <StackPanel>
+                  <DockPanel x:Name="ModelPlace">
+                    <Button x:Name="ModelPlaceButton" DockPanel.Dock="Right" Content="Changer" VerticalAlignment="Center" Margin="16,0,0,0" AutomationProperties.Name="Changer le dossier du modèle"/>
+                    <StackPanel>
+                      <TextBlock x:Name="ModelPlaceText" Style="{StaticResource Name}" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="ModelSizeText" Style="{StaticResource Hint}"/>
+                    </StackPanel>
+                  </DockPanel>
+                  <StackPanel x:Name="ModelProgress">
+                    <ProgressBar x:Name="ModelBar" Maximum="1" AutomationProperties.Name="Téléchargement du modèle"/>
+                    <TextBlock x:Name="ModelProgressText" Style="{StaticResource Hint}" Margin="0,10,0,0"/>
+                  </StackPanel>
+                  <TextBlock x:Name="ModelNote" Style="{StaticResource Hint}" Foreground="{DynamicResource Warn}" Margin="0,12,0,0"/>
+                </StackPanel>
+              </Border>
+              <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                <Button x:Name="ModelButton" Style="{StaticResource Primary}" Padding="18,9"/>
+                <Button x:Name="ModelHaveButton" Style="{StaticResource Quiet}" Content="J’ai déjà le modèle" Margin="10,0,0,0"/>
+              </StackPanel>
+              <TextBlock Style="{StaticResource Hint}" FontSize="12.5" LineHeight="18" Margin="0,18,0,0"
+                         Text="Modèle Qwen4-35B-A3B préparé par RadixArk, sous licence Apache 2.0. Il vient du site Hugging Face, sans compte à créer. Perlia vérifie chaque fichier reçu."/>
+            </StackPanel>
+          </Grid>
         </ScrollViewer>
       </Grid>
     </DockPanel>
+
+    <Border x:Name="DropHint" Grid.Column="1" IsHitTestVisible="False" Visibility="Collapsed" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Accent}"
+            BorderThickness="2" CornerRadius="12" Margin="14">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <TextBlock Text="Déposez vos documents ici" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+        <TextBlock Text="Texte, CSV, Word, PDF ou image, ou un dossier où travailler" Style="{StaticResource Hint}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer x:Name="ExtensionsPage" Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed" AllowDrop="True" Background="Transparent">
+      <StackPanel MaxWidth="820" Margin="28,26,28,32">
+        <TextBlock Text="Extensions" Style="{StaticResource PageTitle}"/>
+        <TextBlock Text="Elles apprennent au modèle de nouveaux savoir-faire. Celles qui sont activées servent dans toutes vos discussions." Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+
+        <TextBlock Text="Compétences" Style="{StaticResource SectionTitle}" Margin="0,24,0,0"/>
+        <TextBlock Text="Des modes d’emploi que le modèle suit quand votre demande s’y prête : votre façon d’écrire un compte rendu, de corriger un texte, de présenter un devis." Style="{StaticResource Hint}"/>
+        <Border x:Name="SkillsCard" Style="{StaticResource Card}"><StackPanel x:Name="SkillsList"/></Border>
+        <Border x:Name="SkillEditor" Style="{StaticResource Card}" Padding="22,16,22,18" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Text="Nom" Style="{StaticResource Name}"/>
+            <TextBox x:Name="SkillNameBox" MaxLength="60" AutomationProperties.Name="Nom de la compétence"/>
+            <TextBlock Text="Quand l’utiliser" Style="{StaticResource Name}" Margin="0,14,0,3"/>
+            <TextBlock Text="Le modèle choisit d’après cette phrase. Exemple : pour rédiger un compte rendu à partir de notes de réunion." Style="{StaticResource Hint}" Margin="0,0,0,6"/>
+            <TextBox x:Name="SkillWhenBox" MaxLength="1000" TextWrapping="Wrap" MaxHeight="90" AutomationProperties.Name="Quand utiliser la compétence"/>
+            <TextBlock Text="Consignes" Style="{StaticResource Name}" Margin="0,14,0,3"/>
+            <TextBlock Text="Expliquez le travail comme à une personne : les étapes, la présentation, ce qu’il faut éviter." Style="{StaticResource Hint}" Margin="0,0,0,6"/>
+            <TextBox x:Name="SkillTextBox" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="210" AutomationProperties.Name="Consignes de la compétence"/>
+            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+              <Button x:Name="KeepSkillButton" Content="Enregistrer" Style="{StaticResource Primary}" Margin="0,0,8,0"/>
+              <Button x:Name="DropSkillButton" Content="Annuler"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <TextBlock x:Name="SkillsNote" Style="{StaticResource Hint}" Foreground="{DynamicResource Bad}" Margin="0,8,0,0"/>
+        <WrapPanel Margin="0,4,0,0">
+          <Button x:Name="WriteSkillButton" Content="Écrire une compétence" Margin="0,0,8,0"/>
+          <Button x:Name="InstallSkillButton" Content="Installer un fichier" ToolTip="Une archive .zip ou .skill, ou un fichier SKILL.md. Vous pouvez aussi déposer le dossier sur cette page."/>
+        </WrapPanel>
+
+        <TextBlock Text="Connexions" Style="{StaticResource SectionTitle}"/>
+        <TextBlock Text="Des programmes et des services qui donnent des outils au modèle, avec le protocole MCP. Il demande votre accord avant de s’en servir." Style="{StaticResource Hint}"/>
+        <Border x:Name="ServersCard" Style="{StaticResource Card}"><StackPanel x:Name="ServersList"/></Border>
+        <Border Style="{StaticResource Card}" Padding="22,16,22,18">
+          <StackPanel>
+            <TextBlock Text="Ajouter une connexion" Style="{StaticResource Name}"/>
+            <TextBlock Text="Collez ce que donne la documentation du serveur MCP : son adresse, sa commande, ou son bloc JSON." Style="{StaticResource Hint}" Margin="0,0,0,8"/>
+            <TextBox x:Name="ServerBox" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MinHeight="62" MaxHeight="190" FontFamily="Consolas" FontSize="13" AutomationProperties.Name="Serveur MCP à ajouter"/>
+            <TextBlock x:Name="ServersNote" Style="{StaticResource Hint}" Foreground="{DynamicResource Bad}" Margin="0,8,0,0"/>
+            <Button x:Name="AddServerButton" Content="Ajouter" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
 
     <ScrollViewer x:Name="SettingsPage" Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
       <StackPanel MaxWidth="820" Margin="28,26,28,32">
         <TextBlock Text="Réglages" Style="{StaticResource PageTitle}"/>
         <TextBlock Text="Les valeurs de départ conviennent dans la plupart des cas. Vos choix sont conservés." Style="{StaticResource Hint}" Margin="0,4,0,0"/>
 
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="LanguageBox" AutomationProperties.Name="Langue"/></Grid>
+              <StackPanel>
+                <TextBlock Text="Langue · Language" Style="{StaticResource Name}"/>
+                <TextBlock Text="Celle de la fenêtre. Le modèle répond dans la langue de votre question." Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+            <DockPanel x:Name="LanguagePanel" Margin="0,0,0,14" Visibility="Collapsed">
+              <Button x:Name="LanguageButton" DockPanel.Dock="Right" Margin="16,0,0,0"/>
+              <TextBlock x:Name="LanguageNote" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="UpdatesBox" AutomationProperties.Name="Recherche de mises à jour"/></Grid>
+              <StackPanel>
+                <TextBlock Text="Recherche de mises à jour" Style="{StaticResource Name}"/>
+                <TextBlock Text="Perlia demande à GitHub s’il existe une nouvelle version. Comme tout site, GitHub voit alors l’adresse Internet de ce PC, mais rien de vos discussions. La nouvelle version ne s’installe que si vous le demandez." Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+            <DockPanel Margin="0,0,0,16">
+              <Button x:Name="UpdateButton" DockPanel.Dock="Right" Content="Chercher maintenant" Margin="16,0,0,0"/>
+              <TextBlock x:Name="UpdateNote" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+            </DockPanel>
+          </StackPanel>
+        </Border>
+
         <TextBlock Text="Réponses" Style="{StaticResource SectionTitle}" Margin="0,24,0,0"/>
         <TextBlock Text="Pris en compte dès la prochaine question." Style="{StaticResource Hint}"/>
         <Border Style="{StaticResource Card}">
           <StackPanel>
-            <DockPanel Style="{StaticResource Row}">
-              <Grid Style="{StaticResource Control}"><ComboBox x:Name="EffortBox" AutomationProperties.Name="Réflexion"/></Grid>
-              <StackPanel>
-                <TextBlock Text="Réflexion" Style="{StaticResource Name}"/>
-                <TextBlock x:Name="EffortHint" Style="{StaticResource Hint}"/>
-              </StackPanel>
-            </DockPanel>
-            <Border Style="{StaticResource Rule}"/>
             <DockPanel Style="{StaticResource Row}">
               <DockPanel Style="{StaticResource Control}">
                 <TextBlock x:Name="TemperatureText" DockPanel.Dock="Right" Width="34" TextAlignment="Right" VerticalAlignment="Center"/>
@@ -424,7 +787,7 @@
               <Grid Style="{StaticResource Control}"><ComboBox x:Name="ContextBox" AutomationProperties.Name="Mémoire de la discussion"/></Grid>
               <StackPanel>
                 <TextBlock Text="Mémoire de la discussion" Style="{StaticResource Name}"/>
-                <TextBlock Text="Tout ce que le modèle garde en tête : vos questions, ses réponses et les textes collés. L’augmenter prend de la mémoire graphique et peut ralentir les réponses." Style="{StaticResource Hint}"/>
+                <TextBlock Text="Tout ce que le modèle garde en tête : vos questions, ses réponses et vos documents. L’augmenter prend de la mémoire graphique et peut ralentir les réponses." Style="{StaticResource Hint}"/>
               </StackPanel>
             </DockPanel>
             <Border Style="{StaticResource Rule}"/>
@@ -440,7 +803,7 @@
               <Grid Style="{StaticResource Control}"><TextBox x:Name="SlotsBox" AutomationProperties.Name="Experts sur la carte graphique"/></Grid>
               <StackPanel>
                 <TextBlock Text="Experts sur la carte graphique" Style="{StaticResource Name}"/>
-                <TextBlock Text="Le modèle se compose de 10 240 petits experts. Plus il y en a sur la carte, plus il répond vite. Laissez vide pour un choix automatique. Si la mémoire graphique manque, essayez 4000. Les autres experts attendent en mémoire vive : le moteur prend ce qui est libre au démarrage et laisse 4 Go." Style="{StaticResource Hint}"/>
+                <TextBlock Text="Le modèle se compose de 10 240 petits experts. Plus il y en a sur la carte, plus il répond vite. Laissez vide pour un choix automatique. Si la mémoire graphique manque, essayez 4000. Les autres experts attendent en mémoire vive : le moteur prend ce qui est libre au démarrage et laisse 4 Go." Style="{StaticResource Hint}"/>
               </StackPanel>
             </DockPanel>
             <Border Style="{StaticResource Rule}"/>
@@ -463,7 +826,7 @@
             </DockPanel>
             <StackPanel>
               <TextBlock Text="Adresse du moteur" Style="{StaticResource Name}"/>
-              <TextBlock Text="À donner à un logiciel compatible OpenAI, sur ce PC, pendant que le moteur tourne. S’il demande une clé, écrivez n’importe quel texte." Style="{StaticResource Hint}"/>
+              <TextBlock Text="À donner à un logiciel compatible OpenAI, sur ce PC, pendant que le moteur tourne. S’il demande une clé, écrivez n’importe quel texte. Pour Claude Code, suivez la page Aide." Style="{StaticResource Hint}"/>
             </StackPanel>
           </DockPanel>
         </Border>
@@ -474,23 +837,27 @@
       <StackPanel MaxWidth="820" Margin="28,26,28,32">
         <TextBlock Text="Aide" Style="{StaticResource PageTitle}"/>
         <TextBlock Style="{StaticResource Hint}" FontSize="15" LineHeight="23" Margin="0,6,0,0"
-                   Text="Extensa fait tourner le modèle d’intelligence artificielle Qwen4-35B sur votre carte graphique. Vos discussions restent sur ce PC : cette fenêtre n’envoie rien sur Internet."/>
+                   Text="Perlia fait tourner le modèle d’intelligence artificielle Qwen4-35B sur votre carte graphique. Vos discussions sont gardées sur ce PC. Rien n’en part sur Internet, sauf si vous activez la recherche web ou une connexion. À son ouverture, Perlia demande seulement à GitHub s’il existe une nouvelle version : vous pouvez l’éviter dans Réglages."/>
 
         <TextBlock Text="Premiers pas" Style="{StaticResource SectionTitle}"/>
         <Border Style="{StaticResource Card}" Padding="22,18">
           <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
             <TextBlock Text="1" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>
-            <TextBlock Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10" Text="Cliquez sur « Démarrer le moteur » et attendez que l’état passe à « Prêt »."/>
+            <TextBlock Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10" Text="La première fois, téléchargez le modèle avec le bouton de la page d’accueil. Ensuite, écrivez votre question et appuyez sur Entrée : le moteur démarre tout seul, en quelques secondes."/>
             <TextBlock Grid.Row="1" Text="2" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>
-            <TextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10" Text="Écrivez votre question dans Discussion. Vous pouvez enchaîner : le modèle se souvient de ce qui précède."/>
+            <TextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10" Text="Vous pouvez enchaîner : le modèle se souvient de ce qui précède dans la même discussion. Pour changer de sujet, cliquez sur « Nouvelle discussion »."/>
             <TextBlock Grid.Row="2" Text="3" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>
-            <TextBlock Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Text="Fermez la fenêtre quand vous avez fini. Le moteur s’arrête et libère la carte graphique. La discussion est effacée : copiez avant ce que vous voulez garder."/>
+            <TextBlock Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10" Text="« Modifier » corrige une question déjà posée, et « Refaire » demande une autre réponse. La discussion repart de là. L’ancienne version et sa suite restent accessibles avec les petites flèches."/>
+            <TextBlock Grid.Row="3" Text="4" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>
+            <TextBlock Grid.Row="3" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10" Text="Vos discussions restent dans la liste à gauche. Les trois points à côté d’un titre permettent de le changer ou de supprimer la discussion."/>
+            <TextBlock Grid.Row="4" Text="5" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>
+            <TextBlock Grid.Row="4" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Text="Fermez la fenêtre quand vous avez fini. Le moteur s’arrête et libère la carte graphique."/>
           </Grid>
         </Border>
 
-        <TextBlock Text="Que signifie l’état du moteur ?" Style="{StaticResource SectionTitle}"/>
+        <TextBlock Text="Que signifie l’état du moteur ?" Style="{StaticResource SectionTitle}"/>
         <Border Style="{StaticResource Card}" Padding="22,18">
           <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="130"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -510,29 +877,194 @@
           </Grid>
         </Border>
 
+        <TextBlock Text="Interroger vos documents" Style="{StaticResource SectionTitle}"/>
+        <Border Style="{StaticResource Card}" Padding="22,18">
+          <StackPanel>
+            <TextBlock Text="Comment faire" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Cliquez sur « Document » sous votre question, déposez les fichiers dans la fenêtre ou collez-les avec Ctrl+V. Une capture d’écran se colle de la même façon. Envoyez sans rien écrire pour obtenir un résumé. Le modèle garde les documents en tête pour les questions suivantes de la même discussion."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Ce qui peut être lu" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Les textes, les fichiers CSV, les documents Word (.docx), les PDF et le texte des images, dix au plus par question. Pour un classeur Excel, enregistrez la feuille au format CSV."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Photos, captures d’écran et PDF scannés" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Windows reconnaît leur texte sur ce PC, sans rien envoyer sur Internet. Le modèle ne reçoit que ce texte : il ne peut pas décrire une photo. Des lettres et des chiffres peuvent être faux, surtout sur un ticket froissé ou une copie pâle, et l’écriture à la main se lit mal : vérifiez les montants. Windows lit mieux les langues qu’il connaît. Pour en ajouter une, ouvrez ses Paramètres, « Heure et langue », « Langue et région »."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Documents longs" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Quand la place manque, le modèle ne lit que le début, et la fenêtre indique quelle part. Pour en lire plus, augmentez la mémoire de la discussion dans Réglages. La première lecture d’un long document peut prendre plus d’une minute. Les questions suivantes sont rapides."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Vos données" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Vos fichiers ne sont jamais modifiés. Le texte lu est gardé avec la discussion, sur ce PC et sans chiffrement. Il s’efface quand vous supprimez la discussion. Si la recherche web est activée, des mots de vos documents peuvent se retrouver dans les recherches."/>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Chercher sur le web" Style="{StaticResource SectionTitle}"/>
+        <Border Style="{StaticResource Card}" Padding="22,18">
+          <StackPanel>
+            <TextBlock Text="Comment faire" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Cliquez sur « Recherche web » sous votre question. Le modèle cherche quand la réponse le demande, lit les pages utiles et cite ses sources. Un clic sur un numéro ou sur un site ouvre la page. Vous pouvez aussi écrire l’adresse d’une page à résumer."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Ce qui part sur Internet" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Seulement ce qui s’affiche au-dessus de la réponse : les mots cherchés et les adresses lues. Ils vont à Parallel (parallel.ai), un service américain gratuit et sans compte, qui peut les conserver et s’en servir pour améliorer ses modèles. Le reste de la discussion ne quitte pas ce PC. Évitez tout de même les informations privées quand la recherche est activée : le modèle pourrait les reprendre dans les mots cherchés."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Limites" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Le nombre de recherches gratuites est limité, sans que Parallel en donne le chiffre. Une page peut se tromper ou chercher à tromper le modèle. Il ne peut ouvrir que les adresses que vous avez écrites, celles trouvées par la recherche et celles écrites dans une page lue : il ne peut pas en inventer."/>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Travailler dans un dossier" Style="{StaticResource SectionTitle}"/>
+        <Border Style="{StaticResource Card}" Padding="22,18">
+          <StackPanel>
+            <TextBlock Text="Comment faire" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Cliquez sur « Dossier » sous votre question et choisissez un dossier, ou déposez-le dans la fenêtre. Demandez ensuite un travail, par exemple « Range ces fichiers par année » ou « Corrige les fautes de lettre.txt ». Un second clic sur le bouton retire le dossier de la discussion."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Votre accord" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Le modèle lit librement ce dossier et ses sous-dossiers. Avant de créer, de modifier ou de déplacer un fichier, il vous montre ce qui va changer. Rien n’est fait sans votre clic sur « Autoriser ». Si la recherche web est activée, chaque recherche demande aussi votre accord."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Revenir en arrière" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Chaque changement fait peut être annulé depuis la discussion, sauf si le fichier a changé depuis. La version d’avant est gardée avec la discussion, sur ce PC et sans chiffrement. Elle s’efface quand vous supprimez la discussion."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Limites" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Le modèle ne sort pas du dossier choisi. Il ne peut ni supprimer un fichier, ni lancer un programme. Il lit les documents Word et PDF, mais n’écrit que du texte. Les dossiers de Windows, des programmes ou de tout votre compte sont refusés : choisissez un dossier précis. Gardez une copie de ce qui compte."/>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Ajouter des extensions" Style="{StaticResource SectionTitle}"/>
+        <Border Style="{StaticResource Card}" Padding="22,18">
+          <StackPanel>
+            <TextBlock Text="Les compétences" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Une compétence est un mode d’emploi que le modèle lit quand votre demande s’y prête. Ouvrez la page Extensions, cliquez sur « Écrire une compétence », dites quand l’utiliser et donnez vos consignes. Vous pouvez aussi en installer une toute faite : un fichier .zip, .skill ou .md. Perlia ne lance pas les programmes qu’elle contient."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Les connexions" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Une connexion donne au modèle les outils d’un programme ou d’un service en ligne, avec le protocole MCP. Collez dans la page Extensions l’adresse, la commande ou le bloc JSON indiqué par sa documentation. Beaucoup de ces programmes ont besoin de Node.js ou de Python, à installer à part. Un service en ligne qui demande d’ouvrir une session avec un compte ne fonctionne pas encore. Ceux qui acceptent une clé fonctionnent."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Votre accord" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Avant chaque utilisation d’une connexion, la fenêtre montre l’outil et ce qu’il recevra. « Autoriser dans toute la discussion » évite de répéter l’accord pour le même outil. Ce choix n’est pas proposé quand un dossier est ouvert. Tant qu’une connexion est activée, chaque recherche web demande aussi votre accord."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Prudence" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Un programme connecté a les mêmes droits que vous sur ce PC, et il peut donner au modèle plus de pouvoirs que Perlia seul, par exemple celui de supprimer un fichier. Un service en ligne peut garder ce qu’il reçoit. N’ajoutez que ce dont vous connaissez l’origine. Vos clés sont enregistrées chiffrées, pour votre compte Windows seulement."/>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Travailler avec Claude Code" Style="{StaticResource SectionTitle}"/>
+        <TextBlock Style="{StaticResource Hint}" Text="Claude Code, le programme d’Anthropic pour le Terminal, peut aussi utiliser ce moteur. Il convient aux projets de programmation, car il peut lancer des commandes. Il demande votre accord avant chaque modification."/>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <Grid Margin="0,14,0,16">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+              <TextBlock Text="1" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>
+              <TextBlock Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10" Text="Ici, dans Réglages, mettez « Mémoire de la discussion » sur Longue, puis démarrez le moteur."/>
+              <TextBlock Grid.Row="1" Text="2" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>
+              <TextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10" Text="Si Claude Code n’est pas encore installé, ouvrez le Terminal de Windows, collez la commande d’installation ci-dessous et appuyez sur Entrée. Acceptez les conditions si Windows le demande. Une seule fois suffit."/>
+              <TextBlock Grid.Row="2" Text="3" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>
+              <TextBlock Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10" Text="Dans l’Explorateur, ouvrez le dossier où le modèle doit travailler. Faites un clic droit dans le vide, puis « Ouvrir dans le Terminal »."/>
+              <TextBlock Grid.Row="3" Text="4" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>
+              <TextBlock Grid.Row="3" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10" Text="Collez la commande de lancement ci-dessous et appuyez sur Entrée."/>
+              <TextBlock Grid.Row="4" Text="5" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>
+              <TextBlock Grid.Row="4" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Text="La première fois, choisissez un thème et confirmez que vous faites confiance au dossier. Posez ensuite votre question."/>
+            </Grid>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
+              <DockPanel Style="{StaticResource Control}">
+                <Button x:Name="InstallCopyButton" DockPanel.Dock="Right" Content="Copier" Margin="8,0,0,0"/>
+                <TextBox x:Name="InstallBox" IsReadOnly="True" Text="winget install Anthropic.ClaudeCode" AutomationProperties.Name="Commande d’installation"/>
+              </DockPanel>
+              <StackPanel>
+                <TextBlock Text="Commande d’installation" Style="{StaticResource Name}"/>
+                <TextBlock Text="Installe Claude Code avec winget, l’outil de Windows." Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
+              <DockPanel Style="{StaticResource Control}">
+                <Button x:Name="ClaudeCopyButton" DockPanel.Dock="Right" Content="Copier" Margin="8,0,0,0"/>
+                <TextBox x:Name="ClaudeCommandBox" IsReadOnly="True" AutomationProperties.Name="Commande de lancement"/>
+              </DockPanel>
+              <StackPanel>
+                <TextBlock Text="Commande de lancement" Style="{StaticResource Name}"/>
+                <TextBlock Text="Elle suit le port et la mémoire choisis dans Réglages." Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <StackPanel Margin="0,16">
+              <TextBlock Text="Et l’application Claude ?" Style="{StaticResource Name}"/>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,16" Text="Elle n’accepte que les modèles Claude et refuse le nom de celui-ci. Anthropic n’assure pas non plus d’assistance pour Claude Code avec un autre modèle."/>
+              <TextBlock Text="La première réponse se fait attendre" Style="{StaticResource Name}"/>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,16" Text="Claude Code envoie d’abord de longues instructions au modèle. Comptez environ une minute, puis quelques secondes par échange."/>
+              <TextBlock Text="Claude Code résume souvent la discussion" Style="{StaticResource Name}"/>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,16" Text="Ses instructions occupent déjà une bonne part de la mémoire. « Très longue » laisse plus de place, mais peut ralentir les réponses."/>
+              <TextBlock Text="Revenir au Claude habituel" Style="{StaticResource Name}"/>
+              <TextBlock Style="{StaticResource Hint}" Text="Fermez la fenêtre du Terminal. La commande de lancement ne vaut que pour elle."/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
         <TextBlock Text="En cas de problème" Style="{StaticResource SectionTitle}"/>
         <Border Style="{StaticResource Card}" Padding="22,18">
           <StackPanel>
+            <DockPanel>
+              <Button x:Name="HelpReportButton" DockPanel.Dock="Right" Content="Signaler un problème" VerticalAlignment="Center" Margin="28,0,0,0"/>
+              <StackPanel>
+                <TextBlock Text="Vous ne trouvez pas la solution ici ?" Style="{StaticResource Name}"/>
+                <TextBlock Style="{StaticResource Hint}" Text="Perlia prépare un rapport sans données personnelles. Vous le relisez, puis vous l’envoyez vous-même."/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Le moteur ne démarre pas" Style="{StaticResource Name}"/>
             <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,16" Text="La raison s’affiche sous l’état. Fermez les jeux et les logiciels qui utilisent la carte graphique, puis réessayez. Le Journal donne les détails."/>
+            <TextBlock Text="Une connexion est indisponible" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,16" Text="La raison s’affiche dans la page Extensions. Si un programme est introuvable, installez-le, fermez Perlia et rouvrez-le. Sinon, cliquez sur « Réessayer ». En attendant, le modèle répond sans cette connexion."/>
             <TextBlock Text="La réponse tarde à commencer" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,16" Text="Le modèle réfléchit d’abord. Choisissez une réflexion plus légère dans Réglages. Un long texte collé demande aussi un temps de lecture."/>
+            <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,16" Text="Le modèle réfléchit d’abord. Choisissez une réflexion plus légère, sous votre question. Un long texte collé demande aussi un temps de lecture."/>
+            <TextBlock Text="Le téléchargement du modèle n’avance pas" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,16" Text="Perlia réessaie tout seul et indique la raison sous la barre. Vous pouvez mettre en pause, fermer Perlia ou éteindre le PC : le téléchargement reprendra presque où il en était. Si vous y renoncez, supprimez les deux dossiers Qwen4-35B-A3B à l’endroit choisi."/>
             <TextBlock Text="Les réponses sont lentes au début" Style="{StaticResource Name}"/>
             <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,16" Text="Les experts utiles rejoignent la carte graphique au fil des questions. La vitesse augmente ensuite."/>
             <TextBlock Text="La réponse est coupée" Style="{StaticResource Name}"/>
             <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,16" Text="Elle a atteint la longueur maximale. Écrivez « continue », ou augmentez la limite dans Réglages."/>
             <TextBlock Text="La réponse est fausse" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Un modèle peut inventer des faits avec assurance. Il ne va pas sur Internet et ignore l’actualité récente. Vérifiez toujours les informations importantes."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Un modèle peut inventer des faits avec assurance, et il ignore l’actualité récente. Perlia lui demande de ne rien inventer et d’ouvrir un fichier avant d’en parler : cela réduit les erreurs sans les supprimer. Pour l’actualité, activez la recherche web. Ouvrez toujours les sources ou les fichiers pour vérifier ce qui compte."/>
           </StackPanel>
         </Border>
+
+        <TextBlock Style="{StaticResource Hint}" Margin="0,20,0,0" Text="Perlia est un logiciel libre (licence Apache 2.0). Son moteur, extensa.exe, vient du projet Extensa de dialectmaterial, adapté aux cartes AMD. Ce projet est indépendant : ne lui demandez pas d’aide pour Perlia."/>
       </StackPanel>
     </ScrollViewer>
 
     <DockPanel x:Name="LogPage" Grid.Column="1" Margin="28,26,28,28" Visibility="Collapsed">
-      <TextBlock DockPanel.Dock="Top" Text="Journal" Style="{StaticResource PageTitle}"/>
-      <TextBlock DockPanel.Dock="Top" Text="Les messages techniques du moteur, utiles pour comprendre une panne." Style="{StaticResource Hint}" Margin="0,4,0,16"/>
-      <TextBox x:Name="LogBox" IsReadOnly="True" FontFamily="Consolas" FontSize="13" Padding="14" Background="{DynamicResource Panel}"
-               BorderThickness="0" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Journal"/>
+      <Grid>
+        <DockPanel x:Name="LogPanel">
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <Button x:Name="ReportButton" DockPanel.Dock="Right" Content="Signaler un problème" VerticalAlignment="Center" Margin="28,0,0,0"/>
+            <StackPanel>
+              <TextBlock Text="Journal" Style="{StaticResource PageTitle}"/>
+              <TextBlock Text="Les messages techniques du moteur, utiles pour comprendre une panne." Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+            </StackPanel>
+          </DockPanel>
+          <TextBox x:Name="LogBox" IsReadOnly="True" FontFamily="Consolas" FontSize="13" Padding="14" Background="{DynamicResource Panel}"
+                   BorderThickness="0" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Journal"/>
+        </DockPanel>
+        <DockPanel x:Name="ReportPanel" MaxWidth="820" Visibility="Collapsed">
+          <DockPanel DockPanel.Dock="Top">
+            <Button x:Name="ReportBackButton" DockPanel.Dock="Right" Content="Revenir au Journal" VerticalAlignment="Top" Margin="28,0,0,0"/>
+            <TextBlock Text="Signaler un problème" Style="{StaticResource PageTitle}"/>
+          </DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="Que s’est-il passé ?" Style="{StaticResource Name}" Margin="0,20,0,3"/>
+          <TextBlock DockPanel.Dock="Top" Text="Dites ce que vous faisiez et ce que vous attendiez. N’écrivez rien de privé : le signalement sera public." Style="{StaticResource Hint}" Margin="0,0,0,8"/>
+          <TextBox x:Name="ReportStoryBox" DockPanel.Dock="Top" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MinHeight="84" MaxHeight="150"
+                   Padding="12,10" VerticalContentAlignment="Top" AutomationProperties.Name="Que s’est-il passé ?"/>
+          <TextBlock DockPanel.Dock="Top" Text="Le rapport" Style="{StaticResource Name}" Margin="0,20,0,3"/>
+          <TextBlock DockPanel.Dock="Top" Text="Il décrit votre PC, vos réglages et les messages du moteur, sans vos discussions, vos documents ni le nom de vos dossiers. Relisez-le : vous pouvez effacer ce que vous ne voulez pas envoyer."
+                     Style="{StaticResource Hint}" Margin="0,0,0,8"/>
+          <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <Button x:Name="ReportCopyButton" Content="Copier et ouvrir la page des signalements" Style="{StaticResource Primary}" HorizontalAlignment="Left"/>
+            <TextBlock Text="Rien n’est envoyé tant que vous n’avez pas validé sur cette page. Il faut un compte GitHub, gratuit." Style="{StaticResource Hint}" Margin="0,10,0,0"/>
+            <TextBlock x:Name="ReportNote" Style="{StaticResource Hint}" Foreground="{DynamicResource Accent}" Margin="0,4,0,0"/>
+          </StackPanel>
+          <TextBox x:Name="ReportBox" AcceptsReturn="True" FontFamily="Consolas" FontSize="13" Padding="14" Background="{DynamicResource Panel}"
+                   BorderThickness="0" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="Le rapport"/>
+        </DockPanel>
+      </Grid>
     </DockPanel>
   </Grid>
 </Window>
