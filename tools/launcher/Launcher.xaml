@@ -643,11 +643,18 @@
               <TextBox x:Name="InputBox" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MinHeight="42" MaxHeight="190"
                        FontSize="15" Background="Transparent" BorderThickness="0" Padding="8" AutomationProperties.Name="Votre message"/>
             </Grid>
+            <DockPanel x:Name="VoicePanel" Margin="10,2,8,2" Visibility="Collapsed">
+              <Border x:Name="VoiceMeter" Width="90" Height="6" CornerRadius="3" Background="{DynamicResource Line}" Margin="0,2,12,0" VerticalAlignment="Center">
+                <Border x:Name="VoiceLevel" CornerRadius="3" Background="{DynamicResource Accent}" HorizontalAlignment="Left"/>
+              </Border>
+              <TextBlock x:Name="VoiceNote" Style="{StaticResource Hint}" FontSize="13" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+            </DockPanel>
             <DockPanel Margin="2,4,0,0">
               <Button x:Name="SendButton" DockPanel.Dock="Right" Content="Envoyer" Style="{StaticResource Primary}" Padding="18,8" VerticalAlignment="Bottom"/>
               <WrapPanel VerticalAlignment="Center" Margin="0,-6,0,0">
                 <Button x:Name="FileButton" Content="Document" Tag="&#xE710;" Style="{StaticResource PillButton}" Margin="0,6,8,0" AutomationProperties.Name="Joindre un document"
-                        ToolTip="Texte, CSV, Word, PDF ou image. Vous pouvez aussi déposer les fichiers dans la fenêtre."/>
+                        ToolTip="Texte, Word, Excel, PDF ou image. Vous pouvez aussi déposer les fichiers dans la fenêtre."/>
+                <ToggleButton x:Name="MicButton" Content="Dicter" Tag="&#xE720;" Style="{StaticResource Pill}" Margin="0,6,8,0"/>
                 <ToggleButton x:Name="FolderButton" Tag="&#xE8B7;" Style="{StaticResource Pill}" Margin="0,6,8,0"/>
                 <ToggleButton x:Name="WebButton" Content="Recherche web" Tag="&#xE774;" Style="{StaticResource Pill}" Margin="0,6,8,0"
                               ToolTip="Le modèle peut chercher sur Internet, lire des pages et citer ses sources."/>
@@ -710,7 +717,7 @@
             BorderThickness="2" CornerRadius="12" Margin="14">
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
         <TextBlock Text="Déposez vos documents ici" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-        <TextBlock Text="Texte, CSV, Word, PDF ou image, ou un dossier où travailler" Style="{StaticResource Hint}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+        <TextBlock Text="Texte, Word, Excel, PDF ou image, ou un dossier où travailler" Style="{StaticResource Hint}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
       </StackPanel>
     </Border>
 
@@ -934,6 +941,47 @@
           </StackPanel>
         </Border>
 
+        <TextBlock Text="Voix" Style="{StaticResource SectionTitle}"/>
+        <TextBlock Text="Tout se passe sur ce PC, sans Internet." Style="{StaticResource Hint}"/>
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="AloudBox" AutomationProperties.Name="Lire les réponses à voix haute"/></Grid>
+              <StackPanel>
+                <TextBlock Text="Lire les réponses à voix haute" Style="{StaticResource Name}"/>
+                <TextBlock Text="La lecture commence dès les premières phrases, pendant que le modèle écrit. Échap l’arrête." Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="VoiceBox" AutomationProperties.Name="Voix"/></Grid>
+              <StackPanel>
+                <TextBlock Text="Voix" Style="{StaticResource Name}"/>
+                <TextBlock Text="Ce sont les voix de Windows. Si une réponse est dans une autre langue, Perlia prend une voix de cette langue." Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+            <DockPanel Margin="0,0,0,16">
+              <Button x:Name="VoicesButton" DockPanel.Dock="Right" Content="Ajouter des voix" Margin="16,0,0,0"/>
+              <TextBlock Text="Vous pouvez en ajouter dans les paramètres de Windows. Perlia les trouve à sa prochaine ouverture." Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="SpeedBox" AutomationProperties.Name="Vitesse de lecture"/></Grid>
+              <TextBlock Text="Vitesse de lecture" Style="{StaticResource Name}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <StackPanel x:Name="DictationRow">
+              <Border Style="{StaticResource Rule}"/>
+              <DockPanel Style="{StaticResource Row}">
+                <Button x:Name="DictationButton" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel>
+                  <TextBlock Text="Dictée" Style="{StaticResource Name}"/>
+                  <TextBlock x:Name="DictationNote" Style="{StaticResource Hint}"/>
+                </StackPanel>
+              </DockPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
         <TextBlock Text="Moteur" Style="{StaticResource SectionTitle}"/>
         <TextBlock x:Name="EngineHint" Style="{StaticResource Hint}"/>
         <Border Style="{StaticResource Card}">
@@ -1077,19 +1125,36 @@
             <TextBlock Style="{StaticResource Hint}" Text="Cliquez sur « Document » sous votre question, déposez les fichiers dans la fenêtre ou collez-les avec Ctrl+V. Une capture d’écran se colle de la même façon. Envoyez sans rien écrire pour obtenir un résumé. Le modèle garde les documents en tête pour les questions suivantes de la même discussion."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Ce qui peut être lu" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Les textes, les fichiers CSV, les documents Word (.docx), les PDF et les images, dix au plus par question. Pour un classeur Excel, enregistrez la feuille au format CSV."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Les textes, les documents Word (.docx), les classeurs Excel (.xlsx), les fichiers CSV, les PDF et les images, dix au plus par question. D’un classeur, le modèle voit les valeurs et les formules, mais pas les graphiques."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Photos et captures d’écran" Style="{StaticResource Name}"/>
             <TextBlock Style="{StaticResource Hint}" Text="Le modèle voit l’image elle-même, sur ce PC, sans rien envoyer sur Internet. Il peut la décrire, répondre à des questions sur elle ou recopier ce qui y est écrit. Il voit mal les petits détails d’une très grande image et peut les inventer : recadrez-la si besoin, et vérifiez les montants."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="PDF scannés" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Windows reconnaît leur texte sur ce PC, et le modèle ne reçoit que ce texte. Des lettres et des chiffres peuvent être faux, surtout sur une copie pâle, et l’écriture à la main se lit mal : vérifiez les montants. Windows lit mieux les langues qu’il connaît. Pour en ajouter une, ouvrez ses Paramètres, « Heure et langue », « Langue et région »."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Le modèle voit l’image des pages, et reçoit aussi le texte que Windows y reconnaît, sur ce PC. Il voit huit pages scannées au plus par document, moins si la place manque : des autres, il n’a que le texte. Des lettres et des chiffres peuvent être faux, surtout sur une copie pâle ou une écriture à la main : vérifiez les montants. Windows lit mieux les langues qu’il connaît. Pour en ajouter une, ouvrez ses Paramètres, « Heure et langue », « Langue et région »."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Documents longs" Style="{StaticResource Name}"/>
             <TextBlock Style="{StaticResource Hint}" Text="Quand la place manque, le modèle ne lit que le début, et la fenêtre indique quelle part. Pour en lire plus, augmentez la mémoire de la discussion dans Réglages. La première lecture d’un long document peut prendre plus d’une minute. Les questions suivantes sont rapides."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Garder une réponse" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Sous chaque réponse, « Enregistrer en Word » en fait un document. Si elle contient un tableau, « Enregistrer en Excel » en fait un classeur, avec une feuille par tableau. Le fichier n’est gardé qu’à l’endroit que vous choisissez."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Vos données" Style="{StaticResource Name}"/>
             <TextBlock Style="{StaticResource Hint}" Text="Vos fichiers ne sont jamais modifiés. Le texte lu est gardé avec la discussion, sur ce PC et sans chiffrement. Il s’efface quand vous supprimez la discussion. Si la recherche web est activée, des mots de vos documents peuvent se retrouver dans les recherches."/>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Parler et écouter" Style="{StaticResource SectionTitle}"/>
+        <Border Style="{StaticResource Card}" Padding="22,18">
+          <StackPanel>
+            <TextBlock Text="Dicter une question" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Cliquez sur « Dicter » (Ctrl+D), parlez, puis cliquez sur « Terminer ». Le texte s’ajoute à votre question : relisez-le avant d’envoyer. Entrée termine la dictée et envoie aussitôt. Échap annule. La langue est reconnue toute seule, parmi 25 langues d’Europe."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Écouter une réponse" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Cliquez sur « Écouter » sous la réponse. Dans Réglages, vous pouvez choisir la voix et sa vitesse, ou faire lire toutes les réponses."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Votre voix" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Le micro n’écoute que pendant la dictée. Le son reste dans la mémoire du PC, le temps de l’écrire. Il n’est ni enregistré ni envoyé."/>
           </StackPanel>
         </Border>
 
@@ -1119,8 +1184,11 @@
             <TextBlock Text="Revenir en arrière" Style="{StaticResource Name}"/>
             <TextBlock Style="{StaticResource Hint}" Text="Chaque changement fait peut être annulé depuis la discussion, sauf si le fichier a changé depuis. La version d’avant est gardée avec la discussion, sur ce PC et sans chiffrement. Elle s’efface quand vous supprimez la discussion."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Word et Excel" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Le modèle peut créer un document Word (.docx) ou un classeur Excel (.xlsx) avec ses formules. Dans un fichier que vous avez fait vous-même, il change un passage ou des cellules, et garde le reste et la mise en forme. Fermez d’abord le fichier dans Word ou Excel. Il ne voit ni les images, ni les graphiques qu’un tel fichier contient."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Limites" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Le modèle ne sort pas du dossier choisi. Il ne peut ni supprimer un fichier, ni lancer un programme. Il lit les documents Word et PDF, mais n’écrit que du texte. Les dossiers de Windows, des programmes ou de tout votre compte sont refusés : choisissez un dossier précis. Gardez une copie de ce qui compte."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Le modèle ne sort pas du dossier choisi. Il ne peut ni supprimer un fichier, ni lancer un programme. Il lit les PDF, mais n’en écrit pas. Les dossiers de Windows, des programmes ou de tout votre compte sont refusés : choisissez un dossier précis. Gardez une copie de ce qui compte."/>
           </StackPanel>
         </Border>
 

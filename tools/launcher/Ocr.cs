@@ -22,6 +22,7 @@ namespace Perlia
         public int Width, Height;
         public double Scale;  // of the original
         public string Size;   // of the original, to be shown
+        public int Page = -1;  // of its document, counted from 0
         public int Tokens { get { return Width / 32 * (Height / 32); } }
     }
 
@@ -37,6 +38,11 @@ namespace Perlia
         public int Pages;              // read this way
         public int Left;               // above the limit, in a picture with several pages
         public string Lacks;           // the language of the text, if Windows has no good reader for it
+        public byte[] Bytes;           // the document, if it has scanned pages
+        public bool Mute;              // no text at all was found in it
+        public List<int> Scanned = new List<int>();  // its pages worth showing to the model, counted from 0, the most useful first
+        public HashSet<int> Doubts = new HashSet<int>();  // its pages where a number has lost its decimals
+        public List<Photo> Photos = new List<Photo>();   // pictures of those pages, in the same order
     }
 
     static class Ocr
@@ -51,10 +57,10 @@ namespace Perlia
 
         sealed class Line { public string Text; public double Left, Right, Top, Bottom; public int Words, Region; }
 
-        sealed class Known { public string Key; public long Length; public Dictionary<int, string> Pages; public int Left; public string Lacks; }
+        sealed class Known { public string Key; public long Length; public Dictionary<int, string> Pages; public Dictionary<int, BitmapRotation> Turns; public Dictionary<int, double> Lines; public int Left; public string Lacks; }
 
         // What the pages before told about the next one.
-        sealed class Habit { public OcrEngine Reader = Reader(Lang.Code); public BitmapRotation Turn = BitmapRotation.None; public int Left; public string Lacks; }
+        sealed class Habit { public OcrEngine Reader = Reader(Lang.Code); public BitmapRotation Turn = BitmapRotation.None; public double Line; public Dictionary<int, BitmapRotation> Turns = new Dictionary<int, BitmapRotation>(); public Dictionary<int, double> Lines = new Dictionary<int, double>(); public int Left; public string Lacks; }
 
         // The last documents, because the model reads a long file in several calls.
         static readonly List<Known> known = new List<Known>();
@@ -74,8 +80,7 @@ namespace Perlia
         // A page without any text is missing, and so are those above the limit.
         public static Dictionary<int, string> Read(byte[] bytes, List<int> wanted, Scan scan)
         {
-            string key;
-            using (var hash = System.Security.Cryptography.SHA256.Create()) key = Convert.ToBase64String(hash.ComputeHash(bytes)) + Lang.Code;
+            var key = Key(bytes);
             Known found;
             lock (known) found = known.FirstOrDefault(k => k.Key == key);
             if (found == null)
@@ -86,6 +91,8 @@ namespace Perlia
                 {
                     var habit = new Habit();
                     found.Pages = wanted == null ? Pictures(bytes, scan, habit) : Pages(bytes, wanted.Take(Most).ToList(), scan, habit);
+                    found.Turns = habit.Turns;
+                    found.Lines = habit.Lines;
                     found.Left = habit.Left;
                     found.Lacks = habit.Lacks;
                 }
@@ -107,8 +114,13 @@ namespace Perlia
             return found.Pages;
         }
 
+        static string Key(byte[] bytes)
+        {
+            using (var hash = System.Security.Cryptography.SHA256.Create()) return Convert.ToBase64String(hash.ComputeHash(bytes)) + Lang.Code;
+        }
+
         // The usual bridge from these calls to tasks needs the Windows SDK to compile.
-        static T Wait<T>(IAsyncOperation<T> call)
+        internal static T Wait<T>(IAsyncOperation<T> call)
         {
             using (var done = new ManualResetEventSlim())
             {
@@ -172,6 +184,8 @@ namespace Perlia
                         }
                         catch (Exception) { continue; }  // a damaged page
                         var text = TextOf(image, habit);
+                        habit.Turns[wanted[i]] = habit.Turn;
+                        habit.Lines[wanted[i]] = habit.Line;
                         if (text.Any(char.IsLetterOrDigit)) pages[wanted[i]] = text;
                     }
                 }
@@ -212,17 +226,16 @@ namespace Perlia
                         if (e is FileProblem || e is OperationCanceledException) throw;
                         if (count == 1 && text.Length == 0) throw new FileProblem(Lang.T("Windows ne sait pas ouvrir cette image. Enregistrez-la en JPG ou en PNG"));
                     }
+                    habit.Turns[i] = habit.Turn;
                     if (text.ToString().Count(char.IsLetterOrDigit) >= Least) pages[i] = text.ToString().Trim();
                 }
             }
             return pages;
         }
 
-        // The picture for the model: about two million pixels at most, with sides that the engine takes as they are.
-        // Null for a document of several pages, or a strip that would show nothing.
+        // A picture for the model. Null for a document of several pages, or a strip that would show nothing.
         public static Photo Show(byte[] bytes)
         {
-            const double Side = 32, Least = 64 << 10, Largest = 2 << 20;  // as in the engine
             using (var file = new InMemoryRandomAccessStream())
             {
                 Fill(file, bytes);
@@ -234,25 +247,102 @@ namespace Perlia
                     frame = Wait(decoder.GetFrameAsync(0));
                 }
                 catch (Exception) { throw new FileProblem(Lang.T("Windows ne sait pas ouvrir cette image. Enregistrez-la en JPG ou en PNG")); }
-                double width = frame.PixelWidth, height = frame.PixelHeight;
-                if (Math.Max(width, height) > 100 * Math.Min(width, height)) return null;
-                Func<double, Func<double, double>, double> fit = (length, round) => Math.Max(1, round(length / Side)) * Side;
-                double across = fit(width, Math.Round), down = fit(height, Math.Round);
-                if (across * down > Largest || across * down < Least)
-                {
-                    bool large = across * down > Largest;
-                    double scale = Math.Sqrt((large ? Largest : Least) / (width * height));
-                    across = fit(width * scale, large ? (Func<double, double>)Math.Floor : Math.Ceiling);
-                    down = fit(height * scale, large ? (Func<double, double>)Math.Floor : Math.Ceiling);
-                }
-                var photo = new Photo { Scale = Math.Sqrt(across * down / (width * height)), Size = width + " × " + height };
-                var pixels = Raw(frame, new BitmapTransform { ScaledWidth = (uint)across, ScaledHeight = (uint)down, InterpolationMode = BitmapInterpolationMode.Fant }, out photo.Width, out photo.Height);
-                var source = System.Windows.Media.Imaging.BitmapSource.Create(photo.Width, photo.Height, 96, 96, System.Windows.Media.PixelFormats.Bgr32, null, pixels, 4 * photo.Width);
-                photo.Bytes = Encode(new System.Windows.Media.Imaging.PngBitmapEncoder(), source);
-                // Screenshots stay sharp. Photos would be several times larger that way.
-                if (photo.Bytes.Length > 1 << 20) photo.Bytes = Encode(new System.Windows.Media.Imaging.JpegBitmapEncoder { QualityLevel = 92 }, source);
-                return photo;
+                return Reduce(frame, BitmapRotation.None, false);
             }
+        }
+
+        // Takes pictures of scanned pages, "most" of them at most, in the order given and the right way up. Pages that show
+        // almost nothing are left out, and so are plans whose letters would be too small to read.
+        public static void Show(Scan scan, IEnumerable<int> wanted, int most)
+        {
+            const double Readable = 9;  // pixels, the usual height of a line
+            var photos = scan.Photos = new List<Photo>();
+            var bytes = scan.Bytes;
+            scan.Bytes = null;
+            if (bytes == null || most < 1) return;
+            var key = Key(bytes);
+            Known found;
+            lock (known) found = known.FirstOrDefault(k => k.Key == key);
+            using (var file = new InMemoryRandomAccessStream())
+            {
+                try
+                {
+                    Fill(file, bytes);
+                    bool tiff = bytes.Length > 3 && (bytes[0] == 'I' && bytes[1] == 'I' || bytes[0] == 'M' && bytes[1] == 'M');
+                    var decoder = tiff ? Wait(BitmapDecoder.CreateAsync(file)) : null;
+                    var document = tiff ? null : Wait(PdfDocument.LoadFromStreamAsync(file));
+                    double zoom = 0;
+                    foreach (int page in wanted.ToList())
+                    {
+                        if (photos.Count >= most) break;
+                        scan.Cancel.ThrowIfCancellationRequested();
+                        BitmapRotation turn;
+                        if (found == null || !found.Turns.TryGetValue(page, out turn)) turn = BitmapRotation.None;
+                        Photo photo = null;
+                        try
+                        {
+                            if (tiff) photo = Reduce(Wait(decoder.GetFrameAsync((uint)page)), turn, true);
+                            else
+                                using (var image = new InMemoryRandomAccessStream())
+                                {
+                                    if (zoom == 0) zoom = Zoom(document, (uint)page);
+                                    Draw(document, (uint)page, image, zoom);
+                                    photo = Reduce(Wait(Wait(BitmapDecoder.CreateAsync(image)).GetFrameAsync(0)), turn, true);
+                                }
+                        }
+                        catch (Exception) { }  // a damaged page
+                        double line;
+                        if (found == null || !found.Lines.TryGetValue(page, out line)) line = 0;
+                        if (photo == null || line > 0 && line * photo.Scale < Readable)
+                        {
+                            scan.Scanned.Remove(page);
+                            continue;
+                        }
+                        photo.Page = page;
+                        photos.Add(photo);
+                    }
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception) { }  // the text of the pages is still there
+            }
+            if (photos.Count == 0 && scan.Mute) throw new FileProblem(Lang.T("ce PDF ne contient que des images, et aucun texte n’a pu y être lu"));
+        }
+
+        // About two million pixels at most, with sides that the engine takes as they are.
+        static Photo Reduce(BitmapFrame frame, BitmapRotation turn, bool page)
+        {
+            const double Side = 32, Least = 64 << 10, Largest = 2 << 20;  // as in the engine
+            double width = frame.PixelWidth, height = frame.PixelHeight;
+            if (Math.Max(width, height) > 100 * Math.Min(width, height)) return null;
+            Func<double, Func<double, double>, double> fit = (length, round) => Math.Max(1, round(length / Side)) * Side;
+            double across = fit(width, Math.Round), down = fit(height, Math.Round);
+            if (across * down > Largest || across * down < Least)
+            {
+                bool large = across * down > Largest;
+                double scale = Math.Sqrt((large ? Largest : Least) / (width * height));
+                across = fit(width * scale, large ? (Func<double, double>)Math.Floor : Math.Ceiling);
+                down = fit(height * scale, large ? (Func<double, double>)Math.Floor : Math.Ceiling);
+            }
+            var photo = new Photo { Scale = Math.Sqrt(across * down / (width * height)), Size = width + " × " + height };
+            var pixels = Raw(frame, new BitmapTransform { ScaledWidth = (uint)across, ScaledHeight = (uint)down, Rotation = turn, InterpolationMode = BitmapInterpolationMode.Fant }, out photo.Width, out photo.Height);
+            if (page && Blank(pixels)) return null;
+            var source = System.Windows.Media.Imaging.BitmapSource.Create(photo.Width, photo.Height, 96, 96, System.Windows.Media.PixelFormats.Bgr32, null, pixels, 4 * photo.Width);
+            photo.Bytes = Encode(new System.Windows.Media.Imaging.PngBitmapEncoder(), source);
+            // Screenshots stay sharp. Photos would be several times larger that way.
+            if (photo.Bytes.Length > 1 << 20) photo.Bytes = Encode(new System.Windows.Media.Imaging.JpegBitmapEncoder { QualityLevel = 92 }, source);
+            return photo;
+        }
+
+        // Whether a page has less on it than two or three words.
+        static bool Blank(byte[] pixels)
+        {
+            const int Contrast = 48;
+            const double Ink = 0.0005;
+            var shades = new int[256];
+            for (int i = 0; i < pixels.Length; i += 4) shades[(pixels[i] + 2 * pixels[i + 1] + pixels[i + 2]) / 4]++;
+            int count = pixels.Length / 4, paper = 0;
+            for (int below = shades[0]; below <= count / 2; below += shades[++paper]) { }
+            return shades.Where((n, shade) => Math.Abs(shade - paper) > Contrast).Sum() < Ink * count;
         }
 
         static byte[] Encode(System.Windows.Media.Imaging.BitmapEncoder encoder, System.Windows.Media.Imaging.BitmapSource source)
@@ -355,7 +445,7 @@ namespace Perlia
         {
             var decoder = Wait(BitmapDecoder.CreateAsync(image));
             var result = Upright(decoder, habit.Reader, ref habit.Turn);
-            double line = Height(result), size = Size(line, decoder);
+            double line = habit.Line = Height(result), size = Size(line, decoder);
             if (size > 1) result = Recognise(decoder, habit.Reader, habit.Turn, size);
             var guess = Guess(result.Text);
             if (guess != null)

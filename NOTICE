@@ -24,3 +24,6 @@ Third-party components and algorithms used:
 - liburing (MIT / LGPL-2.1) — Linux async I/O (include/extensa/core/io_uring_store.hpp)
 - PCRE2 (BSD-3-Clause) — regex pretokenizer
 - Qwen4-35B-A3B-Multilingual-Fix-LoRA by LPFchan (Apache-2.0) — adapter of lm_head shipped unchanged with the Perlia installer, https://huggingface.co/LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA
+- whisper.cpp and ggml by the ggml authors (MIT) — parakeet-cli and its libraries, release b5907, shipped unchanged with the Perlia installer for the dictation, https://github.com/ggml-org/whisper.cpp
+- Microsoft Visual C++ runtime — redistributable libraries shipped unchanged next to parakeet-cli
+- Parakeet TDT 0.6B v3 by NVIDIA (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/) — speech recognition model, https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3. Perlia does not ship it: it downloads the version converted and quantized by ggml-org, https://huggingface.co/ggml-org/parakeet-GGUF

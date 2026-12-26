@@ -50,7 +50,19 @@ namespace Perlia
 
         static int DocumentTokens(Dictionary<string, object> message)
         {
-            return Files(message).Sum(f => Estimate((string)Get(f, "text")) + (Get(f, "size") as int? ?? 0) + 40);
+            return Files(message).Sum(f => Estimate((string)Get(f, "text")) + PictureTokens(f) + 40);
+        }
+
+        // Of the picture that a file is, or of its scanned pages.
+        static int PictureTokens(object file) { return (Get(file, "size") as int? ?? 0) + PagesOf(file).Sum(p => (Get(p, "size") as int? ?? 0) + 20); }
+
+        static IEnumerable<object> PagesOf(object file) { return (Get(file, "pages") as System.Collections.IList ?? new object[0]).Cast<object>(); }
+
+        // The messages with documents that the engine still receives.
+        static IEnumerable<Dictionary<string, object>> Told(Chat chat)
+        {
+            int at = Summarized(chat);
+            return at >= 0 && Keeps(chat.Messages[at]) ? chat.Messages : chat.Messages.Skip(at + 1);
         }
 
         // Of the documents, then of the messages that the engine still receives.

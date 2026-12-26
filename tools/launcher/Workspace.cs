@@ -23,6 +23,7 @@ namespace Perlia
         public string Path, To;       // To: the new place of a moved file
         public byte[] Before, After;  // the file, null where there is none
         public string Old, New;       // its text
+        public string Results;        // of the formulas written in a workbook, for the model
     }
 
     // A line of a comparison: '+' added, '-' removed, ' ' kept, '…' where kept lines are left out.
@@ -30,8 +31,8 @@ namespace Perlia
 
     sealed class Workspace
     {
-        const int LargestText = 2 << 20;  // bytes, for a file to change
-        static readonly string[] Unwritable = (".doc .docx .docm .dot .dotx .rtf .odt .xls .xlsx .xlsm .xlsb .ods .ppt .pptx .pptm .odp .pdf " +
+        const int LargestText = 2 << 20, LargestOffice = 20 << 20;  // bytes, for a file to change
+        static readonly string[] Unwritable = (".doc .docm .dot .dotx .rtf .odt .xls .xlsm .xlsb .ods .ppt .pptx .pptm .odp .pdf " +
             ".png .jpg .jpeg .gif .webp .bmp .jfif .tif .tiff .heic .heif .avif .ico .mp3 .mp4 .wav .zip .7z .rar .exe .dll .com .scr .cpl .sys .msi .lnk .pif").Split(' ');
         static readonly string[] Runnable = ".bat .cmd .ps1 .psm1 .vbs .vbe .js .jse .wsf .wsh .hta .reg .url .inf .jar .py .pyw .exe .com .scr .cpl .msi .lnk .pif".Split(' ');
         static readonly string[] Reserved = "CON PRN AUX NUL COM1 COM2 COM3 COM4 COM5 COM6 COM7 COM8 COM9 LPT1 LPT2 LPT3 LPT4 LPT5 LPT6 LPT7 LPT8 LPT9".Split(' ');
@@ -44,7 +45,7 @@ namespace Perlia
         public Workspace(string folder, bool own = false)
         {
             Root = Real(folder);
-            if (!Directory.Exists(Root)) throw new FileProblem(Lang.T("le dossier « {0} » est introuvable", folder));
+            if (!Directory.Exists(Root)) throw new FileProblem(Lang.T("le dossier « {0} » est introuvable", folder));
             if (own) return;
             // A mistake there would cost too much, and the discussions themselves are in AppData.
             Func<Environment.SpecialFolder, string> known = f => Environment.GetFolderPath(f);
@@ -77,12 +78,12 @@ namespace Perlia
                 {
                     int error = Marshal.GetLastWin32Error();
                     var parent = Path.GetDirectoryName(path);
-                    if (error != 2 && error != 3) throw new FileProblem(Lang.T("Windows refuse l’accès à « {0} »", Path.GetFileName(path)));
-                    if (parent == null) throw new FileProblem(Lang.T("« {0} » est introuvable", path));
+                    if (error != 2 && error != 3) throw new FileProblem(Lang.T("Windows refuse l’accès à « {0} »", Path.GetFileName(path)));
+                    if (parent == null) throw new FileProblem(Lang.T("« {0} » est introuvable", path));
                     return Path.Combine(Real(parent), Path.GetFileName(path));
                 }
                 var real = new StringBuilder(33000);
-                if (GetFinalPathNameByHandle(file, real, (uint)real.Capacity, 0) == 0) throw new FileProblem(Lang.T("Windows ne sait pas où se trouve « {0} »", path));
+                if (GetFinalPathNameByHandle(file, real, (uint)real.Capacity, 0) == 0) throw new FileProblem(Lang.T("Windows ne sait pas où se trouve « {0} »", path));
                 var text = real.ToString();
                 return text.StartsWith(@"\\?\UNC\", StringComparison.Ordinal) ? @"\\" + text.Substring(8) : text.StartsWith(@"\\?\", StringComparison.Ordinal) ? text.Substring(4) : text;
             }
@@ -103,11 +104,11 @@ namespace Perlia
             else if (path.Equals(Root, StringComparison.OrdinalIgnoreCase)) path = "";
             var names = path.Split('\\').Where(n => n.Length > 0 && n != ".").ToArray();
             if (path.StartsWith("\\", StringComparison.Ordinal) || names.Contains("..") || Regex.IsMatch(path, "^[A-Za-z]:"))
-                throw new FileProblem(Lang.T("ce chemin sort du dossier. Donne un chemin à partir du dossier, par exemple « notes/liste.txt »"));
+                throw new FileProblem(Lang.T("ce chemin sort du dossier. Donne un chemin à partir du dossier, par exemple « notes/liste.txt »"));
             foreach (var name in names)
                 if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.EndsWith(".", StringComparison.Ordinal) || name != name.Trim() ||
                     name.Any(c => char.GetUnicodeCategory(c) == UnicodeCategory.Format) || Reserved.Contains(name.Split('.')[0].Trim(), StringComparer.OrdinalIgnoreCase))
-                    throw new FileProblem(Lang.T("Windows n’accepte pas le nom « {0} »", name));
+                    throw new FileProblem(Lang.T("Windows n’accepte pas le nom « {0} »", name));
             var full = Path.Combine(new[] { Root }.Concat(names).ToArray());
             if (full.Length > 240) throw new FileProblem(Lang.T("ce chemin est trop long pour Windows"));
             full = Real(full);
@@ -156,7 +157,7 @@ namespace Perlia
         public string List(string path, int tokens)
         {
             var from = Full(path);
-            if (!Directory.Exists(from)) throw new FileProblem(File.Exists(from) ? Lang.T("c’est un fichier : lis-le avec read_file") : Lang.T("ce dossier n’existe pas"));
+            if (!Directory.Exists(from)) throw new FileProblem(File.Exists(from) ? Lang.T("c’est un fichier : lis-le avec read_file") : Lang.T("ce dossier n’existe pas"));
             var text = new StringBuilder();
             int end;
             foreach (var each in Walk(from))
@@ -184,6 +185,13 @@ namespace Perlia
             return (Formatted(bytes) || Documents.Picture(full) ? null : Documents.Decode(bytes, out encoding)) ?? Documents.Read(full, scan);
         }
 
+        // Why a file cannot be read or written, in a word for people.
+        public static string Problem(IOException e)
+        {
+            const int Shared = unchecked((int)0x80070020);
+            return e.HResult == Shared ? Lang.T("ce fichier est ouvert dans un autre programme, comme Word ou Excel. Il faut d’abord l’y fermer") : e.Message.TrimEnd('.');
+        }
+
         // Runs a reading and gives its problems one form.
         static T Try<T>(Func<T> read)
         {
@@ -191,13 +199,14 @@ namespace Perlia
             catch (UnauthorizedAccessException) { throw new FileProblem(Lang.T("Windows refuse l’accès à ce fichier")); }
             catch (FileNotFoundException) { throw new FileProblem(Lang.T("ce fichier n’existe pas")); }
             catch (DirectoryNotFoundException) { throw new FileProblem(Lang.T("ce fichier n’existe pas")); }
-            catch (IOException e) { throw new FileProblem(e.Message.TrimEnd('.')); }
+            catch (IOException e) { throw new FileProblem(Problem(e)); }
         }
 
-        public string Read(string path, int line, int tokens, Scan scan = null)
+        // "pictures" is how many scanned pages can be shown with their text. They are left in the scan.
+        public string Read(string path, int line, int tokens, Scan scan = null, int pictures = 0)
         {
             var full = Full(path);
-            if (Directory.Exists(full)) throw new FileProblem(Lang.T("c’est un dossier : utilise list_files"));
+            if (Directory.Exists(full)) throw new FileProblem(Lang.T("c’est un dossier : utilise list_files"));
             var whole = Try(() => Text(full, scan));
             if (whole.Length == 0 && scan != null && scan.Image != null) return whole;
             var lines = Regex.Replace(whole.Replace("\r\n", "\n"), "\n$", "").Split('\n');
@@ -216,8 +225,18 @@ namespace Perlia
                 tokens -= cost;
                 text.Append(lines[last]).Append('\n');
             }
-            if (line == 1 && last == lines.Length) return text.Length > 1 ? text.ToString(0, text.Length - 1) : Lang.T("(Fichier vide.)");
-            return Lang.T("(Lignes {0} à {1} sur {2}{3})\n{4}", line, last, lines.Length, last < lines.Length ? Lang.T(". Pour la suite : from_line = {0}", last + 1) : "", text);
+            string about = "", missed = "";
+            if (scan != null && scan.Scanned.Count > 0)
+            {
+                var marks = Enumerable.Range(line - 1, last - line + 1).Select(i => new { Line = i + 1, Mark = Regex.Match(lines[i], @"^\[Page (\d+)[^\]]*\]$") }).Where(m => m.Mark.Success)
+                                      .Select(m => new { m.Line, Page = int.Parse(m.Mark.Groups[1].Value) - 1 }).Where(m => scan.Scanned.Contains(m.Page)).ToList();
+                Ocr.Show(scan, marks.Select(m => m.Page), pictures);
+                about = Documents.About(scan, scan.Photos.Select(p => p.Page).ToList());
+                var next = pictures > 0 && scan.Photos.Count == pictures ? marks.FirstOrDefault(m => m.Page > scan.Photos.Last().Page) : null;
+                if (next != null) missed = Lang.T("(Pour voir l’image de la page {0} et des suivantes : from_line = {1})", next.Page + 1, next.Line) + "\n";
+            }
+            if (line == 1 && last == lines.Length) return text.Length > 1 ? about + missed + text.ToString(0, text.Length - 1) : Lang.T("(Fichier vide.)");
+            return about + missed + Lang.T("(Lignes {0} à {1} sur {2}{3})\n{4}", line, last, lines.Length, last < lines.Length ? Lang.T(". Pour la suite : from_line = {0}", last + 1) : "", text);
         }
 
         // Looks for words in names and texts, whatever the accents and capitals.
@@ -235,7 +254,7 @@ namespace Perlia
             foreach (var file in Walk(Root).OfType<FileInfo>())
             {
                 cancel.ThrowIfCancellationRequested();
-                if (DateTime.UtcNow > limit) { stopped = Lang.T("(Recherche arrêtée après {0} secondes : il reste des fichiers.)\n", Seconds); break; }
+                if (DateTime.UtcNow > limit) { stopped = Lang.T("(Recherche arrêtée après {0} secondes : il reste des fichiers.)\n", Seconds); break; }
                 var found = new List<string>();
                 if (compare.IndexOf(file.Name, words, Loose) >= 0) found.Add(Lang.T("(dans le nom)"));
                 try
@@ -280,7 +299,7 @@ namespace Perlia
             if (prepared.TryGetValue(full, out waiting)) return waiting.After;
             if (Directory.Exists(full)) throw new FileProblem(Lang.T("c’est un dossier"));
             if (!File.Exists(full)) return null;
-            if (new FileInfo(full).Length > LargestText) throw new FileProblem(Lang.T("ce fichier est trop gros pour être modifié ici"));
+            if (new FileInfo(full).Length > (InOffice(full) ? LargestOffice : LargestText)) throw new FileProblem(Lang.T("ce fichier est trop gros pour être modifié ici"));
             return Try(() => File.ReadAllBytes(full));
         }
 
@@ -294,8 +313,37 @@ namespace Perlia
         {
             var text = Documents.Decode(bytes, out encoding);
             if (text == null || Formatted(bytes))
-                throw new FileProblem(Lang.T("ce n’est pas un fichier texte : il ne peut pas être modifié ici"));
+                throw new FileProblem(Lang.T("ce n’est pas un fichier texte : il ne peut pas être modifié ici"));
             return text;
+        }
+
+        // Whether a file is a Word document or a workbook.
+        static bool InOffice(string path) { return Regex.IsMatch(path, @"\.(docx|xlsx)$", RegexOptions.IgnoreCase); }
+
+        // Writes one, or changes a passage or cells of the one there. "content" replaces it all.
+        Change Compose(string full, byte[] before, string content, string old, string fresh)
+        {
+            bool sheet = full.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase);
+            var change = new Change { Kind = before == null ? "create" : "replace", Path = Relative(full), Before = before };
+            if (content != null && before != null && !Office.Signed(before))
+                throw new FileProblem(Lang.T("ce fichier vient d’un autre programme, et le réécrire perdrait sa mise en forme. Corrige-le avec edit_file, ou écris un nouveau fichier sous un autre nom"));
+            try
+            {
+                change.After = content == null ? sheet ? Excel.Edit(before, old, fresh, out change.Results) : Word.Edit(before, old, fresh)
+                             : sheet ? Excel.Write(content, false, out change.Results) : Word.Write(content);
+            }
+            catch (Exception e)
+            {
+                // Files come from anywhere, and a damaged one fails in many ways.
+                if (e is FileProblem || before == null) throw;
+                throw new FileProblem(Lang.T("ce fichier est abîmé, ou d’une sorte qui ne peut pas être modifiée ici"));
+            }
+            if (change.After == null) throw new FileProblem(Lang.T("ce classeur serait vide. Écris un tableau Markdown pour chaque feuille, après une ligne « # Nom de la feuille »"));
+            if (before != null) change.Old = Documents.Read(full, null, before);
+            change.New = Documents.Read(full, null, change.After);
+            // The same words with another look are a change too.
+            if (change.Old == change.New && (content == null || sheet)) throw new FileProblem(Lang.T("le fichier contient déjà exactement ce texte"));
+            return Prepare(full, change);
         }
 
         static byte[] Encode(string text, Encoding encoding)
@@ -318,10 +366,11 @@ namespace Perlia
             var full = Full(path);
             var kind = Path.GetExtension(full).ToLowerInvariant();
             if (full.Length == Root.Length) throw new FileProblem(Lang.T("donne le nom du fichier"));
-            if (Unwritable.Contains(kind)) throw new FileProblem(Lang.T("seuls les fichiers texte peuvent être écrits (txt, md, csv, html, code…), pas les « {0} »", kind));
+            if (Unwritable.Contains(kind)) throw new FileProblem(Lang.T("seuls les fichiers texte (txt, md, csv, html, code…), .docx et .xlsx peuvent être écrits, pas les « {0} »", kind));
             content = (content ?? "").Replace("\r\n", "\n");
             if (content.Length > 0 && !content.EndsWith("\n", StringComparison.Ordinal)) content += "\n";
             var before = Bytes(full);
+            if (InOffice(full)) return Compose(full, before, content, null, null);
             var change = new Change { Kind = before == null ? "create" : "replace", Path = Relative(full), Before = before };
             if (before == null)
             {
@@ -345,10 +394,11 @@ namespace Perlia
             var full = Full(path);
             var before = Bytes(full);
             if (before == null) throw new FileProblem(Lang.T("ce fichier n’existe pas. Crée-le avec write_file"));
+            if (InOffice(full)) return Compose(full, before, null, old, fresh);
             Encoding encoding;
             var text = TextToChange(before, out encoding);
             old = (old ?? "").Replace("\r\n", "\n");
-            if (old.Length == 0) throw new FileProblem(Lang.T("old_text est vide : recopie le passage à remplacer"));
+            if (old.Length == 0) throw new FileProblem(Lang.T("old_text est vide : recopie le passage à remplacer"));
             if (text.IndexOf(old, StringComparison.Ordinal) < 0) old = Lines(old, "\r\n");
             int at = text.IndexOf(old, StringComparison.Ordinal);
             if (at < 0) throw new FileProblem(Lang.T("old_text est introuvable dans le fichier. Relis-le et recopie le passage à l’identique"));
@@ -382,7 +432,7 @@ namespace Perlia
             }
             if (target == from) throw new FileProblem(Lang.T("le fichier est déjà à cet endroit"));
             if (folder && Within(target, from)) throw new FileProblem(same ? Lang.T("Windows ne sait pas changer seulement les majuscules d’un dossier") : Lang.T("un dossier ne peut pas aller dans lui-même"));
-            if (!same && (File.Exists(target) || Directory.Exists(target))) throw new FileProblem(Lang.T("« {0} » existe déjà", Relative(target)));
+            if (!same && (File.Exists(target) || Directory.Exists(target))) throw new FileProblem(Lang.T("« {0} » existe déjà", Relative(target)));
             if (prepared.Keys.Any(k => Within(k, from) || Within(from, k) || Within(k, target) || Within(target, k))) throw Busy();
             var change = new Change { Kind = "move", Path = Relative(from), To = Relative(target) };
             prepared[from] = change;
@@ -425,6 +475,8 @@ namespace Perlia
                     return done;
                 }
                 if (!File.ReadAllBytes(full).SequenceEqual(change.Before)) throw new FileProblem(Lang.T("le fichier a changé entre-temps. Relis-le"));
+                // Word and Excel keep the file they show closed to others: better to know before the copy is made.
+                using (new FileStream(full, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
                 Directory.CreateDirectory(kept);
                 var copy = Guid.NewGuid().ToString("N");
                 File.WriteAllBytes(Path.Combine(kept, copy), change.Before);
@@ -444,16 +496,16 @@ namespace Perlia
                 {
                     var target = Full((string)done["to"]);
                     bool folder = Directory.Exists(target);
-                    if (!folder && !File.Exists(target)) throw new FileProblem(Lang.T("« {0} » n’est plus là", done["to"]));
-                    if (!full.Equals(target, StringComparison.OrdinalIgnoreCase) && (File.Exists(full) || Directory.Exists(full))) throw new FileProblem(Lang.T("« {0} » existe de nouveau", done["path"]));
+                    if (!folder && !File.Exists(target)) throw new FileProblem(Lang.T("« {0} » n’est plus là", done["to"]));
+                    if (!full.Equals(target, StringComparison.OrdinalIgnoreCase) && (File.Exists(full) || Directory.Exists(full))) throw new FileProblem(Lang.T("« {0} » existe de nouveau", done["path"]));
                     MakeFolders(full);
                     full = Target(target, (string)done["path"]);
                     if (folder) Directory.Move(target, full); else File.Move(target, full);
                 }
                 else
                 {
-                    if (!File.Exists(full)) throw new FileProblem(Lang.T("« {0} » n’est plus là", done["path"]));
-                    if (Hash(File.ReadAllBytes(full)) != (string)done["hash"]) throw new FileProblem(Lang.T("« {0} » a changé depuis", done["path"]));
+                    if (!File.Exists(full)) throw new FileProblem(Lang.T("« {0} » n’est plus là", done["path"]));
+                    if (Hash(File.ReadAllBytes(full)) != (string)done["hash"]) throw new FileProblem(Lang.T("« {0} » a changé depuis", done["path"]));
                     if ((string)done["kind"] == "create") File.Delete(full);
                     else File.WriteAllBytes(full, File.ReadAllBytes(Path.Combine(kept, Path.GetFileName((string)done["copy"]))));
                 }

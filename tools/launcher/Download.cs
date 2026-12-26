@@ -25,7 +25,7 @@ namespace Perlia
         internal struct Item { public string Folder, Path, Hash; public long Size; }
 
         public const string ModelName = "Qwen4-35B-A3B-NVFP4", DraftName = "Qwen4-35B-A3B-Dflash2";
-        const string Partial = ".partial";
+        internal const string Partial = ".partial";
         const int Lanes = 4;                  // files at once: a single connection is often slower than the line
         const long Unsafe = 16L << 20;        // written since the last flush: a power cut can leave zeros there
         const long Margin = 2L << 30;         // left free on the disk
@@ -33,7 +33,8 @@ namespace Perlia
 
         static readonly Dictionary<string, string> Revisions = new Dictionary<string, string>
         {
-            { DraftName, "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8" }, { ModelName, "b5e5f103d0413640b83981af5b9cb932fd0e6d53" }
+            { DraftName, "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8" }, { ModelName, "b5e5f103d0413640b83981af5b9cb932fd0e6d53" },
+            { "parakeet-GGUF", "35156454d1a39de06863303dd209fd2bed6ee079" }  // the dictation: see Voice.cs
         };
 
         // The small model comes first: the program is ready as soon as the large one is complete.

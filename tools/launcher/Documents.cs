@@ -1,4 +1,4 @@
-// Reads the text of the files attached to a question. Word files are unpacked here. PDF files go through
+// Reads the text of the files attached to a question. Word files are unpacked here, and workbooks by Excel.cs. PDF files go through
 // the reader that Windows uses for its own search, so that nothing has to be installed. Ocr.cs reads their
 // scanned pages, and prepares pictures for the model.
 using System;
@@ -28,6 +28,7 @@ namespace Perlia
         }
 
         // Can take seconds: not for the thread of the window. The path is only a name if the content is given.
+        // For scanned pages, the caller adds what About tells, with the pictures if it shows some.
         public static string Read(string path, Scan scan = null, byte[] content = null)
         {
             try
@@ -72,21 +73,21 @@ namespace Perlia
             if (bytes.Length == 0) throw new FileProblem(Lang.T("le fichier est vide"));
             var kind = Path.GetExtension(path).ToLowerInvariant();
             var start = Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 5));
-            string text = start == "%PDF-" || kind == ".pdf" ? Pdf(bytes, scan) : Picture(path) ? Seen(bytes, scan) : start.StartsWith("PK", StringComparison.Ordinal) ? Word(bytes)
+            string text = start == "%PDF-" || kind == ".pdf" ? Pdf(bytes, scan) : Picture(path) ? Seen(bytes, scan) : start.StartsWith("PK", StringComparison.Ordinal) ? Unpacked(bytes)
                         : start == "{\\rtf" ? null : Decode(bytes, out encoding);
             if (text != null) return text;
             switch (kind)
             {
-                case ".docx": case ".docm":
+                case ".docx": case ".docm": case ".xlsx": case ".xlsm":
                     // An encrypted file has the envelope of the older formats.
                     throw new FileProblem(bytes[0] == 0xD0 && bytes[1] == 0xCF ? Lang.T("le fichier est protégé par un mot de passe") : Lang.T("le fichier est abîmé"));
                 case ".doc": case ".rtf": case ".odt":
                     throw new FileProblem(Lang.T("ce format ne se lit pas ici. Ouvrez-le dans Word et enregistrez-le en .docx"));
-                case ".xlsx": case ".xlsm": case ".xls": case ".ods":
-                    throw new FileProblem(Lang.T("les classeurs ne se lisent pas ici. Enregistrez la feuille au format CSV"));
+                case ".xls": case ".xlsb": case ".ods":
+                    throw new FileProblem(Lang.T("ce format ne se lit pas ici. Ouvrez-le dans Excel et enregistrez-le en .xlsx"));
                 case ".pptx": case ".ppt": case ".odp":
                     throw new FileProblem(Lang.T("les présentations ne se lisent pas ici. Enregistrez-la en PDF"));
-                default: throw new FileProblem(Lang.T("ce n’est ni un texte, ni un document Word, ni un PDF, ni une image"));
+                default: throw new FileProblem(Lang.T("ce n’est ni un texte, ni un document Word ou Excel, ni un PDF, ni une image"));
             }
         }
 
@@ -146,8 +147,8 @@ namespace Perlia
 
         // ---- Word ----
 
-        // Returns null if the package holds something else.
-        static string Word(byte[] bytes)
+        // The text of a Word document or of a workbook. Null if the package holds something else.
+        static string Unpacked(byte[] bytes)
         {
             Package package;
             try { package = Package.Open(new MemoryStream(bytes), FileMode.Open, FileAccess.Read); }
@@ -157,11 +158,10 @@ namespace Perlia
                 var link = package.GetRelationships().FirstOrDefault(r => r.RelationshipType.EndsWith("/officeDocument", StringComparison.Ordinal));
                 if (link == null) return null;
                 var part = package.GetPart(PackUriHelper.ResolvePartUri(new Uri("/", UriKind.Relative), link.TargetUri));
+                if (part.ContentType.Contains("spreadsheetml") || part.ContentType.Contains("ms-excel") && part.ContentType.Contains("xml")) return Excel.Text(part);
                 if (!part.ContentType.Contains("wordprocessingml") && !part.ContentType.Contains("ms-word")) return null;
-                // The limit is for files made to fill the memory once unpacked.
-                var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, MaxCharactersInDocument = 400L << 20 };
                 using (var stream = part.GetStream(FileMode.Open, FileAccess.Read))
-                using (var xml = XmlReader.Create(stream, settings)) return Paragraphs(xml);
+                using (var xml = XmlReader.Create(stream, Office.Safe)) return Paragraphs(xml);
             }
         }
 
@@ -316,12 +316,49 @@ namespace Perlia
             catch (FileProblem) { if (scan.Image == null) throw; }
             if (pages.Count == 0 && scan.Image != null) return "";
             if (pages.Count == 0) throw new FileProblem(Lang.T("aucun texte n’a pu être lu dans cette image"));
+            if (pages.Keys.Any(p => p > 0) && scan.Image == null)
+            {
+                // A fax or a scanned document in one file: the rest is as for a PDF.
+                scan.Picture = false;
+                Note(scan, bytes, pages, pages.Keys);
+            }
             var text = pages.Count == 1 && pages.ContainsKey(0) ? pages[0] : string.Join("\n\n", pages.OrderBy(p => p.Key).Select(p => "[Page " + (p.Key + 1) + "]\n" + p.Value));
             if (scan.Off) return text;
             if (scan.Left > 0) text += "\n\n" + Unread(scan.Left);
+            if (!scan.Picture) return text;
             if (scan.Image != null) return Lang.T("(Texte que Windows a lu dans cette image. Des lettres et des chiffres peuvent être faux : en cas de doute, fie-toi à l’image.)") + "\n\n" + text;
             return Lang.T("(Texte lu dans une image par Windows. L’image elle-même ne t’est pas montrée : si la question porte sur ce qu’elle montre, dis-le en une phrase au lieu de deviner. L’utilisateur sait déjà que des lettres et des chiffres peuvent être faux : ne le lui rappelle pas.)") +
                    (text.Contains(Ocr.Doubtful) ? "\n" + Unsure() : "") + "\n\n" + text;
+        }
+
+        // Keeps what is needed to show the scanned pages to the model.
+        static void Note(Scan scan, byte[] bytes, Dictionary<int, string> texts, IEnumerable<int> pages)
+        {
+            if (scan.Off) return;
+            scan.Doubts.UnionWith(texts.Where(p => p.Value.Contains(Ocr.Doubtful)).Select(p => p.Key));
+            // The picture says the most where Windows found no text, then where numbers are doubtful.
+            scan.Scanned = pages.OrderBy(p => !texts.ContainsKey(p) ? 0 : scan.Doubts.Contains(p) ? 1 : 2).ThenBy(p => p).ToList();
+            if (scan.Scanned.Count > 0) scan.Bytes = bytes;
+        }
+
+        // What the model must know about the text of scanned pages. "shown" are those that it also sees, counted from 0.
+        public static string About(Scan scan, ICollection<int> shown)
+        {
+            if (scan.Picture || scan.Pages == 0 && shown.Count == 0) return "";
+            var text = shown.Count == 0 ? Lang.T("(Pages scannées, texte reconnu par Windows. L’utilisateur sait déjà que des lettres et des chiffres peuvent être faux : ne le lui rappelle pas.)")
+                     : Lang.T("(Pages scannées. Tu vois l’image de ces pages : {0}. Leur texte a été reconnu par Windows et peut être faux : en cas de différence, fie-toi à l’image.)", Ranges(shown));
+            if (shown.Count > 0 && scan.Scanned.Any(p => !shown.Contains(p))) text += "\n" + Lang.T("(Des autres pages scannées, tu n’as que le texte.)");
+            if (scan.Doubts.Any(p => !shown.Contains(p))) text += "\n" + Unsure();
+            return text + "\n\n";
+        }
+
+        // "1-3, 7", for pages counted from 0.
+        static string Ranges(IEnumerable<int> pages)
+        {
+            var sorted = pages.OrderBy(p => p).ToList();
+            var starts = sorted.Where(p => !sorted.Contains(p - 1)).ToList();
+            var ends = sorted.Where(p => !sorted.Contains(p + 1)).ToList();
+            return string.Join(", ", starts.Select((start, i) => start + 1 + (ends[i] == start ? "" : "-" + (ends[i] + 1))));
         }
 
         static string Unread(int pages) { return Lang.T("({0} pages scannées n’ont pas été lues : Perlia s’arrête à {1} par document.)", pages, Ocr.Most); }
@@ -338,9 +375,10 @@ namespace Perlia
             if (poor.Count > 0)
             {
                 try { seen = Ocr.Read(bytes, poor, scan); }
-                catch (FileProblem) { if (!any) throw; }  // the other pages are still worth reading
+                catch (FileProblem) { if (!any && !scan.Sees) throw; }  // the other pages are still worth reading, or this one worth seeing
             }
-            if (!any && seen.Count == 0) throw new FileProblem(Lang.T("ce PDF ne contient que des images, et aucun texte n’a pu y être lu"));
+            scan.Mute = !any && seen.Count == 0;
+            if (scan.Mute && !scan.Sees) throw new FileProblem(Lang.T("ce PDF ne contient que des images, et aucun texte n’a pu y être lu"));
             var text = new StringBuilder();
             int scanned = 0;
             var left = new HashSet<int>(poor.Skip(Ocr.Most).Where(i => Letters(pages[i]) == 0));
@@ -355,9 +393,8 @@ namespace Perlia
             }
             scan.Pages = scanned;
             if (left.Count > 0) text.Append("\n\n").Append(Unread(left.Count));
-            if (scan.Off) return text.ToString();  // the notes would be found by the search
-            return (scanned > 0 ? Lang.T("(Pages scannées, texte reconnu par Windows. L’utilisateur sait déjà que des lettres et des chiffres peuvent être faux : ne le lui rappelle pas.)") : "") +
-                   (scanned > 0 && seen.Values.Any(p => p.Contains(Ocr.Doubtful)) ? "\n" + Unsure() : "") + text;
+            Note(scan, bytes, seen, poor.Where(i => !left.Contains(i)));
+            return text.ToString();
         }
     }
 }

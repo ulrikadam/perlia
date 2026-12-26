@@ -537,7 +537,7 @@ namespace Perlia
             if (chat == current)
             {
                 draft = Documents.Tokens(inputBox.Text, int.MaxValue, out end);
-                if (chat.Files.Count > 0) draft += Shares(chat).Sum(s => Math.Max(0, s.Value) + (s.Key.Scan.Image == null ? 0 : s.Key.Scan.Image.Tokens) + 40);
+                if (chat.Files.Count > 0) draft += Shares(chat).Sum(s => Math.Max(0, s.Value) + (s.Key.Scan.Image == null ? 0 : s.Key.Scan.Image.Tokens) + s.Key.Scan.Photos.Take(s.Key.Shown).Sum(p => p.Tokens + 20) + 40);
             }
             return new[] { rules, seen[0], seen[1], draft };
         }
@@ -555,7 +555,7 @@ namespace Perlia
             var color = low ? "Warn" : "Accent";
             railFill.SetResourceReference(Border.BackgroundProperty, color);
             railFill.Height = Math.Max(4, ((FrameworkElement)railFill.Parent).Height * Math.Min(1, used / (whole - kept)));
-            var state = Lang.T("Mémoire de la discussion : {0}", percent);
+            var state = Lang.T("Mémoire de la discussion : {0}", percent);
             System.Windows.Automation.AutomationProperties.SetHelpText(rail, state);
             rail.ToolTip = Lang.T("Voir les coulisses (Ctrl+I)") + "\n" + state;
             bool useful = ShowCompact(low);
@@ -567,7 +567,7 @@ namespace Perlia
             var amounts = parts.Concat(new[] { Math.Min(kept, Math.Max(0, whole - used)) }).ToArray();
             for (int i = 0; i < names.Length; i++) memoryLegend[i].Show(names[i], Number(amounts[i]), amounts[i] >= 0.5);
             memoryBar.Show(whole, colors.Select((c, i) => new KeyValuePair<string, double>(c, amounts[i])).ToArray());
-            memoryBar.ToolTip = string.Join("\n", names.Select((n, i) => Lang.T("{0} : {1}", n, Lang.T("{0} %", (100 * amounts[i] / whole).ToString("0.#", Lang.Culture)))).Where((n, i) => amounts[i] >= 0.5));
+            memoryBar.ToolTip = string.Join("\n", names.Select((n, i) => Lang.T("{0} : {1}", n, Lang.T("{0} %", (100 * amounts[i] / whole).ToString("0.#", Lang.Culture)))).Where((n, i) => amounts[i] >= 0.5));
             // A page of a book is about 500 tokens.
             double pages = free / 500;
             memoryNote.Text = free <= 0 && useful ? Lang.T("Pleine. Compactez la discussion, commencez-en une nouvelle, ou augmentez cette mémoire dans Réglages.")
@@ -622,7 +622,7 @@ namespace Perlia
             if (shown.Thought > 0) AddFigure(answerTokens, Lang.T("dont réflexion"), Number(shown.Thought));
 
             var all = current.Messages.Select(m => Figures.Load(Get(m, "figures"))).Where(f => f != null).ToList();
-            answerTotal.Text = all.Count < 2 ? "" : Lang.T("Dans cette discussion : {0} réponses mesurées, {1} tokens écrits en {2}.", all.Count, Number(all.Sum(f => (double)f.Tokens)), Duration(all.Sum(f => f.Total)));
+            answerTotal.Text = all.Count < 2 ? "" : Lang.T("Dans cette discussion : {0} réponses mesurées, {1} tokens écrits en {2}.", all.Count, Number(all.Sum(f => (double)f.Tokens)), Duration(all.Sum(f => f.Total)));
             answerTotal.Visibility = answerTotal.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -632,8 +632,8 @@ namespace Perlia
             curveNote.Visibility = curve.Visibility;
             if (shown == null || shown.Curve.Count < 2) return;
             curveNote.Text = pointedAt >= 0 && pointedAt < shown.Curve.Count
-                ? Lang.T("Après {0} : {1} par seconde", Duration((pointedAt + 1) * shown.Step), Math.Round(shown.Curve[pointedAt]))
-                : Lang.T("Au plus vite : {0} par seconde", Math.Round(shown.Curve.Max()));
+                ? Lang.T("Après {0} : {1} par seconde", Duration((pointedAt + 1) * shown.Step), Math.Round(shown.Curve[pointedAt]))
+                : Lang.T("Au plus vite : {0} par seconde", Math.Round(shown.Curve.Max()));
         }
 
         void AddFigure(Panel list, string name, string value)
@@ -708,7 +708,7 @@ namespace Perlia
                 var target = server.Target;
                 var key = KeyOf(server);
                 bool bad = target.On && !server.Opening && server.Problem != null;
-                var detail = busy == key ? working : !target.On ? Lang.T("Désactivée") : server.Opening ? Lang.T("Connexion en cours…") : bad ? Lang.T("Indisponible : {0}.", server.Problem)
+                var detail = busy == key ? working : !target.On ? Lang.T("Désactivée") : server.Opening ? Lang.T("Connexion en cours…") : bad ? Lang.T("Indisponible : {0}.", server.Problem)
                            : server.Tools.Count == 0 ? Lang.T("S’ouvrira à la prochaine question.")
                            : Joined(server.Tools.Count > 1 ? Lang.T("{0} outils", server.Tools.Count) : Lang.T("1 outil"), Lang.T("{0} tokens", Number(WeightOf(server))), Times(Uses(current, key)));
                 rows.Add(Row("link:" + target.Name, "\uE71B", target.Name, detail, target.On, bad ? "Bad" : "Accent", on => Turn(server, on)));
@@ -792,9 +792,9 @@ namespace Perlia
             privacyIcon.Text = sent ? "\uE774" : "\uEA18";
             privacyIcon.SetResourceReference(TextBlock.ForegroundProperty, sent ? "Sleep" : current.Unsure || local.Count > 0 ? "Muted" : "Good");
             bool may = webButton.IsChecked == true || Linked.Any(s => KeyOf(s).StartsWith("online:", StringComparison.Ordinal));
-            privacyNote.Text = sent ? Lang.T("Une partie de cette discussion est sortie de ce PC :")
+            privacyNote.Text = sent ? Lang.T("Une partie de cette discussion est sortie de ce PC :")
                              : current.Unsure ? Lang.T("Aucun envoi connu. Cette discussion a commencé avant ce suivi.")
-                             : local.Count > 0 ? Lang.T("Perlia n’a rien envoyé sur Internet. Des programmes de ce PC ont été utilisés, et eux le peuvent :")
+                             : local.Count > 0 ? Lang.T("Perlia n’a rien envoyé sur Internet. Des programmes de ce PC ont été utilisés, et eux le peuvent :")
                              : may ? Lang.T("Rien n’est sorti de ce PC jusqu’ici. Le modèle peut toutefois aller sur Internet.")
                              : Lang.T("Rien de cette discussion n’est sorti de ce PC.");
             privacyList.Children.Clear();
@@ -841,7 +841,7 @@ namespace Perlia
         void ShowCard()
         {
             var lines = new List<string> { gpu.Length > 0 ? gpu : Lang.T("Le moteur n’a pas encore démarré.") };
-            if (gpu.Length > 0) lines.Add(Lang.T("{0} : {1}", ModelDownload.ModelName, Lower(stateText.Text)));
+            if (gpu.Length > 0) lines.Add(Lang.T("{0} : {1}", ModelDownload.ModelName, Lower(stateText.Text)));
             if (lastSpeculation.Length > 0) lines.Add(Lang.T("DFlash2 devine {0} tokens à la fois.", lastSpeculation));
             cardNote.Text = string.Join("\n", lines);
         }
