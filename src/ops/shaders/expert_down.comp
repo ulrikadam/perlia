@@ -18,7 +18,7 @@ void main() {
     uint row = gl_WorkGroupID.x * 4u + (gl_LocalInvocationID.x >> 5);
     uvec2 addr = pc.plan.experts[u];
     U32s w = U32s(addr);  // Qwen4A3BShape expert slot, in words
-    float scale = uintBitsToFloat(w.v[442368u + 5u]);
+    float scale = uintBitsToFloat(w.v[442368u + 5u]) * HIDDEN_UP;
     uint scales = lane < 8u ? w.v[425984u + row * 8u + lane] : 0u;
     f16vec4 dw[4];
     float ds[2];

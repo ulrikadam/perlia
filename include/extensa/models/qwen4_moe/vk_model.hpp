@@ -35,13 +35,18 @@ public:
         uint32_t banks{1};  // attention caches shared by the snapshots, see VkLayers
         uint32_t ram_slots{0};  // experts kept in host memory after they leave VRAM, at most
         std::string drafter;    // directory of the DFlash2 drafter, or empty
+        std::string lora;       // directory of a PEFT adapter of lm_head, or empty
+        float lora_scale{1};
     };
     // `gpu` must be an initialized discrete device and outlive this object.
     bool init(ops::VkIgpuNvfp4& gpu, const std::string& model_dir, uint32_t expert_slots, std::string& err,
               const Memory& memory);
 
+    // VRAM of the card, whether it is free or not.
+    static uint64_t card_bytes(const ops::VkIgpuNvfp4& gpu);
+
     // Expert slots that leave about 3 GiB of VRAM beyond the dense weights for
-    // the desktop and other programs.
+    // the desktop and other programs, or a fifth of a card under 16 GB.
     static uint32_t default_expert_slots(const ops::VkIgpuNvfp4& gpu, const Memory& memory);
     // Memory::ram_slots that leave 4 GiB of the available host memory free.
     static uint32_t default_ram_slots(const Memory& memory);

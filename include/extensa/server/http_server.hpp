@@ -1,3 +1,4 @@
+// Extensa file changed by the Perlia project in 2026 (Vulkan engine).
 #pragma once
 
 #include "extensa/core/json.hpp"

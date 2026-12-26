@@ -3,6 +3,7 @@
 #ifdef ENABLE_EXPERIMENTAL_VK_IGPU
 
 #include "extensa/core/win_compat.hpp"
+#include "extensa/models/qwen4_moe/lora.hpp"
 #include "extensa/models/qwen4_moe/shape.hpp"
 #include "extensa/ops/philox.hpp"
 #include "../../ops/vk_api.hpp"
@@ -96,15 +97,21 @@ int32_t sample_logits(std::span<float> logits, std::span<const int32_t> recent, 
     return top[draw(std::span(top).first(k), params, position)].second;
 }
 
-uint32_t VkModel::default_expert_slots(const ops::VkIgpuNvfp4& gpu, const Memory& memory) {
-    // Measured dense weights and buffers, then headroom.
-    const uint64_t drafter = memory.drafter.empty() ? 0 : 260;
-    const uint64_t reserve = ((2440ull + drafter + 3072ull) << 20) + memory.snapshots * VkLayers::snapshot_bytes() +
-                             memory.banks * VkLayers::kv_bytes(memory.context);
+uint64_t VkModel::card_bytes(const ops::VkIgpuNvfp4& gpu) {
     uint64_t vram = 0;
     if (const auto* ctx = gpu.context())
         for (uint32_t i = 0; i < ctx->memory.memoryHeapCount; ++i)
             if (ctx->memory.memoryHeaps[i].flags & 1u) vram = std::max<uint64_t>(vram, ctx->memory.memoryHeaps[i].size);
+    return vram;
+}
+
+uint32_t VkModel::default_expert_slots(const ops::VkIgpuNvfp4& gpu, const Memory& memory) {
+    // Measured dense weights and buffers, then headroom: 3 GiB, less on a card under 16 GB.
+    const uint64_t drafter = memory.drafter.empty() ? 0 : 260;
+    const uint64_t dense = VkLayers::dense_bf16() ? 4900 : 2440;
+    const uint64_t vram = card_bytes(gpu);
+    const uint64_t reserve = ((dense + drafter) << 20) + std::min<uint64_t>(3ull << 30, vram / 5) + memory.snapshots * VkLayers::snapshot_bytes() +
+                             memory.banks * VkLayers::kv_bytes(memory.context);
     const uint64_t slots = vram > reserve ? (vram - reserve) / S::kExpertSlotBytes : 0;
     return uint32_t(std::clamp<uint64_t>(slots, VkLayers::kMinCacheSlots, S::kTotalExperts));
 }
@@ -170,7 +177,9 @@ bool VkModel::init(ops::VkIgpuNvfp4& gpu, const std::string& model_dir, uint32_t
     const auto read = VkLayers::safetensors(archive_);
     for (uint32_t l = 0; l < S::kNumLayers; ++l)
         if (!layers_.load_layer(l, read, err) || !layers_.set_expert_files(l, archive_, err)) return false;
-    if (!layers_.load_head(archive_, err) || (!memory.drafter.empty() && !init_drafter(memory.drafter, err)) ||
+    LoraAdapter lora;
+    if (!memory.lora.empty() && !lora.load(memory.lora, memory.lora_scale, err)) return false;
+    if (!layers_.load_head(archive_, err, lora.is_loaded() ? &lora : nullptr) || (!memory.drafter.empty() && !init_drafter(memory.drafter, err)) ||
         (memory.snapshots && !layers_.init_snapshots(memory.snapshots, memory.banks, err)) ||
         !layers_.init_expert_cache(expert_slots, err, memory.ram_slots)) return false;
     marks_.resize(memory.snapshots);

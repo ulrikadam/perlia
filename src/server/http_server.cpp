@@ -1,3 +1,4 @@
+// Extensa file changed by the Perlia project in 2026 (Vulkan engine).
 #define EXTENSA_WIN_COMPAT_NET
 #include "extensa/core/win_compat.hpp"
 #include "extensa/server/http_server.hpp"

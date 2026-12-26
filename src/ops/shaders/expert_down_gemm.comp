@@ -19,7 +19,7 @@ void main() {
     uint row0 = (gl_WorkGroupID.x * 4u + gl_SubgroupID) * ROWS;
     uvec2 addr = pc.plan.experts[u];
     U32s w = U32s(addr);  // Qwen4A3BShape expert slot, in words
-    float down_scale = uintBitsToFloat(w.v[442368u + 5u]);
+    float down_scale = uintBitsToFloat(w.v[442368u + 5u]) * HIDDEN_UP;
     uint words[2u * ROWS];
     float scale[2u * ROWS];
     [[unroll]] for (uint r = 0u; r < ROWS; ++r) {

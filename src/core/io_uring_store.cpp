@@ -1,3 +1,4 @@
+// Extensa file changed by the Perlia project in 2026 (reads on Windows).
 #include "extensa/core/io_uring_store.hpp"
 
 #include "extensa/core/assert.hpp"

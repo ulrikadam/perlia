@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Extensa file changed by the Perlia project in 2026 (Vulkan builds and the Windows program).
 """Generate build.ninja for Extensa (C++20 + CUDA sm_61/sm_86/sm_89/sm_120a) on Linux & Windows (MSVC + Ninja)."""
 import argparse
 import glob
@@ -556,7 +557,7 @@ def generate_vulkan(args, target_os):
     windows = target_os == "windows"
     exe = ".exe" if windows else ""
     engine = ["src/ops/vk_igpu_nvfp4.cpp", "src/models/qwen4_moe/vk_layers.cpp", "src/models/qwen4_moe/vk_model.cpp",
-              "src/core/safetensors.cpp", "src/core/json.cpp", "src/core/io_uring_store.cpp"]
+              "src/models/qwen4_moe/lora.cpp", "src/core/safetensors.cpp", "src/core/json.cpp", "src/core/io_uring_store.cpp"]
     targets = {
         "extensa-vulkan-test": ["tests/test_vulkan_nvfp4.cpp", "tests/test_vulkan_attention.cpp",
                                 "tests/test_vulkan_gdn.cpp", "tests/test_vulkan_layer.cpp",
@@ -580,14 +581,14 @@ def generate_vulkan(args, target_os):
                    "include/extensa/server/engine_iface.hpp include/extensa/server/http_server.hpp "
                    "include/extensa/server/json_grammar.hpp include/extensa/server/stop_filter.hpp "
                    "include/extensa/server/tool_calling.hpp include/extensa/server/tool_choice.hpp "
-                   "include/extensa/models/qwen4_moe/vk_engine.hpp "
+                   "include/extensa/models/qwen4_moe/vk_engine.hpp include/extensa/models/qwen4_moe/lora.hpp "
                    "src/ops/vk_api.hpp src/ops/vk_igpu_nvfp4_spv.hpp src/ops/vk_router_spv.hpp "
                    "include/extensa/models/qwen4_moe/vk_layers.hpp include/extensa/models/qwen4_moe/vk_model.hpp "
                    "src/models/qwen4_moe/vk_layers_spv.hpp src/core/cache_paths.hpp")
         rules = [
             "rule vulkan",
             f"  command = cl.exe /nologo /std:c++20 /utf-8 /EHsc /MP {opt} /W3 /Iinclude "
-            "/D_CRT_SECURE_NO_WARNINGS /DENABLE_EXPERIMENTAL_VK_IGPU=1 $flags /Fo$objdir/ /Fe$out $in $libs"
+            "/D_CRT_SECURE_NO_WARNINGS /DENABLE_EXPERIMENTAL_VK_IGPU=1 /DEXTENSA_NO_CUDA=1 $flags /Fo$objdir/ /Fe$out $in $libs"
             + (" /link /DEBUG" if args.debug else ""),
         ]
         for (name, sources), binary in zip(targets.items(), binaries):
@@ -607,20 +608,23 @@ def generate_vulkan(args, target_os):
         if args.vulkan and os.path.isfile(_win_join(net, "csc.exe")):
             wpf = ["PresentationFramework", "PresentationCore", "WindowsBase"]
             refs = [_win_join(net, "WPF", f"{name}.dll") for name in wpf]
-            refs += ["System.Xaml.dll", "System.Net.Http.dll", "System.Web.Extensions.dll", "System.Windows.Forms.dll"]
+            refs += ["System.Xaml.dll", "System.Net.Http.dll", "System.Web.Extensions.dll", "System.Security.dll", "System.IO.Compression.dll"]
+            # The parts of Windows that read scanned pages.
+            refs += [_win_join(os.environ.get("WINDIR", r"C:\Windows"), "System32", "WinMetadata", f"Windows.{name}.winmd") for name in ("Foundation", "Data", "Globalization", "Graphics", "Media", "Storage")]
+            refs += [_win_join(net, f"{name}.dll") for name in ("System.Runtime", "System.Runtime.InteropServices.WindowsRuntime", "System.Runtime.WindowsRuntime")]
             command = (f'"{_win_join(net, "csc.exe")}" /nologo /utf8output /codepage:65001 /target:winexe /platform:x64 /optimize+ '
                        + " ".join(f'"/r:{ref}"' for ref in refs)
-                       + r" /win32icon:tools\launcher\Launcher.ico /resource:tools\launcher\Launcher.xaml,Launcher.xaml /out:$out tools\launcher\Launcher.cs")
+                       + r" /win32icon:tools\launcher\Launcher.ico /resource:tools\launcher\Launcher.xaml,Launcher.xaml /resource:tools\launcher\Languages.txt,Languages.txt /out:$out tools\launcher\Launcher.cs tools\launcher\Documents.cs tools\launcher\Ocr.cs tools\launcher\Workspace.cs tools\launcher\Mcp.cs tools\launcher\Skills.cs tools\launcher\Download.cs tools\launcher\Update.cs tools\launcher\Report.cs tools\launcher\Lang.cs")
             rules += ["rule launcher", f"  command = {command}",
-                      "build build/ExtensaLauncher.exe: launcher tools/launcher/Launcher.cs | tools/launcher/Launcher.xaml tools/launcher/Launcher.ico"]
-            binaries.append("build/ExtensaLauncher.exe")
+                      "build build/Perlia.exe: launcher tools/launcher/Launcher.cs tools/launcher/Documents.cs tools/launcher/Ocr.cs tools/launcher/Workspace.cs tools/launcher/Mcp.cs tools/launcher/Skills.cs tools/launcher/Download.cs tools/launcher/Update.cs tools/launcher/Report.cs tools/launcher/Lang.cs | tools/launcher/Launcher.xaml tools/launcher/Languages.txt tools/launcher/Launcher.ico"]
+            binaries.append("build/Perlia.exe")
     else:
         opt = "-O0 -g" if args.debug else "-O3"
         rules = [
             "rule cxx",
             "  deps = gcc",
             "  depfile = $out.d",
-            f"  command = {args.cxx} -std=c++20 {opt} -Wall -Iinclude -DENABLE_EXPERIMENTAL_VK_IGPU=1 "
+            f"  command = {args.cxx} -std=c++20 {opt} -Wall -Iinclude -DENABLE_EXPERIMENTAL_VK_IGPU=1 -DEXTENSA_NO_CUDA=1 "
             "-MMD -MF $out.d -c $in -o $out",
             "rule link",
             f"  command = {args.cxx} $in $libs -luring -lpthread -ldl -o $out",

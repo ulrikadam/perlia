@@ -4,6 +4,7 @@
 
 #include "extensa/core/assert.hpp"
 #include "extensa/core/io_uring_store.hpp"
+#include "extensa/models/qwen4_moe/lora.hpp"
 #include "extensa/models/qwen4_moe/shape.hpp"
 #include "../../ops/vk_api.hpp"
 #include "vk_layers_spv.hpp"
@@ -16,6 +17,7 @@
 #include <bit>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <numbers>
 #include <numeric>
@@ -52,11 +54,12 @@ constexpr VkFlags kShaderRead = 0x20u, kShaderWrite = 0x40u, kCopyRead = 0x800u,
 struct Region {
     VkBuffer buf{0};
     uint64_t offset{0}, addr{0}, bytes{0};
+    uint32_t cols{0};  // of a dense matrix kept in BF16, 0 for Q6
 
     // The rows from token `t` on, with `floats` values per token.
     Region from(uint32_t t, uint32_t floats) const {
         const uint64_t skip = uint64_t(t) * floats * sizeof(float);
-        return {buf, offset + skip, addr + skip, bytes - skip};
+        return {buf, offset + skip, addr + skip, bytes - skip, 0};
     }
 };
 constexpr uint32_t kRouteWords = sizeof(VkLayers::Route) / sizeof(float);
@@ -360,14 +363,14 @@ struct VkLayers::Impl {
             }
             if (size > kPoolBytes / 2 && !pools.empty()) {  // keep filling the current pool
                 pools.insert(pools.end() - 1, pool);
-                out = {pool.buf, 0, addr, bytes};
+                out = {pool.buf, 0, addr, bytes, 0};
                 return true;
             }
             pools.push_back(pool);
             pool_used = 0;
             pool_addr = addr;
         }
-        out = {pools.back().buf, pool_used, pool_addr + pool_used, bytes};
+        out = {pools.back().buf, pool_used, pool_addr + pool_used, bytes, 0};
         pool_used += size;
         return true;
     }
@@ -505,6 +508,7 @@ struct VkLayers::Impl {
         else run(kBf16, push, rows, n);
     }
     void q6(const Region& w, const Region& x, const Region& y, uint32_t rows, uint32_t n) {
+        if (w.cols) return bf16(w, x, y, rows, w.cols, n);
         const Q6Push push{x.addr, y.addr, w.addr, n, 0};
         if (n > kGemmTokens) run(kGemmQ6, push, rows / kGemmRows, (n + kGemmTokens - 1) / kGemmTokens);
         else if (n >= kGemmTokens / 2) run(kGemmQ6Small, push, rows / kGemmRows, (n + kGemmTokens / 2 - 1) / (kGemmTokens / 2));
@@ -524,15 +528,15 @@ struct VkLayers::Impl {
     }
 
     bool store(Region& out, const void* data, uint64_t bytes, std::string& err) {
-        if (bytes > upload.bytes) {
-            err = "tensor exceeds the Vulkan staging buffer";
-            return false;
-        }
         if (!alloc(out, bytes, err)) return false;
-        std::memcpy(upload.mapped, data, bytes);
-        if (!begin(err)) return false;
-        copy(upload.buf, 0, out.buf, out.offset, bytes);
-        return flush(err);
+        for (uint64_t at = 0, n; at < bytes; at += n) {
+            n = std::min<uint64_t>(upload.bytes, bytes - at);
+            std::memcpy(upload.mapped, static_cast<const uint8_t*>(data) + at, n);
+            if (!begin(err)) return false;
+            copy(upload.buf, 0, out.buf, out.offset + at, n);
+            if (!flush(err)) return false;
+        }
+        return true;
     }
 
     // Quantize on the GPU with the existing packer, then keep a private copy.
@@ -544,6 +548,11 @@ struct VkLayers::Impl {
 
     bool pack_q6(Region& out, std::span<const uint16_t> w, const std::string& name, uint32_t rows, uint32_t cols,
                  std::string& err) {
+        if (VkLayers::dense_bf16()) {
+            if (!store(out, w.data(), w.size_bytes(), err)) return false;
+            out.cols = cols;
+            return true;
+        }
         // A header, then the blocks and the scale of each row.
         constexpr uint64_t header = 32;
         const uint64_t blocks = w.size() / 1024 * 800;
@@ -1404,7 +1413,7 @@ bool VkLayers::load_layer(uint32_t layer, const Reader& read, std::string& err) 
     return true;
 }
 
-bool VkLayers::load_head(const SafeTensorsArchive& archive, std::string& err) {
+bool VkLayers::load_head(const SafeTensorsArchive& archive, std::string& err, LoraAdapter* lora) {
     if (!impl_ || !impl_->head.empty()) {
         err = "output head already loaded";
         return false;
@@ -1420,6 +1429,15 @@ bool VkLayers::load_head(const SafeTensorsArchive& archive, std::string& err) {
     if (!m.store_gain(m.final_hc.norm, read, p + "hc_norm.weight", R, err) ||
         !m.store_q6(m.final_hc.down, read, p + "input_mix_weight_down.weight", S::kHcLowRank, R, err) ||
         !m.store_bf16(m.final_hc.up, read, p + "input_mix_weight_up.weight", R, S::kHcLowRank, err)) return false;
+    const LoraPair* add = lora ? lora->find(name) : nullptr;
+    const uint8_t *a = nullptr, *b = nullptr;
+    if (lora) {
+        if (!add || lora->pair_count() != 1 || add->rows != S::kVocabSize || add->cols != H) {
+            err = "the Vulkan build only supports LoRA adapters of lm_head alone";
+            return false;
+        }
+        if (!(a = lora->archive().tensor_ptr(*add->a, err)) || !(b = lora->archive().tensor_ptr(*add->b, err))) return false;
+    }
     const uint64_t bytes = uint64_t(kLogitRows) * S::kVocabSize * sizeof(float);
     if (!m.alloc(m.head_logits, bytes, err)) return false;
     if (!m.make_buffer(m.head_readback, bytes, 0x6u, 0x8u, 0x1u, nullptr)) {
@@ -1435,10 +1453,21 @@ bool VkLayers::load_head(const SafeTensorsArchive& archive, std::string& err) {
         part.shape = {rows, H};
         part.file_offset = t->file_offset + uint64_t(at) * H * sizeof(uint16_t);
         part.nbytes = w.size() * sizeof(uint16_t);
-        if (!archive.read_tensor(part, w.data(), err) || !m.pack_q6(tiles.emplace_back(), w, name, rows, H, err)) return false;
+        if (!archive.read_tensor(part, w.data(), err) ||
+            (add && !lora_merge_bf16_cpu_inplace(w.data(), a, add->a->dtype, b + uint64_t(at) * add->rank * dtype_bytes(add->b->dtype),
+                                                 add->b->dtype, rows, H, add->rank, add->scale, err)) ||
+            !m.pack_q6(tiles.emplace_back(), w, name, rows, H, err)) return false;
     }
     m.head = std::move(tiles);
     return true;
+}
+
+bool VkLayers::dense_bf16() {
+    static const bool on = [] {
+        const char* v = std::getenv("EXTENSA_DENSE_BF16");
+        return v && std::atoi(v) != 0;
+    }();
+    return on;
 }
 
 bool VkLayers::read_expert(uint32_t layer, uint32_t id, const Reader& read, std::span<uint8_t> slot, std::string& err) {

@@ -52,7 +52,8 @@ struct Options {
     uint32_t max_tokens{128}, expert_slots{0}, ctx{kDefaultContext};
     float ram_cache{-1};  // GiB, negative: automatic
     bool raw{false}, temperature_set{false};
-    std::string model_name{"qwen4-35b-a3b"}, cors_origin, expert_profile, drafter;
+    std::string model_name{"qwen4-35b-a3b"}, cors_origin, expert_profile, drafter, lora;
+    float lora_scale{1};
     uint32_t port{8087}, idle_sleep{0};
     extensa::SamplingParams sampling;
 };
@@ -63,12 +64,14 @@ void print_usage() {
         "Usage:\n"
         "  extensa generate <model_dir> (--prompt TEXT | --prompt-file PATH | --prompt-ids-file PATH)\n"
         "                   [--max-tokens N] [--ctx N] [--effort LEVEL] [--raw] [--expert-slots N]\n"
-        "                   [--expert-profile PATH] [--dflash DIR]\n"
+        "                   [--expert-profile PATH] [--dflash DIR] [--lora DIR] [--lora-scale F]\n"
         "                   [--temp F] [--top-p F] [--top-k N] [--rep-penalty F] [--seed N]\n"
         "  extensa serve    <model_dir> [--port N] [--model-name ID] [--cors-origin ORIGIN] [--idle-sleep SEC]\n"
         "                   [--ctx N] [--effort LEVEL] [--expert-slots N] [--temp F] [--top-p F] [--top-k N]\n"
         "                   [--expert-profile PATH] [--ram-cache GIB] [--dflash DIR]\n"
+        "                   [--lora DIR] [--lora-scale F]\n"
         "  extensa tokenize <model_dir> (--prompt TEXT | --prompt-file PATH) [--effort LEVEL] [--raw]\n"
+        "  extensa check    [--ctx N]\n"
         "  extensa --help\n"
         "\n"
         "  --ctx N: tokens shared by prompt and answer, default %u, at most %u. A larger value\n"
@@ -79,6 +82,8 @@ void print_usage() {
         "  --idle-sleep N it frees the VRAM after N seconds without a request.\n"
         "  --effort LEVEL: off, minimal, low (default), medium, high, xhigh, or a number in [0, 1].\n"
         "  --raw sends the prompt without the chat template.\n"
+        "  check says whether the graphics card can run the model, which it does not need. It prints\n"
+        "  card=, vram_mib= and slots= (experts that serve would keep in VRAM, with DFlash2), or fails.\n"
         "  --expert-slots N: experts kept in VRAM, 1.69 MiB each (default: sized from the GPU memory).\n"
         "  --ram-cache GIB: RAM for experts that do not fit in VRAM, 0 for none. By default serve\n"
         "  uses what is available when it starts, less 4 GiB.\n"
@@ -87,7 +92,8 @@ void print_usage() {
         "  --expert-profile PATH: file that keeps the use count of each expert. generate and serve\n"
         "  update it when they end, and serve loads the most used experts while it is idle.\n"
         "  Default: extensa/warm-cache in the user cache directory.\n"
-        "  dump-logits, inspect, --image and --lora need the CUDA build.\n",
+        "  --lora DIR: a PEFT adapter of lm_head alone, added to the model when it loads.\n"
+        "  dump-logits, inspect and --image need the CUDA build.\n",
         kDefaultContext, kMaxContext);
 }
 
@@ -129,7 +135,7 @@ bool parse(const std::vector<std::string>& args, Options& o, std::string& err) {
         const auto any = [&](std::initializer_list<const char*> names) {
             return std::ranges::any_of(names, [&](const char* n) { return a == n; });
         };
-        const bool known = any({"--effort", "--ctx", "--expert-slots", "--expert-profile", "--dflash", "--temp", "--top-p", "--top-k"}) ||
+        const bool known = any({"--effort", "--ctx", "--expert-slots", "--expert-profile", "--dflash", "--lora", "--lora-scale", "--temp", "--top-p", "--top-k"}) ||
                            (serve ? any({"--port", "--model-name", "--cors-origin", "--idle-sleep", "--ram-cache"})
                                   : any({"--prompt", "--prompt-file", "--prompt-ids-file", "--max-tokens",
                                          "--rep-penalty", "--seed"}));
@@ -149,6 +155,8 @@ bool parse(const std::vector<std::string>& args, Options& o, std::string& err) {
         else if (a == "--ram-cache") ok = parse_number(v, o.ram_cache, 0.0f, 64.0f);
         else if (a == "--expert-profile") ok = !(o.expert_profile = v).empty();
         else if (a == "--dflash") ok = !(o.drafter = v).empty();
+        else if (a == "--lora") ok = !(o.lora = v).empty();
+        else if (a == "--lora-scale") ok = parse_number(v, o.lora_scale, -100.0f, 100.0f);
         else if (a == "--temp") ok = o.temperature_set = parse_number(v, p.temperature, 0.0f, 100.0f);
         else if (a == "--port") ok = parse_number(v, o.port, 0u, 65535u);
         else if (a == "--model-name") ok = !(o.model_name = v).empty();
@@ -263,6 +271,25 @@ struct Loaded {
     extensa::server::ServeEngine facade;
 };
 
+// Starts the graphics card as serve does, for a PC that does not have the model yet.
+int check(const std::vector<std::string>& args) {
+    uint32_t ctx = kDefaultContext;
+    if (args.size() != 2 && !(args.size() == 4 && args[2] == "--ctx" && parse_number(args[3], ctx, 256u, kMaxContext))) {
+        std::fprintf(stderr, "error: expected extensa check [--ctx N]\n");
+        return 2;
+    }
+    std::vector<uint8_t> arena(S::kExpertSlotBytes);
+    std::string info;
+    Gpu gpu;
+    if (!gpu.init(arena.data(), arena.size(), info, Gpu::Device::Discrete)) {
+        std::fprintf(stderr, "Vulkan error: %s\n", info.c_str());
+        return 1;
+    }
+    std::printf("card=%s\nvram_mib=%llu\nslots=%u\n", info.substr(0, info.find(" (")).c_str(), static_cast<unsigned long long>(Model::card_bytes(gpu) >> 20),
+                Model::default_expert_slots(gpu, Engine::memory(ctx, "drafter")));
+    return 0;
+}
+
 int serve(const Options& o, const extensa::tokenizer::TiktokenTokenizer& tok) {
     namespace server = extensa::server;
     std::unique_ptr<Loaded> loaded;
@@ -279,6 +306,8 @@ int serve(const Options& o, const extensa::tokenizer::TiktokenTokenizer& tok) {
             return nullptr;
         }
         auto memory = Engine::memory(o.ctx, o.drafter);
+        memory.lora = o.lora;
+        memory.lora_scale = o.lora_scale;
         memory.ram_slots = o.ram_cache < 0 ? Model::default_ram_slots(memory)
                                            : uint32_t(double(o.ram_cache) * (1ull << 30) / S::kExpertSlotBytes);
         const uint32_t slots = o.expert_slots ? o.expert_slots : Model::default_expert_slots(next->gpu, memory);
@@ -341,6 +370,7 @@ int run(const std::vector<std::string>& args) {
         print_usage();
         return 0;
     }
+    if (args.size() >= 2 && args[1] == "check") return check(args);
     Options o;
     std::string err;
     if (!parse(args, o, err)) {
@@ -377,6 +407,8 @@ int run(const std::vector<std::string>& args) {
     }
     Model::Memory memory{o.ctx};
     memory.drafter = o.drafter;
+    memory.lora = o.lora;
+    memory.lora_scale = o.lora_scale;
     const uint32_t slots = o.expert_slots ? o.expert_slots : Model::default_expert_slots(gpu, memory);
     auto start = Clock::now();
     Model model;

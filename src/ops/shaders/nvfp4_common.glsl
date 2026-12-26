@@ -28,6 +28,12 @@ float decode_ue4m3(uint b) {
     return uintBitsToFloat(((e + 120u) << 23) | (m << 20));
 }
 
+// A hidden value of an expert is the product of two sums, so it can be large:
+// 17,350 seen in layer 32. Times weights of up to 6, the FP16 sums of dot8 would
+// pass 65,504. They get it 64 times smaller, and down_proj makes up for it.
+const float HIDDEN_DOWN = 1.0 / 64.0, HIDDEN_UP = 64.0;
+float store_hidden(float v) { return clamp(v, -65504.0, 65504.0) * HIDDEN_DOWN; }
+
 // Written by moe_plan. A pair is token * 8 + rank.
 layout(buffer_reference, std430, buffer_reference_align = 16) buffer Plan {
     uvec4 up_groups, down_groups;  // indirect dispatch sizes

@@ -55,7 +55,7 @@ void main() {
             float up = subgroupShuffleXor(sum[k], 1u);
             if (i < SUMS / 2u && k0 + t < count) {
                 precise float g = sum[k] * gate_scale, silu = g / (1.0 + exp(-g)), v = up * up_scale, y = silu * v;
-                pc.y.v[pair[t] * 512u + row] = y;
+                pc.y.v[pair[t] * 512u + row] = store_hidden(y);
             }
         }
     }

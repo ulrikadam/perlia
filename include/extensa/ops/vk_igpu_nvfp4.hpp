@@ -1,3 +1,4 @@
+// Extensa file changed by the Perlia project in 2026 (discrete GPUs).
 #pragma once
 
 #include <cstdint>

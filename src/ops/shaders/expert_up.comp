@@ -43,6 +43,6 @@ void main() {
         }
         // Rounded like expert_up_gemm.
         precise float a = subgroupAdd(g) * gate_scale, silu = a / (1.0 + exp(-a)), b = subgroupAdd(v) * up_scale, y = silu * b;
-        if (lane == 0u) pc.y.v[pair * 512u + row] = y;
+        if (lane == 0u) pc.y.v[pair * 512u + row] = store_hidden(y);
     }
 }

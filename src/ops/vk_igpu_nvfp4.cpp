@@ -1,3 +1,4 @@
+// Extensa file changed by the Perlia project in 2026 (discrete GPUs).
 #include "extensa/ops/vk_igpu_nvfp4.hpp"
 #include "extensa/core/win_compat.hpp"
 #include "vk_api.hpp"

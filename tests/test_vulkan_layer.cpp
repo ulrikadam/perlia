@@ -71,6 +71,17 @@ bool synthetic(const std::string& name, uint64_t rows, uint64_t cols, Engine::Ki
     return true;
 }
 
+// The same with experts whose hidden values reach tens of thousands, as some of
+// the real ones do.
+bool synthetic_loud(const std::string& name, uint64_t rows, uint64_t cols, Engine::Kind kind, void* dst, std::string& err) {
+    if (!synthetic(name, rows, cols, kind, dst, err)) return false;
+    if (name.ends_with("gate_proj.weight_scale_2") || name.ends_with("up_proj.weight_scale_2")) {
+        const float scale = 4;
+        std::memcpy(dst, &scale, sizeof(scale));
+    }
+    return true;
+}
+
 struct Step {  // everything the GPU trace exposes, for one token
     Doubles attn_mixed, attn_out, mlp_mixed, moe_out;
     std::array<uint32_t, S::kTopK> ids{};
@@ -163,6 +174,7 @@ public:
     }
 
     uint32_t near_ties{0};
+    float peak_hidden{0};  // largest hidden value of the routed experts
     void reset() {
         conv_hist_.clear();
         ple_hist_.clear();
@@ -463,7 +475,7 @@ private:
                 slot.resize(S::kExpertSlotBytes);
                 if (!Engine::read_expert(layer_, s.ids[i], read_, slot, err)) return false;
             }
-            vulkan_expert_reference(slot.data(), xf.data(), float(s.weights[i]), routed.data());
+            peak_hidden = std::max(peak_hidden, vulkan_expert_reference(slot.data(), xf.data(), float(s.weights[i]), routed.data()));
         }
         Doubles hidden = mul(gate_, x);
         const Doubles up = mul(up_, x);
@@ -690,6 +702,25 @@ bool check_synthetic(Vulkan& gpu) {
         std::printf("Layers 1-3 resident, tokens=%u: %.3f ms per layer\n", n, ms / rounds / 3);
     }
     return true;
+}
+
+// Hidden values that FP16 sums cannot hold without scaling, with the kernels for
+// few tokens and for many.
+bool check_loud_experts(Vulkan& gpu) {
+    const Engine::Reader read = synthetic_loud;
+    std::string err;
+    Engine engine;
+    Reference ref;
+    if (!engine.init(gpu, err) || !engine.load_layer(2, read, err) || !ref.load(gpu, 2, read, err) ||
+        !load_experts(engine, 2, read, 0, err)) {
+        std::fprintf(stderr, "Loading loud experts failed: %s\n", err.c_str());
+        return false;
+    }
+    const Inputs in(B, 5151);
+    std::vector<float> out;
+    if (!compare(engine, ref, 2, in.residual, in.ple, 1, out) || !compare(engine, ref, 2, in.residual, in.ple, B, out)) return false;
+    std::printf("Experts with hidden values up to %.0f %s\n", ref.peak_hidden, ref.peak_hidden > 11000 ? "PASS" : "are too quiet");
+    return ref.peak_hidden > 11000;  // times a weight of 6, more than FP16 holds
 }
 
 // Layer 3 past the dense attention budget: block choice for every token, and
@@ -1045,7 +1076,7 @@ bool check_archive(Vulkan& gpu, const char* dir, uint32_t layer) {
 }  // namespace
 
 bool test_vulkan_layer(Vulkan& gpu, const char* model_dir, uint32_t layer) {
-    const bool ok = model_dir ? check_archive(gpu, model_dir, layer) : check_synthetic(gpu) && check_cache(gpu) && check_sparse(gpu, synthetic, S::kIdxBudget + 256);
+    const bool ok = model_dir ? check_archive(gpu, model_dir, layer) : check_synthetic(gpu) && check_loud_experts(gpu) && check_cache(gpu) && check_sparse(gpu, synthetic, S::kIdxBudget + 256);
     if (ok) std::printf("Complete Qwen4 layers (%s) PASS\n", model_dir ? "safetensors" : "synthetic");
     return ok;
 }

@@ -15,6 +15,8 @@
 
 namespace extensa::models::qwen4_moe {
 
+class LoraAdapter;
+
 // Complete Qwen4 decoder layers on a discrete Vulkan GPU. Weights, recurrent
 // state, KV cache and activations stay in VRAM. Consecutive layers whose 256
 // experts are all resident run in a single queue submission.
@@ -32,6 +34,8 @@ public:
     using Reader = std::function<bool(const std::string& name, uint64_t rows, uint64_t cols, Kind kind,
                                       void* dst, std::string& err)>;
     static Reader safetensors(const SafeTensorsArchive& archive);
+    // EXTENSA_DENSE_BF16: the dense weights stay as they are in the files, to measure what Q6 costs.
+    static bool dense_bf16();
 
     // Intermediate results of the last layer in a forward() call of at most
     // kMaxBatch tokens, [batch, 2048] each.
@@ -56,8 +60,9 @@ public:
     // Load everything except routed experts: Q6 for attention projections and
     // hc.down, BF16 for hc.up, the router and the shared expert.
     bool load_layer(uint32_t layer, const Reader& read, std::string& err);
-    // Final hyper-connection mixer and lm_head, stored in Q6.
-    bool load_head(const SafeTensorsArchive& archive, std::string& err);
+    // Final hyper-connection mixer and lm_head, stored in Q6. `lora` may add a
+    // low-rank matrix to lm_head, its only supported target.
+    bool load_head(const SafeTensorsArchive& archive, std::string& err, LoraAdapter* lora = nullptr);
     // Raw UE4M3 expert slot (Qwen4A3BShape::kExpertSlotBytes).
     static bool read_expert(uint32_t layer, uint32_t id, const Reader& read, std::span<uint8_t> slot, std::string& err);
     // Copy one expert to VRAM for good.

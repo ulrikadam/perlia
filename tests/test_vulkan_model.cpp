@@ -210,6 +210,35 @@ bool test_vulkan_model(extensa::ops::VkIgpuNvfp4& gpu, const char* model_dir, co
     return true;
 }
 
+// Writes the FP32 logits of every token, to compare two runs of the same text.
+// `lora_dir` is an adapter of lm_head to add to the model, or null.
+bool dump_vulkan_logits(extensa::ops::VkIgpuNvfp4& gpu, const char* model_dir, const char* token_file, uint32_t slots,
+                        const char* out_file, const char* lora_dir) {
+    std::string err;
+    std::vector<int32_t> tokens;
+    std::ifstream file(token_file);
+    for (int32_t t; file >> t;) tokens.push_back(t);
+    constexpr uint32_t window = 128;
+    Model model;
+    std::ofstream out(out_file, std::ios::binary);
+    std::vector<float> logits(size_t(window) * S::kVocabSize);
+    if (tokens.empty() || !out || !model.init(gpu, model_dir, slots, err, {std::max(S::kIdxBudget, uint32_t(tokens.size() + 3) / 4 * 4), 2, 2, 0, {}, lora_dir ? lora_dir : ""})) {
+        std::fprintf(stderr, "Cannot start: %s\n", err.c_str());
+        return false;
+    }
+    std::printf("VRAM %.0f MiB with %u expert slots\n", double(model.layers().vram_bytes()) / (1 << 20), slots);
+    for (size_t pos = 0; pos < tokens.size(); pos += window) {
+        const size_t n = std::min<size_t>(window, tokens.size() - pos);
+        const auto rows = std::span(logits).first(n * S::kVocabSize);
+        if (!model.forward(std::span<const int32_t>(tokens).subspan(pos, n), rows, err)) {
+            std::fprintf(stderr, "Forward failed: %s\n", err.c_str());
+            return false;
+        }
+        out.write(reinterpret_cast<const char*>(rows.data()), std::streamsize(rows.size_bytes()));
+    }
+    return bool(out);
+}
+
 // Speculative steps must give exactly the tokens and logits of single steps,
 // whatever the drafter proposes, also around snapshots.
 bool test_vulkan_draft(extensa::ops::VkIgpuNvfp4& gpu, const char* model_dir, const char* drafter_dir, const char* token_file,
