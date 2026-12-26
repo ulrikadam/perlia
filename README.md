@@ -1,3 +1,5 @@
+> This is the README of the **Extensa** engine by dialectmaterial, on which **Perlia** is built. Perlia added the section on the [Vulkan backend](#experimental-vulkan-backend-on-discrete-gpus). For Perlia itself, see [its own page](.github/README.md).
+
 <p align="center">
   <img src="assets/descartes-extensa-hero.png" alt="Extensa — Descartes halftone banner" width="100%">
 </p>
@@ -109,7 +111,7 @@ export OPENAI_BASE_URL="http://127.0.0.1:8087/v1"  OPENAI_API_KEY="local-extensa
 
 ## Experimental Vulkan backend on discrete GPUs
 
-`extensa generate`, `extensa serve` and `extensa tokenize` can run without CUDA on a discrete Vulkan GPU (tested on an AMD Radeon RX 7800 XT under Windows). A conversation holds 32,768 tokens by default. `dump-logits`, `inspect`, images and LoRA still require CUDA. This build also needs PCRE2, see the prerequisites above.
+`extensa generate`, `extensa serve` and `extensa tokenize` can run without CUDA on a discrete Vulkan GPU (tested on an AMD Radeon RX 7800 XT under Windows). A conversation holds 32,768 tokens by default. `dump-logits`, `inspect` and images still require CUDA. `--lora` accepts a PEFT adapter of `lm_head` alone. `extensa check` tells whether the graphics card is suitable, without the model. This build also needs PCRE2, see the prerequisites above.
 
 ```sh
 python configure.py --vulkan   # on Windows, add --pcre2-dir <prefix>
@@ -120,9 +122,9 @@ ninja
 
 `serve` accepts local connections only and has no `--host` or `--api-key-file` option in this build. `--idle-sleep N` frees the VRAM and the host memory cache after N idle seconds. While idle, `serve` loads the experts that past runs used most. Both commands record these uses when they end, in the file set by `--expert-profile` (default `extensa/warm-cache/` in the user cache directory).
 
-On Windows, the build also produces `build\ExtensaLauncher.exe`, a window (in French) that starts and stops `serve`, changes its main settings, including the DFlash2 folder, and chats with the model. It is compiled with the .NET Framework compiler that ships with Windows.
+On Windows, the build also produces `build\Perlia.exe`, a window (in English, French, Dutch, German and Spanish) that starts and stops `serve`, changes its main settings, including the DFlash2 folder, and chats with the model, which can follow [Agent Skills](https://agentskills.io/specification) and, with the consent of the user, use the tools of MCP servers. It is compiled with the .NET Framework compiler that ships with Windows.
 
-By default the expert cache leaves about 3 GiB of VRAM free. `--expert-slots N` overrides its size at 1.69 MiB per expert. `serve` also keeps experts that do not fit in VRAM in host memory: what is available at startup less 4 GiB, or the size given by `--ram-cache GIB` (0 for none). On the RX 7800 XT with 5.4 GiB of host memory, four 220-token answers ran at 60 to 71 tokens/s. Run `extensa --help` for sampling options.
+By default the expert cache leaves about 3 GiB of VRAM free, or a fifth of a card under 16 GB. `--expert-slots N` overrides its size at 1.69 MiB per expert. `serve` also keeps experts that do not fit in VRAM in host memory: what is available at startup less 4 GiB, or the size given by `--ram-cache GIB` (0 for none). On the RX 7800 XT with 5.4 GiB of host memory, four 220-token answers ran at 60 to 71 tokens/s. Run `extensa --help` for sampling options.
 
 `--dflash DIR` loads the DFlash2 drafter (see [the download step](#quick-start)) with `generate` or `serve`. The answers stay identical, for 0.25 GiB of VRAM and as much host memory. With the same total host memory, the four answers above ran 5 to 20% faster, code gaining the most. Poems and other unpredictable text can be about 4% slower.
 

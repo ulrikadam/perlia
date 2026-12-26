@@ -1,5 +1,7 @@
 # Extensa — Contributor & Agent Guide
 
+> Changed by the Perlia project in 2026. Perlia is the Windows program in `tools/launcher/` plus the Vulkan backend. The engine keeps the name Extensa in its code, its files and its `EXTENSA_*` variables, so that upstream changes can still be merged. The page shown on GitHub is `.github/README.md`; `README.md` is the one of the engine.
+
 ## Principles
 - **Zero Python at runtime:** Single native C++20 + CUDA binary built via `python3 configure.py && ninja`.
 - **Raw safetensors first:** Never require proprietary repacking; load Hugging Face safetensors directly (with optional on-load FP8 dense packing for 8 GB VRAM).
@@ -61,9 +63,10 @@ One row per file or directory; public headers mirror `src/` under `include/exten
 | `src/core/cache_paths.hpp` | Shared `extensa_cache_root()` & XDG warm-profile path builder (optional LoRA key, legacy fallback) |
 | `tests/` | `extensa-test` sources: `test_main.cpp` (CLI/agent_setup/warm-path tests + registry), `test_core_server_{cache,protocol,serve}.cpp` (CPU-only), `test_qwen4_kernels_{phase,graph}.cpp` & `test_qwen4_phases_{vision_lora,decode,prefill,track}.cpp` (GPU parity), `test_prefill_qsa.cu` |
 | `tools/` | Dev-only Python verification harnesses: `bench_ab.py` (A/B/B/A judge), `bench_suite.py` (chat + long-context suite, `suites/`), `eval_kld.py` (deterministic KLD + `p95`/`max` over `dump-logits`), `lora_eval_gate.py` (LoRA release gate) |
-| `tools/launcher/` | Optional Windows front end for `extensa serve` (C# 5, WPF), built only with `--vulkan` on Windows |
+| `tools/launcher/` | Perlia, the Windows program that runs `extensa serve` and chats with it (C# 5, WPF; `build/Perlia.exe`), built only with `--vulkan` on Windows |
+| `tools/installer/Perlia.iss` | Inno Setup script of `build/Perlia-Setup-<version>.exe`; the version is the `AssemblyVersion` in `Launcher.cs`. Perlia updates itself from the file of this name in the latest GitHub release (`tools/launcher/Update.cs`) |
 | `.github/workflows/` | `ci-linux.yml` (CUDA 12.8/13.1 + tool/env self-tests), `ci-windows.yml`, `release.yml` (tag-triggered draft Linux tarballs) |
-| `scripts/` | `check_env_docs.py` (enforces `docs/ENV.md` parity with `EXTENSA_*` reads) |
+| `scripts/` | `check_env_docs.py` (enforces `docs/ENV.md` parity with `EXTENSA_*` reads), `check_launcher_lang.py` (enforces `tools/launcher/Languages.txt` parity with the texts of the window, written in French through `Lang.T`) |
 | `docs/` | `STABILITY.md`, `ENV.md`, `HISTORY.md`, `SM61_DP4A_REPORT.md` (plus root `CONTRIBUTING.md`, `SECURITY.md`) |
 
 ## Verification & PR Hygiene

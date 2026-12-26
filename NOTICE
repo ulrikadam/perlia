@@ -1,3 +1,10 @@
+Perlia — Windows chat program and Vulkan backend for AMD graphics cards
+Copyright 2026 ulrikadam
+
+Licensed under the Apache License, Version 2.0.
+Perlia is based on Extensa. It is an independent project, neither made nor endorsed by dialectmaterial.
+The files of Extensa that Perlia changed say so in their first lines. The notice of Extensa follows.
+
 Extensa — Modular 8 GB+ Consumer GPU Inference Engine
 Copyright (c) 2026 dialectmaterial
 
@@ -16,3 +23,4 @@ Third-party components and algorithms used:
 - tiktoken (MIT) — BPE tokenizer model format (src/tokenizer/tiktoken_bpe.cpp)
 - liburing (MIT / LGPL-2.1) — Linux async I/O (include/extensa/core/io_uring_store.hpp)
 - PCRE2 (BSD-3-Clause) — regex pretokenizer
+- Qwen4-35B-A3B-Multilingual-Fix-LoRA by LPFchan (Apache-2.0) — adapter of lm_head shipped unchanged with the Perlia installer, https://huggingface.co/LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA

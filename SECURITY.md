@@ -1,5 +1,7 @@
 # Security policy
 
+> This is the security policy of the **Extensa** engine. For Perlia, that is the Windows program in `tools/launcher/`, its installer and the Vulkan backend, [report privately here](https://github.com/ulrikadam/perlia/security/advisories/new) and not to the Extensa project. If you are not sure which one is concerned, write here.
+
 ## Trust model
 
 Extensa is a **single-user, local inference server**. By default `extensa serve` binds `127.0.0.1:8087` and has no authentication, on the assumption that the person who started it is the only one using it. Anyone who can run code as that user, or reach that address, is trusted.
