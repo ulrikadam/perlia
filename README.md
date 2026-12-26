@@ -1,4 +1,4 @@
-> This is the README of the **Extensa** engine by dialectmaterial, on which **Perlia** is built. Perlia added the section on the [Vulkan backend](#experimental-vulkan-backend-on-discrete-gpus). For Perlia itself, see [its own page](.github/README.md).
+> This is the README of the **Extensa** engine by dialectmaterial, on which **Perlia** is built. Perlia added the section on the [Vulkan backend](#experimental-vulkan-backend-on-discrete-gpus). For Perlia itself, see its own page, [in English](.github/README.en.md) or [in French](.github/README.md).
 
 <p align="center">
   <img src="assets/descartes-extensa-hero.png" alt="Extensa — Descartes halftone banner" width="100%">

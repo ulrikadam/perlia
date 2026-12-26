@@ -1,6 +1,6 @@
 # Extensa — Contributor & Agent Guide
 
-> Changed by the Perlia project in 2026. Perlia is the Windows program in `tools/launcher/` plus the Vulkan backend. The engine keeps the name Extensa in its code, its files and its `EXTENSA_*` variables, so that upstream changes can still be merged. The page shown on GitHub is `.github/README.md`; `README.md` is the one of the engine.
+> Changed by the Perlia project in 2026. Perlia is the Windows program in `tools/launcher/` plus the Vulkan backend. The engine keeps the name Extensa in its code, its files and its `EXTENSA_*` variables, so that upstream changes can still be merged. The page shown on GitHub is `.github/README.md`, in French, and `.github/README.en.md` is the same page in English: change both together; `README.md` is the one of the engine.
 
 ## Principles
 - **Zero Python at runtime:** Single native C++20 + CUDA binary built via `python3 configure.py && ninja`.
