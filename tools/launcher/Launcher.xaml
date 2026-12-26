@@ -586,7 +586,7 @@
               <Button x:Name="SendButton" DockPanel.Dock="Right" Content="Envoyer" Style="{StaticResource Primary}" Padding="18,8"/>
               <WrapPanel VerticalAlignment="Center" Margin="0,-6,0,0">
                 <Button x:Name="FileButton" Content="Document" Tag="&#xE710;" Style="{StaticResource PillButton}" Margin="0,6,8,0" AutomationProperties.Name="Joindre un document"
-                        ToolTip="Texte, CSV, Word, PDF ou image avec du texte. Vous pouvez aussi déposer les fichiers dans la fenêtre."/>
+                        ToolTip="Texte, CSV, Word, PDF ou image. Vous pouvez aussi déposer les fichiers dans la fenêtre."/>
                 <ToggleButton x:Name="FolderButton" Tag="&#xE8B7;" Style="{StaticResource Pill}" Margin="0,6,8,0"/>
                 <ToggleButton x:Name="WebButton" Content="Recherche web" Tag="&#xE774;" Style="{StaticResource Pill}" Margin="0,6,8,0"
                               ToolTip="Le modèle peut chercher sur Internet, lire des pages et citer ses sources."/>
@@ -884,10 +884,13 @@
             <TextBlock Style="{StaticResource Hint}" Text="Cliquez sur « Document » sous votre question, déposez les fichiers dans la fenêtre ou collez-les avec Ctrl+V. Une capture d’écran se colle de la même façon. Envoyez sans rien écrire pour obtenir un résumé. Le modèle garde les documents en tête pour les questions suivantes de la même discussion."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Ce qui peut être lu" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Les textes, les fichiers CSV, les documents Word (.docx), les PDF et le texte des images, dix au plus par question. Pour un classeur Excel, enregistrez la feuille au format CSV."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Les textes, les fichiers CSV, les documents Word (.docx), les PDF et les images, dix au plus par question. Pour un classeur Excel, enregistrez la feuille au format CSV."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
-            <TextBlock Text="Photos, captures d’écran et PDF scannés" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Windows reconnaît leur texte sur ce PC, sans rien envoyer sur Internet. Le modèle ne reçoit que ce texte : il ne peut pas décrire une photo. Des lettres et des chiffres peuvent être faux, surtout sur un ticket froissé ou une copie pâle, et l’écriture à la main se lit mal : vérifiez les montants. Windows lit mieux les langues qu’il connaît. Pour en ajouter une, ouvrez ses Paramètres, « Heure et langue », « Langue et région »."/>
+            <TextBlock Text="Photos et captures d’écran" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Le modèle voit l’image elle-même, sur ce PC, sans rien envoyer sur Internet. Il peut la décrire, répondre à des questions sur elle ou recopier ce qui y est écrit. Il voit mal les petits détails d’une très grande image et peut les inventer : recadrez-la si besoin, et vérifiez les montants."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="PDF scannés" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Windows reconnaît leur texte sur ce PC, et le modèle ne reçoit que ce texte. Des lettres et des chiffres peuvent être faux, surtout sur une copie pâle, et l’écriture à la main se lit mal : vérifiez les montants. Windows lit mieux les langues qu’il connaît. Pour en ajouter une, ouvrez ses Paramètres, « Heure et langue », « Langue et région »."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Documents longs" Style="{StaticResource Name}"/>
             <TextBlock Style="{StaticResource Hint}" Text="Quand la place manque, le modèle ne lit que le début, et la fenêtre indique quelle part. Pour en lire plus, augmentez la mémoire de la discussion dans Réglages. La première lecture d’un long document peut prendre plus d’une minute. Les questions suivantes sont rapides."/>

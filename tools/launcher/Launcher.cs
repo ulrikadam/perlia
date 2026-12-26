@@ -30,7 +30,7 @@ using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("Perlia")]
 [assembly: AssemblyProduct("Perlia")]
-[assembly: AssemblyVersion("0.1.0.0")]  // also the version of the installer
+[assembly: AssemblyVersion("0.2.0.0")]  // also the version of the installer
 
     // A group of processes that Windows ends with this program, or when the group is closed.
     sealed class Job : IDisposable
@@ -222,7 +222,8 @@ namespace Perlia
     }
 
     // A discussion: a file on this PC and a row in the list. An answer written with web search also has
-    // "web", the calls made for it. A question about documents also has "files", with the text that was sent.
+    // "web", the calls made for it. A question about documents also has "files", with the text that was sent. Pictures
+    // are files next to the discussion, and "image" is the name of one.
     // An answer written while a folder was open has "work", what the model did there and how to undo it.
     sealed class Chat
     {
@@ -231,6 +232,7 @@ namespace Perlia
         public DateTime Updated;
         public List<Dictionary<string, object>> Messages = new List<Dictionary<string, object>>();
         public readonly List<Document> Files = new List<Document>();  // for the next question
+        public readonly Dictionary<string, byte[]> Photos = new Dictionary<string, byte[]>();  // pictures of its questions used since the program started
         public readonly List<Source> Sources = new List<Source>();
         public readonly HashSet<string> Links = new HashSet<string>();  // keys of the addresses in the pages shown to the model since the program started
         public readonly HashSet<string> Trusted = new HashSet<string>();  // tools of extensions allowed for the whole discussion, until the program closes
@@ -1211,7 +1213,7 @@ namespace Perlia
             welcomeHint.Text = Lang.T("Écrivez ci-dessous, déposez un document, ou partez d’un exemple.{0}", on ? "" : Lang.T(" Le moteur démarrera avec votre question."));
             placeholder.Text = answering != null && !here ? asking ? Lang.T("Une autre discussion attend votre accord") : Lang.T("Une réponse s’écrit dans une autre discussion")
                              : lacking ? Lang.T("Le modèle doit d’abord être téléchargé")
-                             : files ? Lang.T("Posez une question, ou envoyez pour un résumé") : Lang.T("Posez votre question");
+                             : files ? current.Files.All(f => f.Scan.Image != null) ? Lang.T("Posez une question, ou envoyez pour une description") : Lang.T("Posez une question, ou envoyez pour un résumé") : Lang.T("Posez votre question");
             placeholder.Visibility = inputBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             bool web = webButton.IsChecked == true, folder = current.Folder != null;
             folderButton.IsChecked = folder;
@@ -1357,6 +1359,11 @@ namespace Perlia
         // The files that the model changed, as they were.
         static string Kept(Chat chat) { return Path.Combine(ChatsPath, chat.Id + ".files"); }
 
+        // The pictures of its questions.
+        static string Pictures(Chat chat) { return Path.Combine(ChatsPath, chat.Id + ".images"); }
+
+        static string NewId() { return DateTime.Now.ToString("yyyyMMdd-HHmmss-fff", Invariant); }
+
         void LoadChats()
         {
             if (!Directory.Exists(ChatsPath)) return;
@@ -1476,7 +1483,7 @@ namespace Perlia
         {
             if (chat.Row == null)
             {
-                if (chat.Id == null) chat.Id = DateTime.Now.ToString("yyyyMMdd-HHmmss-fff", Invariant);
+                if (chat.Id == null) chat.Id = NewId();
                 chat.Title = TitleOf(question);
                 AddRow(chat);
                 blank = null;
@@ -1509,6 +1516,7 @@ namespace Perlia
             {
                 File.Delete(ChatFile(chat));
                 if (Directory.Exists(Kept(chat))) Directory.Delete(Kept(chat), true);
+                if (Directory.Exists(Pictures(chat))) Directory.Delete(Pictures(chat), true);
             }
             catch (DirectoryNotFoundException) { }
             catch (IOException e) { return e.Message; }
@@ -1661,7 +1669,7 @@ namespace Perlia
             AddVersions(chat, message, actions);
             AddAction(actions, Lang.T("Modifier"), Lang.T("Modifier la question")).Click += (s, e) => EditQuestion(chat, message, place, text);
             place.Children.Clear();
-            AddFiles(message, place);
+            AddFiles(chat, message, place);
             place.Children.Add(bubble);
             place.Children.Add(actions);
         }
@@ -1697,7 +1705,7 @@ namespace Perlia
             actions.Children.Add(cancel);
             actions.Children.Add(send);
             place.Children.Clear();
-            AddFiles(message, place);
+            AddFiles(chat, message, place);
             place.Children.Add(box);
             place.Children.Add(actions);
             if (chat != current) return;
@@ -1717,6 +1725,71 @@ namespace Perlia
         // ---- Documents ----
 
         static IEnumerable<object> Files(Dictionary<string, object> message) { return (Get(message, "files") as IList ?? new object[0]).Cast<object>(); }
+
+        // Keeps a picture with the discussion, and returns its name there.
+        string Keep(Chat chat, Photo photo)
+        {
+            string name;
+            using (var hash = System.Security.Cryptography.SHA256.Create())
+                name = BitConverter.ToString(hash.ComputeHash(photo.Bytes), 0, 12).Replace("-", "").ToLowerInvariant() + (photo.Bytes[0] == 0x89 ? ".png" : ".jpg");
+            if (chat.Id == null) chat.Id = NewId();
+            chat.Photos[name] = photo.Bytes;
+            try
+            {
+                Directory.CreateDirectory(Pictures(chat));
+                var path = Path.Combine(Pictures(chat), name);
+                if (!File.Exists(path)) File.WriteAllBytes(path, photo.Bytes);
+            }
+            catch (IOException) { }  // the discussion itself will not be saved either, and that is said
+            catch (UnauthorizedAccessException) { }
+            return name;
+        }
+
+        // The picture of a file attached to a question. Null if it is not one, or no longer there.
+        static byte[] PhotoOf(Chat chat, object file)
+        {
+            var name = Get(file, "image") as string;
+            if (name == null || !Regex.IsMatch(name, @"^[0-9a-f]+\.(png|jpg)$")) return null;
+            byte[] bytes;
+            if (chat.Photos.TryGetValue(name, out bytes)) return bytes;
+            try { return chat.Photos[name] = File.ReadAllBytes(Path.Combine(Pictures(chat), name)); }
+            catch (IOException) { return null; }
+            catch (UnauthorizedAccessException) { return null; }
+        }
+
+        // A picture on screen, no larger than this. Null if it cannot be shown.
+        static Image Thumbnail(byte[] bytes, double width, double height, string name)
+        {
+            if (bytes == null) return null;
+            var source = new BitmapImage();
+            try
+            {
+                source.BeginInit();
+                source.CacheOption = BitmapCacheOption.OnLoad;
+                source.DecodePixelHeight = (int)(2 * height);
+                source.StreamSource = new MemoryStream(bytes);
+                source.EndInit();
+            }
+            catch (Exception e)
+            {
+                if (e is NotSupportedException || e is FileFormatException || e is IOException || e is ArgumentException || e is COMException) return null;
+                throw;
+            }
+            double scale = Math.Min(width / source.PixelWidth, height / source.PixelHeight);
+            var image = new Image { Source = source, Width = scale * source.PixelWidth, Height = scale * source.PixelHeight, ToolTip = name };
+            image.Clip = new RectangleGeometry(new Rect(0, 0, image.Width, image.Height), 6, 6);
+            System.Windows.Automation.AutomationProperties.SetName(image, name);
+            return image;
+        }
+
+        // A part of a message to the engine.
+        static object Part(string text) { return new Dictionary<string, object> { { "type", "text" }, { "text", text } }; }
+
+        static object Part(byte[] photo)
+        {
+            var address = "data:image/" + (photo[0] == 0x89 ? "png" : "jpeg") + ";base64," + Convert.ToBase64String(photo);
+            return new Dictionary<string, object> { { "type", "image_url" }, { "image_url", new Dictionary<string, object> { { "url", address } } } };
+        }
 
         // A screenshot, or a picture copied from a page.
         void AttachPicture(BitmapSource picture)
@@ -1758,6 +1831,7 @@ namespace Perlia
                 var file = files[i];
                 var path = paths[i];
                 file.Scan.Cancel = file.Cancel.Token;
+                file.Scan.Sees = true;
                 file.Scan.Page = (page, pages) => window.Dispatcher.BeginInvoke(new Action(() =>
                 {
                     file.Progress = file.Scan.Picture && pages == 1 ? Lang.T("lecture de l’image…") : Lang.T("lecture de la page scannée {0} sur {1}…", page, pages);
@@ -1789,15 +1863,16 @@ namespace Perlia
         static int Tokens(Dictionary<string, object> message)
         {
             int end;
-            return Documents.Tokens((string)message["content"], int.MaxValue, out end) + Files(message).Sum(f => Documents.Tokens((string)Get(f, "text"), int.MaxValue, out end) + 40);
+            return Documents.Tokens((string)message["content"], int.MaxValue, out end) + Files(message).Sum(f => Documents.Tokens((string)Get(f, "text"), int.MaxValue, out end) + (Get(f, "size") as int? ?? 0) + 40);
         }
 
-        // How many tokens of each document the next question can hold: the short ones whole, the others share what is left.
+        // How many tokens of the text of each document the next question can hold: the short ones whole, the others share what
+        // the pictures leave. Negative when these are too many.
         // Keeps room for the answer, a few more questions, and the pages found on the web.
         Dictionary<Document, int> Shares(Chat chat)
         {
             int room = Math.Max(0, int.Parse(Value(contextBox)) - int.Parse(Value(lengthBox)) - extraTokens - chat.Messages.Sum(m => Tokens(m)));
-            room = webButton.IsChecked == true ? room / 2 : room / 4 * 3;
+            room = (webButton.IsChecked == true ? room / 2 : room / 4 * 3) - chat.Files.Sum(f => f.Scan.Image == null ? 0 : f.Scan.Image.Tokens);
             var shares = new Dictionary<Document, int>();
             foreach (var file in chat.Files.OrderBy(f => f.Tokens))
             {
@@ -1826,14 +1901,15 @@ namespace Perlia
                     else if (shares[file] < file.Tokens)
                     {
                         cut = true;
-                        full |= shares[file] < 300;
-                        detail = Percent(Math.Max(1, (int)(100L * shares[file] / file.Tokens)));
+                        full |= shares[file] < (file.Scan.Image == null ? 300 : 0);
+                        detail = file.Scan.Image != null ? file.Scan.Image.Size : Percent(Math.Max(1, (int)(100L * shares[file] / file.Tokens)));
                     }
+                    else if (file.Scan.Image != null) detail = file.Scan.Image.Size;
                     else detail = file.Words > 1 ? Lang.T("{0} mots", file.Words.ToString("N0", Lang.Culture)) : Lang.T("{0} mot", file.Words);
                     var remove = new Button { Content = "\uE711", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 10, Style = (Style)window.FindResource("Quiet"), Padding = new Thickness(6), Margin = new Thickness(6, 0, -5, 0) };
                     System.Windows.Automation.AutomationProperties.SetName(remove, Lang.T("Retirer {0}", file.Name));
                     remove.Click += (s, e) => { file.Cancel.Cancel(); files.Remove(file); filesProblem = ""; Refresh(); inputBox.Focus(); };
-                    var label = FileLabel(file.Name, detail, remove);
+                    var label = FileLabel(file.Name, detail, remove, file.Text == null || file.Scan.Image == null ? null : file.Scan.Image.Bytes);
                     file.Detail = file.Text == null ? (TextBlock)((StackPanel)label.Child).Children[2] : null;
                     filesPanel.Children.Add(label);
                 }
@@ -1845,19 +1921,22 @@ namespace Perlia
                      : cut ? Lang.T("Trop long pour être lu en entier.{0}", largest ? Lang.T(" Pour la suite, découpez le document.") : engine.Running ? Lang.T(" Pour en lire plus, arrêtez le moteur et augmentez la mémoire de la discussion dans Réglages.")
                                                                                                             : Lang.T(" Pour en lire plus, augmentez la mémoire de la discussion dans Réglages."))
                      : "";
-            if (files.Any(f => f.Text != null && f.Scan.Picture)) note += "\n" + Lang.T("Le modèle ne voit pas l’image, seulement son texte, reconnu par Windows : vérifiez les noms et les chiffres importants.");
-            else if (files.Any(f => f.Text != null && f.Scan.Pages > 0)) note += "\n" + Lang.T("Texte de pages scannées, reconnu par Windows : vérifiez les noms et les chiffres importants.");
-            var lacks = files.Select(f => f.Scan.Lacks).FirstOrDefault(l => l != null);
+            if (files.Any(f => f.Text != null && f.Scan.Image != null && f.Text.Length > 0)) note += "\n" + Lang.T("Le modèle voit l’image, mais elle a été réduite : vérifiez les noms et les chiffres importants.");
+            else if (files.Any(f => f.Text != null && f.Scan.Picture && f.Scan.Image == null)) note += "\n" + Lang.T("Le modèle ne voit pas l’image, seulement son texte, reconnu par Windows : vérifiez les noms et les chiffres importants.");
+            else if (files.Any(f => f.Text != null && f.Scan.Pages > 0 && f.Scan.Image == null)) note += "\n" + Lang.T("Texte de pages scannées, reconnu par Windows : vérifiez les noms et les chiffres importants.");
+            var lacks = files.Where(f => f.Scan.Image == null).Select(f => f.Scan.Lacks).FirstOrDefault(l => l != null);
             if (lacks != null) note += "\n" + Lang.T("Windows lirait mieux ce texte avec la langue « {0} ». Elle s’ajoute dans ses Paramètres, « Heure et langue », « Langue et région ».", lacks);
             filesNote.Text = (filesProblem + "\n" + note.Trim()).Trim();
             filesNote.Visibility = filesNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             return !reading && !full;
         }
 
-        Border FileLabel(string name, string detail, Button remove)
+        Border FileLabel(string name, string detail, Button remove, byte[] photo = null)
         {
             var line = new StackPanel { Orientation = Orientation.Horizontal };
-            line.Children.Add(new TextBlock { Text = Documents.Picture(name) ? "\uE91B" : "\uE8A5", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 8, 0) });
+            var small = Thumbnail(photo, 80, 44, name);
+            if (small != null) small.Margin = new Thickness(-4, 6, 10, 6);
+            line.Children.Add(small ?? (UIElement)new TextBlock { Text = Documents.Picture(name) ? "\uE91B" : "\uE8A5", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 1, 8, 0) });
             line.Children.Add(new TextBlock { Text = name, ToolTip = name, FontSize = 13, MaxWidth = 260, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
             if (detail.Length > 0)
             {
@@ -1871,11 +1950,18 @@ namespace Perlia
             return label;
         }
 
-        void AddFiles(Dictionary<string, object> message, Panel place)
+        void AddFiles(Chat chat, Dictionary<string, object> message, Panel place)
         {
             var labels = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
             foreach (var file in Files(message))
             {
+                var photo = Thumbnail(PhotoOf(chat, file), 320, 200, (string)Get(file, "name"));
+                if (photo != null)
+                {
+                    photo.Margin = new Thickness(8, 0, 0, 8);
+                    labels.Children.Add(photo);
+                    continue;
+                }
                 var part = Get(file, "part") as int?;
                 var label = FileLabel((string)Get(file, "name"), part == null ? "" : Percent(part.Value), null);
                 label.Margin = new Thickness(8, 0, 0, 6);
@@ -2115,10 +2201,12 @@ namespace Perlia
             return box;
         }
 
+        const int LookCost = 2048 * 5 / 2;  // of a picture, in characters
         static readonly string[] LookTools = { "list_files", "read_file", "search_files" }, ChangeTools = { "write_file", "edit_file", "move_file" };
 
         // Lists, reads or searches the folder for the model, and returns what it found.
-        async Task<string> Look(Workspace work, Call call, object arguments, Chat chat, Panel trail, List<object> steps, int room, CancellationToken cancel)
+        // A picture is added to "seen", the parts of a message to come after the results.
+        async Task<string> Look(Workspace work, Call call, object arguments, Chat chat, Panel trail, List<object> steps, List<object> seen, int room, CancellationToken cancel)
         {
             string path = Get(arguments, "path") as string ?? "", words = Get(arguments, "text") as string;
             int line, tokens = room / 5;  // half of the room, at two and a half characters a token
@@ -2131,7 +2219,7 @@ namespace Perlia
             var step = AddStep(trail, shown);
             if (follow) chatScroll.ScrollToEnd();
             string text;
-            var scan = new Scan { Cancel = cancel };
+            var scan = new Scan { Cancel = cancel, Sees = room > 3 * LookCost };
             scan.Page = (page, pages) => window.Dispatcher.BeginInvoke(new Action(() => step.Text = shown + (scan.Picture && pages == 1 ? "" : Lang.T(" (page scannée {0} sur {1})", page, pages))));
             try
             {
@@ -2142,7 +2230,13 @@ namespace Perlia
                 shown += " (" + problem.Message + ")";
                 text = Lang.T("Échec : {0}.", problem.Message);
             }
-            if (scan.Picture && scan.Pages > 0) shown += Lang.T(" (seul son texte est lu : vérifiez les noms et les chiffres importants)");
+            if (scan.Image != null && (line == 1 || text.Length == 0))
+            {
+                text += (text.Length > 0 ? "\n" : "") + Lang.T("(L’image t’est montrée juste après.)");
+                seen.Add(Part(path));
+                seen.Add(Part(scan.Image.Bytes));
+            }
+            else if (scan.Picture && scan.Pages > 0) shown += Lang.T(" (seul son texte est lu : vérifiez les noms et les chiffres importants)");
             else if (scan.Pages > 0) shown += Lang.T(" (pages scannées : vérifiez les noms et les chiffres importants)");
             step.Text = shown;
             steps.Add(new Dictionary<string, object> { { "shown", shown } });
@@ -2871,7 +2965,7 @@ namespace Perlia
         const string FolderTools =
             "[{'type':'function','function':{'name':'list_files','description':'List the files and subfolders of the working folder, with size and date.'," +
             "'parameters':{'type':'object','properties':{'path':{'type':'string','description':'A subfolder. Leave empty for the whole folder.'}},'required':[]}}}," +
-            "{'type':'function','function':{'name':'read_file','description':'Read a file: text, CSV, code, Word (.docx), PDF, or the text in an image. Long files are cut; the answer says how to go on.'," +
+            "{'type':'function','function':{'name':'read_file','description':'Read a file: text, CSV, code, Word (.docx) or PDF, or look at an image. Long files are cut; the answer says how to go on.'," +
             "'parameters':{'type':'object','properties':{'path':{'type':'string'},'from_line':{'type':'integer','description':'First line to read, 1 by default.'}},'required':['path']}}}," +
             "{'type':'function','function':{'name':'search_files','description':'Find the files whose name or text contains these exact words. Case and accents do not matter.'," +
             "'parameters':{'type':'object','properties':{'text':{'type':'string','description':'One word or a short phrase.'}},'required':['text']}}}," +
@@ -2922,9 +3016,24 @@ namespace Perlia
                 }
                 // The documents go in a message of their own: the engine can start again from the end of the one before last,
                 // and does not have to read them for each new question.
-                var files = string.Join("\n\n", Files(message).Select(f => "<document nom=\"" + Get(f, "name") + "\"" +
-                    (Get(f, "part") is int ? " extrait=\"" + Lang.T("{0} du document", Percent((int)Get(f, "part"))) + "\"" : "") + ">\n" + Get(f, "text") + "\n</document>"));
-                if (files.Length > 0) messages.Add(Message("user", files));
+                var parts = new List<object>();  // each picture, then what is known about it
+                var files = "";
+                foreach (var file in Files(message))
+                {
+                    var photo = PhotoOf(chat, file);
+                    if (photo != null)
+                    {
+                        if (files.Length > 0) parts.Add(Part(files));
+                        files = "";
+                        parts.Add(Part(photo));
+                    }
+                    var text = (string)Get(file, "text");
+                    if (text.Length == 0) text = photo != null ? Lang.T("(C’est l’image ci-dessus.)") : Lang.T("(Cette image n’est plus sur ce PC.)");
+                    files += (files.Length > 0 ? "\n\n" : "") + "<document nom=\"" + Get(file, "name") + "\"" +
+                        (Get(file, "part") is int ? " extrait=\"" + Lang.T("{0} du document", Percent((int)Get(file, "part"))) + "\"" : "") + ">\n" + text + "\n</document>";
+                }
+                if (parts.Count > 0) parts.Add(Part(files));
+                if (files.Length > 0) messages.Add(parts.Count > 0 ? new Dictionary<string, object> { { "role", "user" }, { "content", parts } } : Message("user", files));
                 messages.Add(Message((string)message["role"], (string)message["content"]));
                 // Not as calls: with their contents left out, the model would take them as an example and write empty files.
                 var work = Work(message).Select(step => (string)step["shown"] + (step.ContainsKey("undone") ? Lang.T(" (annulé ensuite par l’utilisateur)") : "")).ToList();
@@ -3081,7 +3190,9 @@ namespace Perlia
             var chat = current;
             var files = chat.Files.ToArray();
             var question = inputBox.Text.Trim();
-            if (question.Length == 0) question = files.Length > 1 ? Lang.T("Résume ces documents : {0}", string.Join(", ", files.Select(f => f.Name))) : Lang.T("Résume le document {0}", files[0].Name);
+            bool photos = files.Length > 0 && files.All(f => f.Scan.Image != null);
+            if (question.Length == 0 && photos) question = files.Length > 1 ? Lang.T("Décris ces images.") : Lang.T("Décris cette image.");
+            else if (question.Length == 0) question = files.Length > 1 ? Lang.T("Résume ces documents : {0}", string.Join(", ", files.Select(f => f.Name))) : Lang.T("Résume le document {0}", files[0].Name);
             var message = Message("user", question);
             if (files.Length > 0)
             {
@@ -3089,6 +3200,11 @@ namespace Perlia
                 message["files"] = files.Select(f =>
                 {
                     var sent = new Dictionary<string, object> { { "name", f.Name }, { "text", Documents.Start(f.Text, shares[f]) } };
+                    if (f.Scan.Image != null)
+                    {
+                        sent["image"] = Keep(chat, f.Scan.Image);
+                        sent["size"] = f.Scan.Image.Tokens;
+                    }
                     if (shares[f] < f.Tokens) sent["part"] = Math.Max(1, (int)(100L * shares[f] / f.Tokens));
                     return (object)sent;
                 }).ToList();
@@ -3124,6 +3240,7 @@ namespace Perlia
             // Reading a document takes a while. The figures were measured on a Radeon RX 7800 XT.
             int seconds = files == null || files.Length == 0 ? 0 : (8 + Tokens(message) / 700) / 10 * 10;
             var reading = files == null || files.Length == 0 ? Lang.T("Lecture de la question…")
+                        : files.All(f => f.Scan.Image != null) ? (files.Length > 1 ? Lang.T("Lecture des images…") : Lang.T("Lecture de l’image…"))
                         : (files.Length > 1 ? Lang.T("Lecture des documents") : Lang.T("Lecture du document")) + (seconds < 10 ? "…" : seconds < 100 ? Lang.T(", environ {0} secondes…", seconds) : Lang.T(", environ {0} minutes…", Math.Max(2, (seconds + 30) / 60)));
             var waiting = new Run();
             waiting.SetResourceReference(TextElement.ForegroundProperty, "Muted");
@@ -3203,6 +3320,7 @@ namespace Perlia
                     reply = new Reply();
                     if (round == most + 2) { stuck = true; break; }
                     var results = new string[asked.Calls.Count];
+                    var seen = new List<object>();
                     var changes = new Dictionary<int, Change>();
                     int end;
                     for (int i = 0; i < results.Length; i++)
@@ -3216,7 +3334,9 @@ namespace Perlia
                         else if (work != null && LookTools.Contains(call.Name))
                         {
                             wait(Lang.T("Lecture du dossier…"));
-                            results[i] = await Look(work, call, arguments, chat, trail, done, room, cancel.Token);
+                            int before = seen.Count;
+                            results[i] = await Look(work, call, arguments, chat, trail, done, seen, room, cancel.Token);
+                            if (seen.Count > before) room -= LookCost;
                         }
                         else if (work != null && ChangeTools.Contains(call.Name))
                         {
@@ -3254,6 +3374,7 @@ namespace Perlia
                     if (round == most - 1) results[results.Length - 1] += Lang.T("\n\nC’était la dernière étape possible. Rédige maintenant ta réponse avec ce que tu as, sans appeler d’outil.");
                     messages.Add(Calling(asked.Calls, asked));
                     messages.AddRange(results.Select((text, i) => Result(asked.Calls[i].Id, text)));
+                    if (seen.Count > 0) messages.Add(new Dictionary<string, object> { { "role", "user" }, { "content", seen } });
                     wait(round >= most - 1 ? Lang.T("Rédaction de la réponse…") : changes.Count > 0 ? Lang.T("Suite du travail…") : Lang.T("Lecture des résultats…"));
                 }
                 error = reply.Error;
@@ -3310,7 +3431,7 @@ namespace Perlia
             }
             if (cancel.IsCancellationRequested) note = Lang.T("Réponse interrompue.");
             else if (!started) note = Lang.T("Le moteur n’a pas démarré. {0}", error);
-            else if (error != null) note = error.Contains("exceeds context") ? Lang.T("La discussion est trop longue. Commencez-en une nouvelle, ou augmentez la mémoire de la discussion dans Réglages.")
+            else if (error != null) note = error.Contains("exceeds context") || error.Contains("exceeds maximum") ? Lang.T("La discussion est trop longue. Commencez-en une nouvelle, ou augmentez la mémoire de la discussion dans Réglages.")
                                                                          : Lang.T("La réponse a échoué : {0}", error);
             else if (reply.Finish == "length") note = answer.Length > 0 ? Lang.T("Réponse coupée : elle a atteint la longueur maximale. Écrivez « continue » pour la suite.")
                                                                         : folder != null || Extended ? Lang.T("Le modèle a atteint la longueur maximale avant de finir. Demandez un travail plus petit, ou en plusieurs fois.")

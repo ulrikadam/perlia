@@ -15,6 +15,16 @@ using Windows.Storage.Streams;
 
 namespace Perlia
 {
+    // A picture as the model sees it.
+    sealed class Photo
+    {
+        public byte[] Bytes;  // PNG or JPEG
+        public int Width, Height;
+        public double Scale;  // of the original
+        public string Size;   // of the original, to be shown
+        public int Tokens { get { return Width / 32 * (Height / 32); } }
+    }
+
     // How to read the scanned pages of a document or a picture, and how it went.
     sealed class Scan
     {
@@ -22,6 +32,8 @@ namespace Perlia
         public Action<int, int> Page;  // called before each page, with its rank among those to read and their number
         public CancellationToken Cancel;
         public bool Picture;           // the file is one, and not a document with pages
+        public bool Sees;              // the model can be shown the picture itself
+        public Photo Image;            // what to show it, if so
         public int Pages;              // read this way
         public int Left;               // above the limit, in a picture with several pages
         public string Lacks;           // the language of the text, if Windows has no good reader for it
@@ -206,6 +218,69 @@ namespace Perlia
             return pages;
         }
 
+        // The picture for the model: about two million pixels at most, with sides that the engine takes as they are.
+        // Null for a document of several pages, or a strip that would show nothing.
+        public static Photo Show(byte[] bytes)
+        {
+            const double Side = 32, Least = 64 << 10, Largest = 2 << 20;  // as in the engine
+            using (var file = new InMemoryRandomAccessStream())
+            {
+                Fill(file, bytes);
+                BitmapFrame frame;
+                try
+                {
+                    var decoder = Wait(BitmapDecoder.CreateAsync(file));
+                    if (decoder.DecoderInformation.CodecId == BitmapDecoder.TiffDecoderId && decoder.FrameCount > 1) return null;
+                    frame = Wait(decoder.GetFrameAsync(0));
+                }
+                catch (Exception) { throw new FileProblem(Lang.T("Windows ne sait pas ouvrir cette image. Enregistrez-la en JPG ou en PNG")); }
+                double width = frame.PixelWidth, height = frame.PixelHeight;
+                if (Math.Max(width, height) > 100 * Math.Min(width, height)) return null;
+                Func<double, Func<double, double>, double> fit = (length, round) => Math.Max(1, round(length / Side)) * Side;
+                double across = fit(width, Math.Round), down = fit(height, Math.Round);
+                if (across * down > Largest || across * down < Least)
+                {
+                    bool large = across * down > Largest;
+                    double scale = Math.Sqrt((large ? Largest : Least) / (width * height));
+                    across = fit(width * scale, large ? (Func<double, double>)Math.Floor : Math.Ceiling);
+                    down = fit(height * scale, large ? (Func<double, double>)Math.Floor : Math.Ceiling);
+                }
+                var photo = new Photo { Scale = Math.Sqrt(across * down / (width * height)), Size = width + " × " + height };
+                var pixels = Raw(frame, new BitmapTransform { ScaledWidth = (uint)across, ScaledHeight = (uint)down, InterpolationMode = BitmapInterpolationMode.Fant }, out photo.Width, out photo.Height);
+                var source = System.Windows.Media.Imaging.BitmapSource.Create(photo.Width, photo.Height, 96, 96, System.Windows.Media.PixelFormats.Bgr32, null, pixels, 4 * photo.Width);
+                photo.Bytes = Encode(new System.Windows.Media.Imaging.PngBitmapEncoder(), source);
+                // Screenshots stay sharp. Photos would be several times larger that way.
+                if (photo.Bytes.Length > 1 << 20) photo.Bytes = Encode(new System.Windows.Media.Imaging.JpegBitmapEncoder { QualityLevel = 92 }, source);
+                return photo;
+            }
+        }
+
+        static byte[] Encode(System.Windows.Media.Imaging.BitmapEncoder encoder, System.Windows.Media.Imaging.BitmapSource source)
+        {
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(source));
+            using (var file = new System.IO.MemoryStream())
+            {
+                encoder.Save(file);
+                return file.ToArray();
+            }
+        }
+
+        // The right way up, without transparent parts. Four bytes each: blue, green, red and one that means nothing.
+        static byte[] Raw(BitmapFrame frame, BitmapTransform change, out int width, out int height)
+        {
+            using (var bitmap = Wait(frame.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Straight, change, ExifOrientationMode.RespectExifOrientation, ColorManagementMode.ColorManageToSRgb)))
+            {
+                width = bitmap.PixelWidth;
+                height = bitmap.PixelHeight;
+                var pixels = new byte[4 * width * height];
+                var buffer = new Windows.Storage.Streams.Buffer((uint)pixels.Length);
+                bitmap.CopyToBuffer(buffer);
+                using (var from = DataReader.FromBuffer(buffer)) from.ReadBytes(pixels);
+                Flatten(pixels);
+                return pixels;
+            }
+        }
+
         // Copies a picture the right way up, without transparent parts and not too large. One much higher than wide, such as
         // the capture of a whole web page, is taken in parts, from the given row. Returns the first row of the next part.
         static uint Develop(BitmapFrame frame, IRandomAccessStream image, uint row)
@@ -218,25 +293,18 @@ namespace Perlia
                 next = (uint)Math.Min(height, row + Math.Max(1, Math.Min(Long, Pixels / width)));
                 change = new BitmapTransform { ScaledWidth = frame.PixelWidth, ScaledHeight = frame.PixelHeight, Bounds = new BitmapBounds { Y = row, Width = frame.PixelWidth, Height = next - row } };
             }
-            using (var bitmap = Wait(frame.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Straight, change, ExifOrientationMode.RespectExifOrientation, ColorManagementMode.ColorManageToSRgb)))
+            int columns, rows;
+            var pixels = Raw(frame, change, out columns, out rows);
+            if (next < frame.PixelHeight)
             {
-                var pixels = new byte[4 * bitmap.PixelWidth * bitmap.PixelHeight];
-                var buffer = new Windows.Storage.Streams.Buffer((uint)pixels.Length);
-                bitmap.CopyToBuffer(buffer);
-                using (var from = DataReader.FromBuffer(buffer)) from.ReadBytes(pixels);
-                Flatten(pixels);
-                int rows = bitmap.PixelHeight;
-                if (next < frame.PixelHeight)
-                {
-                    rows = Gap(pixels, 4 * bitmap.PixelWidth, rows);
-                    next = row + (uint)rows;
-                    Array.Resize(ref pixels, 4 * bitmap.PixelWidth * rows);
-                }
-                var encoder = Wait(BitmapEncoder.CreateAsync(BitmapEncoder.BmpEncoderId, image));
-                encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, (uint)bitmap.PixelWidth, (uint)rows, 96, 96, pixels);
-                Wait(encoder.FlushAsync());
-                Marshal.ReleaseComObject(encoder);
+                rows = Gap(pixels, 4 * columns, rows);
+                next = row + (uint)rows;
+                Array.Resize(ref pixels, 4 * columns * rows);
             }
+            var encoder = Wait(BitmapEncoder.CreateAsync(BitmapEncoder.BmpEncoderId, image));
+            encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, (uint)columns, (uint)rows, 96, 96, pixels);
+            Wait(encoder.FlushAsync());
+            Marshal.ReleaseComObject(encoder);
             return next;
         }
 

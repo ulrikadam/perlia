@@ -198,7 +198,9 @@ namespace Perlia
         {
             var full = Full(path);
             if (Directory.Exists(full)) throw new FileProblem(Lang.T("c’est un dossier : utilise list_files"));
-            var lines = Regex.Replace(Try(() => Text(full, scan)).Replace("\r\n", "\n"), "\n$", "").Split('\n');
+            var whole = Try(() => Text(full, scan));
+            if (whole.Length == 0 && scan != null && scan.Image != null) return whole;
+            var lines = Regex.Replace(whole.Replace("\r\n", "\n"), "\n$", "").Split('\n');
             line = Math.Max(1, line);
             if (line > lines.Length) throw new FileProblem(Lang.T("ce fichier n’a que {0} lignes", lines.Length));
             var text = new StringBuilder();

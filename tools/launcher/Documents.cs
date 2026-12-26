@@ -1,6 +1,6 @@
 // Reads the text of the files attached to a question. Word files are unpacked here. PDF files go through
 // the reader that Windows uses for its own search, so that nothing has to be installed. Ocr.cs reads their
-// scanned pages, and pictures.
+// scanned pages, and prepares pictures for the model.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -32,10 +32,11 @@ namespace Perlia
         {
             try
             {
-                var text = TextOf(path, scan ?? new Scan(), content);
+                scan = scan ?? new Scan();
+                var text = TextOf(path, scan, content);
                 text = Regex.Replace(text.Replace("\r\n", "\n"), @"[\r\f\v\u0085\u2028\u2029]", "\n");
                 text = Regex.Replace(Regex.Replace(text, @"[\x00-\x08\x0E-\x1F]", " "), @"[ \t\u00A0]*\n(?:[ \t\u00A0]*\n){2,}", "\n\n").Trim('\n', ' ');
-                if (text.Length == 0) throw new FileProblem(Lang.T("le fichier ne contient pas de texte"));
+                if (text.Length == 0 && scan.Image == null) throw new FileProblem(Lang.T("le fichier ne contient pas de texte"));
                 return text;
             }
             catch (UnauthorizedAccessException) { throw new FileProblem(Lang.T("Windows refuse l’accès à ce fichier")); }
@@ -300,16 +301,26 @@ namespace Perlia
 
         static int Letters(string text) { return text.Count(char.IsLetterOrDigit); }
 
-        // The text in a picture. The model is told that it does not see the rest, or it would make it up.
+        // The picture itself if the model can be shown one, and its text, which may be empty then. The model reads better than
+        // Windows, but makes up the letters that became too small. A model that gets the text alone is told that it does not see
+        // the rest, or it would make that up.
         static string Seen(byte[] bytes, Scan scan)
         {
             scan.Picture = true;
-            var pages = Ocr.Read(bytes, null, scan);
-            if (pages.Count == 0) throw new FileProblem(Lang.T("aucun texte n’a pu être lu dans cette image, et le modèle ne voit pas les photos"));
+            try { if (scan.Sees) scan.Image = Ocr.Show(bytes); }
+            catch (FileProblem) { throw; }
+            catch (Exception) { }  // its text may still be read
+            if (scan.Image != null && scan.Image.Scale > 0.6) return "";
+            var pages = new Dictionary<int, string>();
+            try { pages = Ocr.Read(bytes, null, scan); }
+            catch (FileProblem) { if (scan.Image == null) throw; }
+            if (pages.Count == 0 && scan.Image != null) return "";
+            if (pages.Count == 0) throw new FileProblem(Lang.T("aucun texte n’a pu être lu dans cette image"));
             var text = pages.Count == 1 && pages.ContainsKey(0) ? pages[0] : string.Join("\n\n", pages.OrderBy(p => p.Key).Select(p => "[Page " + (p.Key + 1) + "]\n" + p.Value));
             if (scan.Off) return text;
             if (scan.Left > 0) text += "\n\n" + Unread(scan.Left);
-            return Lang.T("(Texte lu dans une image par Windows. L’image elle-même ne peut pas t’être montrée, même envoyée autrement : si la question porte sur ce qu’elle montre, dis-le en une phrase au lieu de deviner. L’utilisateur sait déjà que des lettres et des chiffres peuvent être faux : ne le lui rappelle pas.)") +
+            if (scan.Image != null) return Lang.T("(Texte que Windows a lu dans cette image. Des lettres et des chiffres peuvent être faux : en cas de doute, fie-toi à l’image.)") + "\n\n" + text;
+            return Lang.T("(Texte lu dans une image par Windows. L’image elle-même ne t’est pas montrée : si la question porte sur ce qu’elle montre, dis-le en une phrase au lieu de deviner. L’utilisateur sait déjà que des lettres et des chiffres peuvent être faux : ne le lui rappelle pas.)") +
                    (text.Contains(Ocr.Doubtful) ? "\n" + Unsure() : "") + "\n\n" + text;
         }
 

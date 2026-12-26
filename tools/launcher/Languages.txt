@@ -121,17 +121,23 @@ nl (Gescande pagina’s, tekst herkend door Windows. De gebruiker weet al dat le
 de (Gescannte Seiten, Text von Windows erkannt. Der Nutzer weiß bereits, dass Buchstaben und Ziffern falsch sein können: Erinnere nicht daran.)
 es (Páginas escaneadas, texto reconocido por Windows. El usuario ya sabe que puede haber letras y cifras erróneas: no se lo recuerdes.)
 
-fr (Texte lu dans une image par Windows. L’image elle-même ne peut pas t’être montrée, même envoyée autrement : si la question porte sur ce qu’elle montre, dis-le en une phrase au lieu de deviner. L’utilisateur sait déjà que des lettres et des chiffres peuvent être faux : ne le lui rappelle pas.)
-en (Text read in an image by Windows. The image itself cannot be shown to you, even sent another way: if the question is about what it shows, say so in one sentence instead of guessing. The user already knows that letters and digits may be wrong: do not remind them.)
-nl (Tekst door Windows in een afbeelding gelezen. De afbeelding zelf kan je niet worden getoond, ook niet als ze op een andere manier wordt gestuurd: als de vraag gaat over wat erop te zien is, zeg dat dan in één zin in plaats van te raden. De gebruiker weet al dat letters en cijfers fout kunnen zijn: herinner er niet aan.)
-de (Text, den Windows in einem Bild gelesen hat. Das Bild selbst kann dir nicht gezeigt werden, auch nicht auf anderem Weg: Wenn die Frage betrifft, was es zeigt, sag das in einem Satz, statt zu raten. Der Nutzer weiß bereits, dass Buchstaben und Ziffern falsch sein können: Erinnere nicht daran.)
-es (Texto leído en una imagen por Windows. La imagen en sí no se te puede mostrar, ni siquiera enviada de otra forma: si la pregunta trata de lo que muestra, dilo en una frase en vez de adivinar. El usuario ya sabe que puede haber letras y cifras erróneas: no se lo recuerdes.)
+fr (Texte que Windows a lu dans cette image. Des lettres et des chiffres peuvent être faux : en cas de doute, fie-toi à l’image.)
+en (Text that Windows read in this image. Letters and digits may be wrong: when in doubt, trust the image.)
+nl (Tekst die Windows in deze afbeelding heeft gelezen. Letters en cijfers kunnen fout zijn: vertrouw bij twijfel op de afbeelding.)
+de (Text, den Windows in diesem Bild gelesen hat. Buchstaben und Ziffern können falsch sein: Verlass dich im Zweifel auf das Bild.)
+es (Texto que Windows ha leído en esta imagen. Puede haber letras y cifras erróneas: en caso de duda, fíate de la imagen.)
 
-fr aucun texte n’a pu être lu dans cette image, et le modèle ne voit pas les photos
-en no text could be read in this image, and the model does not see photos
-nl er kon geen tekst in deze afbeelding worden gelezen, en het model ziet geen foto’s
-de in diesem Bild konnte kein Text gelesen werden, und das Modell sieht keine Fotos
-es no se pudo leer ningún texto en esta imagen, y el modelo no ve las fotos
+fr (Texte lu dans une image par Windows. L’image elle-même ne t’est pas montrée : si la question porte sur ce qu’elle montre, dis-le en une phrase au lieu de deviner. L’utilisateur sait déjà que des lettres et des chiffres peuvent être faux : ne le lui rappelle pas.)
+en (Text read in an image by Windows. The image itself is not shown to you: if the question is about what it shows, say so in one sentence instead of guessing. The user already knows that letters and digits may be wrong: do not remind them.)
+nl (Tekst door Windows in een afbeelding gelezen. De afbeelding zelf wordt je niet getoond: als de vraag gaat over wat erop te zien is, zeg dat dan in één zin in plaats van te raden. De gebruiker weet al dat letters en cijfers fout kunnen zijn: herinner er niet aan.)
+de (Text, den Windows in einem Bild gelesen hat. Das Bild selbst wird dir nicht gezeigt: Wenn die Frage betrifft, was es zeigt, sag das in einem Satz, statt zu raten. Der Nutzer weiß bereits, dass Buchstaben und Ziffern falsch sein können: Erinnere nicht daran.)
+es (Texto leído en una imagen por Windows. La imagen en sí no se te muestra: si la pregunta trata de lo que muestra, dilo en una frase en vez de adivinar. El usuario ya sabe que puede haber letras y cifras erróneas: no se lo recuerdes.)
+
+fr aucun texte n’a pu être lu dans cette image
+en no text could be read in this image
+nl er kon geen tekst in deze afbeelding worden gelezen
+de in diesem Bild konnte kein Text gelesen werden
+es no se pudo leer ningún texto en esta imagen
 
 fr (Un nombre suivi de « (?) » a sans doute perdu ses décimales. Dis-le si tu t’en sers.)
 en (A number followed by “(?)” has probably lost its decimals. Say so if you use it.)
@@ -887,6 +893,12 @@ nl Stel een vraag, of verstuur voor een samenvatting
 de Stellen Sie eine Frage, oder senden Sie für eine Zusammenfassung
 es Haz una pregunta, o envía para obtener un resumen
 
+fr Posez une question, ou envoyez pour une description
+en Ask a question, or send for a description
+nl Stel een vraag, of verstuur voor een beschrijving
+de Stellen Sie eine Frage, oder senden Sie für eine Beschreibung
+es Haz una pregunta, o envía para obtener una descripción
+
 fr Posez votre question
 en Ask your question
 nl Stel je vraag
@@ -1223,6 +1235,18 @@ nl afbeelding wordt gelezen…
 de Bild wird gelesen…
 es leyendo la imagen…
 
+fr Lecture de l’image…
+en Reading the image…
+nl Afbeelding wordt gelezen…
+de Bild wird gelesen…
+es Leyendo la imagen…
+
+fr Lecture des images…
+en Reading the images…
+nl Afbeeldingen worden gelezen…
+de Bilder werden gelesen…
+es Leyendo las imágenes…
+
 fr Texte de pages scannées, reconnu par Windows : vérifiez les noms et les chiffres importants.
 en Text of scanned pages, recognised by Windows: check the important names and figures.
 nl Tekst van gescande pagina’s, herkend door Windows: controleer de belangrijke namen en cijfers.
@@ -1234,6 +1258,12 @@ en The model does not see the image, only its text, recognised by Windows: check
 nl Het model ziet de afbeelding niet, alleen de tekst ervan, herkend door Windows: controleer de belangrijke namen en cijfers.
 de Das Modell sieht das Bild nicht, nur seinen Text, von Windows erkannt: Prüfen Sie wichtige Namen und Zahlen.
 es El modelo no ve la imagen, solo su texto, reconocido por Windows: comprueba los nombres y las cifras importantes.
+
+fr Le modèle voit l’image, mais elle a été réduite : vérifiez les noms et les chiffres importants.
+en The model sees the image, but it was scaled down: check the important names and figures.
+nl Het model ziet de afbeelding, maar ze is verkleind: controleer de belangrijke namen en cijfers.
+de Das Modell sieht das Bild, aber es wurde verkleinert: Prüfen Sie wichtige Namen und Zahlen.
+es El modelo ve la imagen, pero se ha reducido: comprueba los nombres y las cifras importantes.
 
 fr Windows lirait mieux ce texte avec la langue « {0} ». Elle s’ajoute dans ses Paramètres, « Heure et langue », « Langue et région ».
 en Windows would read this text better with the language “{0}”. It is added in its Settings, “Time & language”, “Language & region”.
@@ -2219,6 +2249,18 @@ nl Vat dit document samen: {0}
 de Fasse dieses Dokument zusammen: {0}
 es Resume el documento {0}
 
+fr Décris cette image.
+en Describe this image.
+nl Beschrijf deze afbeelding.
+de Beschreibe dieses Bild.
+es Describe esta imagen.
+
+fr Décris ces images.
+en Describe these images.
+nl Beschrijf deze afbeeldingen.
+de Beschreibe diese Bilder.
+es Describe estas imágenes.
+
 fr Lecture de la question…
 en Reading the question…
 nl De vraag wordt gelezen…
@@ -2712,6 +2754,24 @@ en (image, which you cannot see)
 nl (afbeelding, die je niet kunt zien)
 de (Bild, das du nicht sehen kannst)
 es (imagen, que no puedes ver)
+
+fr (L’image t’est montrée juste après.)
+en (The image is shown to you right after this.)
+nl (De afbeelding wordt je hierna getoond.)
+de (Das Bild wird dir gleich danach gezeigt.)
+es (La imagen se te muestra justo después.)
+
+fr (C’est l’image ci-dessus.)
+en (This is the image above.)
+nl (Dit is de afbeelding hierboven.)
+de (Das ist das Bild oben.)
+es (Es la imagen de arriba.)
+
+fr (Cette image n’est plus sur ce PC.)
+en (This image is no longer on this PC.)
+nl (Deze afbeelding staat niet meer op deze pc.)
+de (Dieses Bild ist nicht mehr auf diesem PC.)
+es (Esta imagen ya no está en este PC.)
 
 fr (contenu illisible)
 en (content that cannot be read)
@@ -3237,11 +3297,11 @@ nl Een document toevoegen
 de Dokument anhängen
 es Adjuntar un documento
 
-fr Texte, CSV, Word, PDF ou image avec du texte. Vous pouvez aussi déposer les fichiers dans la fenêtre.
-en Text, CSV, Word, PDF or an image with text. You can also drop the files in the window.
-nl Tekst, CSV, Word, pdf of een afbeelding met tekst. Je kunt de bestanden ook naar het venster slepen.
-de Text, CSV, Word, PDF oder ein Bild mit Text. Sie können die Dateien auch in das Fenster ziehen.
-es Texto, CSV, Word, PDF o una imagen con texto. También puedes soltar los archivos en la ventana.
+fr Texte, CSV, Word, PDF ou image. Vous pouvez aussi déposer les fichiers dans la fenêtre.
+en Text, CSV, Word, PDF or image. You can also drop the files in the window.
+nl Tekst, CSV, Word, pdf of afbeelding. Je kunt de bestanden ook naar het venster slepen.
+de Text, CSV, Word, PDF oder Bild. Sie können die Dateien auch in das Fenster ziehen.
+es Texto, CSV, Word, PDF o imagen. También puedes soltar los archivos en la ventana.
 
 fr Recherche web
 en Web search
@@ -3711,23 +3771,35 @@ nl Wat kan worden gelezen
 de Was gelesen werden kann
 es Qué se puede leer
 
-fr Les textes, les fichiers CSV, les documents Word (.docx), les PDF et le texte des images, dix au plus par question. Pour un classeur Excel, enregistrez la feuille au format CSV.
-en Texts, CSV files, Word documents (.docx), PDF files and the text in images, ten at most per question. For an Excel workbook, save the sheet in CSV format.
-nl Teksten, CSV-bestanden, Word-documenten (.docx), pdf’s en de tekst in afbeeldingen, hoogstens tien per vraag. Sla voor een Excel-werkmap het blad op in CSV-formaat.
-de Texte, CSV-Dateien, Word-Dokumente (.docx), PDF-Dateien und der Text in Bildern, höchstens zehn pro Frage. Speichern Sie bei einer Excel-Arbeitsmappe das Blatt im CSV-Format.
-es Textos, archivos CSV, documentos de Word (.docx), PDF y el texto de las imágenes, diez como máximo por pregunta. Para un libro de Excel, guarda la hoja en formato CSV.
+fr Les textes, les fichiers CSV, les documents Word (.docx), les PDF et les images, dix au plus par question. Pour un classeur Excel, enregistrez la feuille au format CSV.
+en Texts, CSV files, Word documents (.docx), PDF files and images, ten at most per question. For an Excel workbook, save the sheet in CSV format.
+nl Teksten, CSV-bestanden, Word-documenten (.docx), pdf’s en afbeeldingen, hoogstens tien per vraag. Sla voor een Excel-werkmap het blad op in CSV-formaat.
+de Texte, CSV-Dateien, Word-Dokumente (.docx), PDF-Dateien und Bilder, höchstens zehn pro Frage. Speichern Sie bei einer Excel-Arbeitsmappe das Blatt im CSV-Format.
+es Textos, archivos CSV, documentos de Word (.docx), PDF e imágenes, diez como máximo por pregunta. Para un libro de Excel, guarda la hoja en formato CSV.
 
-fr Photos, captures d’écran et PDF scannés
-en Photos, screenshots and scanned PDFs
-nl Foto’s, schermafbeeldingen en gescande pdf’s
-de Fotos, Screenshots und gescannte PDFs
-es Fotos, capturas de pantalla y PDF escaneados
+fr Photos et captures d’écran
+en Photos and screenshots
+nl Foto’s en schermafbeeldingen
+de Fotos und Screenshots
+es Fotos y capturas de pantalla
 
-fr Windows reconnaît leur texte sur ce PC, sans rien envoyer sur Internet. Le modèle ne reçoit que ce texte : il ne peut pas décrire une photo. Des lettres et des chiffres peuvent être faux, surtout sur un ticket froissé ou une copie pâle, et l’écriture à la main se lit mal : vérifiez les montants. Windows lit mieux les langues qu’il connaît. Pour en ajouter une, ouvrez ses Paramètres, « Heure et langue », « Langue et région ».
-en Windows recognises their text on this PC, without sending anything over the Internet. The model only receives this text: it cannot describe a photo. Letters and digits may be wrong, especially on a crumpled receipt or a faint copy, and handwriting is read poorly: check the amounts. Windows reads the languages it knows better. To add one, open its Settings, “Time & language”, “Language & region”.
-nl Windows herkent de tekst ervan op deze pc, zonder iets via internet te versturen. Het model krijgt alleen die tekst: het kan een foto niet beschrijven. Letters en cijfers kunnen fout zijn, vooral op een verkreukeld kasticket of een bleke kopie, en handschrift wordt slecht gelezen: controleer de bedragen. Windows leest de talen die het kent beter. Open de Instellingen van Windows, “Tijd en taal”, “Taal en regio” om er een toe te voegen.
-de Windows erkennt ihren Text auf diesem PC, ohne etwas ins Internet zu senden. Das Modell erhält nur diesen Text: Es kann kein Foto beschreiben. Buchstaben und Ziffern können falsch sein, vor allem bei einem zerknitterten Kassenbon oder einer blassen Kopie, und Handschrift wird schlecht gelesen: Prüfen Sie die Beträge. Windows liest die Sprachen besser, die es kennt. Um eine hinzuzufügen, öffnen Sie die Windows-Einstellungen, „Zeit und Sprache“, „Sprache und Region“.
-es Windows reconoce su texto en este PC, sin enviar nada por Internet. El modelo solo recibe ese texto: no puede describir una foto. Puede haber letras y cifras erróneas, sobre todo en un tique arrugado o en una copia pálida, y la escritura a mano se lee mal: comprueba los importes. Windows lee mejor los idiomas que conoce. Para añadir uno, abre su Configuración, «Hora e idioma», «Idioma y región».
+fr Le modèle voit l’image elle-même, sur ce PC, sans rien envoyer sur Internet. Il peut la décrire, répondre à des questions sur elle ou recopier ce qui y est écrit. Il voit mal les petits détails d’une très grande image et peut les inventer : recadrez-la si besoin, et vérifiez les montants.
+en The model sees the image itself, on this PC, without sending anything over the Internet. It can describe it, answer questions about it or copy what is written in it. It sees the small details of a very large image poorly and may make them up: crop it if needed, and check the amounts.
+nl Het model ziet de afbeelding zelf, op deze pc, zonder iets via internet te versturen. Het kan ze beschrijven, er vragen over beantwoorden of overschrijven wat erop staat. Kleine details van een heel grote afbeelding ziet het slecht en kan het verzinnen: snijd ze zo nodig bij en controleer de bedragen.
+de Das Modell sieht das Bild selbst, auf diesem PC, ohne etwas ins Internet zu senden. Es kann es beschreiben, Fragen dazu beantworten oder abschreiben, was darauf steht. Kleine Details eines sehr großen Bildes sieht es schlecht und kann sie erfinden: Schneiden Sie es bei Bedarf zu und prüfen Sie die Beträge.
+es El modelo ve la imagen en sí, en este PC, sin enviar nada por Internet. Puede describirla, responder a preguntas sobre ella o copiar lo que hay escrito. Ve mal los detalles pequeños de una imagen muy grande y puede inventárselos: recórtala si hace falta y comprueba los importes.
+
+fr PDF scannés
+en Scanned PDFs
+nl Gescande pdf’s
+de Gescannte PDFs
+es PDF escaneados
+
+fr Windows reconnaît leur texte sur ce PC, et le modèle ne reçoit que ce texte. Des lettres et des chiffres peuvent être faux, surtout sur une copie pâle, et l’écriture à la main se lit mal : vérifiez les montants. Windows lit mieux les langues qu’il connaît. Pour en ajouter une, ouvrez ses Paramètres, « Heure et langue », « Langue et région ».
+en Windows recognises their text on this PC, and the model only receives this text. Letters and digits may be wrong, especially on a faint copy, and handwriting is read poorly: check the amounts. Windows reads the languages it knows better. To add one, open its Settings, “Time & language”, “Language & region”.
+nl Windows herkent de tekst ervan op deze pc, en het model krijgt alleen die tekst. Letters en cijfers kunnen fout zijn, vooral op een bleke kopie, en handschrift wordt slecht gelezen: controleer de bedragen. Windows leest de talen die het kent beter. Open de Instellingen van Windows, “Tijd en taal”, “Taal en regio” om er een toe te voegen.
+de Windows erkennt ihren Text auf diesem PC, und das Modell erhält nur diesen Text. Buchstaben und Ziffern können falsch sein, vor allem bei einer blassen Kopie, und Handschrift wird schlecht gelesen: Prüfen Sie die Beträge. Windows liest die Sprachen besser, die es kennt. Um eine hinzuzufügen, öffnen Sie die Windows-Einstellungen, „Zeit und Sprache“, „Sprache und Region“.
+es Windows reconoce su texto en este PC, y el modelo solo recibe ese texto. Puede haber letras y cifras erróneas, sobre todo en una copia pálida, y la escritura a mano se lee mal: comprueba los importes. Windows lee mejor los idiomas que conoce. Para añadir uno, abre su Configuración, «Hora e idioma», «Idioma y región».
 
 fr Documents longs
 en Long documents
