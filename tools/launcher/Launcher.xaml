@@ -467,7 +467,7 @@
                 </ToggleButton.Template>
               </ToggleButton>
               <StackPanel Orientation="Horizontal" IsHitTestVisible="False" Margin="12,6,12,7">
-                <TextBlock Text="&#xE82F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,1,6,0"/>
+                <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,1,6,0"/>
                 <TextBlock Text="{Binding SelectedItem.Label, RelativeSource={RelativeSource TemplatedParent}}" VerticalAlignment="Center"/>
                 <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" VerticalAlignment="Center" Margin="8,2,0,0"/>
               </StackPanel>
@@ -658,8 +658,10 @@
                 <ToggleButton x:Name="FolderButton" Tag="&#xE8B7;" Style="{StaticResource Pill}" Margin="0,6,8,0"/>
                 <ToggleButton x:Name="WebButton" Content="Recherche web" Tag="&#xE774;" Style="{StaticResource Pill}" Margin="0,6,8,0"
                               ToolTip="Le modèle peut chercher sur Internet, lire des pages et citer ses sources."/>
-                <ComboBox x:Name="EffortBox" Style="{StaticResource PillBox}" Margin="0,6,8,0" AutomationProperties.Name="Réflexion"
+                <ComboBox x:Name="EffortBox" Tag="&#xE82F;" Style="{StaticResource PillBox}" Margin="0,6,8,0" AutomationProperties.Name="Réflexion"
                           ToolTip="Plus le modèle réfléchit, plus la réponse est soignée, et plus elle se fait attendre."/>
+                <ComboBox x:Name="ConsentBox" Tag="&#xEA18;" Style="{StaticResource PillBox}" Margin="0,6,8,0" AutomationProperties.Name="Votre accord" Visibility="Collapsed"
+                          ToolTip="Ce que le modèle peut faire sans vous demander."/>
               </WrapPanel>
             </DockPanel>
           </StackPanel>
@@ -860,8 +862,17 @@
         </WrapPanel>
 
         <TextBlock Text="Connexions" Style="{StaticResource SectionTitle}"/>
-        <TextBlock Text="Des programmes et des services qui donnent des outils au modèle, avec le protocole MCP. Il demande votre accord avant de s’en servir." Style="{StaticResource Hint}"/>
+        <TextBlock Text="Des programmes et des services qui donnent des outils au modèle, avec le protocole MCP. Il demande votre accord avant de s’en servir, sauf pour lire en mode automatique." Style="{StaticResource Hint}"/>
         <Border x:Name="ServersCard" Style="{StaticResource Card}"><StackPanel x:Name="ServersList"/></Border>
+        <Border x:Name="GoogleCard" Style="{StaticResource Card}">
+          <StackPanel>
+            <StackPanel Margin="0,16,0,14">
+              <TextBlock Text="Services Google" Style="{StaticResource Name}"/>
+              <TextBlock Text="Le modèle peut seulement lire, sur ce PC, sans rien modifier ni envoyer. La première fois, Perlia vous guide pour obtenir un identifiant de Google. Il sert ensuite pour tous ces services." Style="{StaticResource Hint}"/>
+            </StackPanel>
+            <StackPanel x:Name="GoogleList"/>
+          </StackPanel>
+        </Border>
         <Border Style="{StaticResource Card}" Padding="22,16,22,18">
           <StackPanel>
             <TextBlock Text="Ajouter une connexion" Style="{StaticResource Name}"/>
@@ -1179,7 +1190,7 @@
             <TextBlock Style="{StaticResource Hint}" Text="Cliquez sur « Dossier » sous votre question et choisissez un dossier, ou déposez-le dans la fenêtre. Demandez ensuite un travail, par exemple « Range ces fichiers par année » ou « Corrige les fautes de lettre.txt ». Un second clic sur le bouton retire le dossier de la discussion."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Votre accord" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Le modèle lit librement ce dossier et ses sous-dossiers. Avant de créer, de modifier ou de déplacer un fichier, il vous montre ce qui va changer. Rien n’est fait sans votre clic sur « Autoriser ». Si la recherche web est activée, chaque recherche demande aussi votre accord."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Le modèle lit librement ce dossier et ses sous-dossiers. Avant de créer, de modifier ou de déplacer un fichier, il vous montre ce qui va changer. Rien n’est fait sans votre clic sur « Autoriser ». Si la recherche web est activée, chaque recherche demande aussi votre accord. En mode automatique, la première suffit pour toute la discussion."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Revenir en arrière" Style="{StaticResource Name}"/>
             <TextBlock Style="{StaticResource Hint}" Text="Chaque changement fait peut être annulé depuis la discussion, sauf si le fichier a changé depuis. La version d’avant est gardée avec la discussion, sur ce PC et sans chiffrement. Elle s’efface quand vous supprimez la discussion."/>
@@ -1199,13 +1210,16 @@
             <TextBlock Style="{StaticResource Hint}" Text="Une compétence est un mode d’emploi que le modèle lit quand votre demande s’y prête. Ouvrez la page Extensions, cliquez sur « Écrire une compétence », dites quand l’utiliser et donnez vos consignes. Vous pouvez aussi en installer une toute faite : un fichier .zip, .skill ou .md. Perlia ne lance pas les programmes qu’elle contient."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Les connexions" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Une connexion donne au modèle les outils d’un programme ou d’un service en ligne, avec le protocole MCP. Collez dans la page Extensions l’adresse, la commande ou le bloc JSON indiqué par sa documentation. Beaucoup de ces programmes ont besoin de Node.js ou de Python, à installer à part. Un service en ligne qui demande d’ouvrir une session avec un compte ne fonctionne pas encore. Ceux qui acceptent une clé fonctionnent."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Une connexion donne au modèle les outils d’un programme ou d’un service en ligne, avec le protocole MCP. Collez dans la page Extensions l’adresse, la commande ou le bloc JSON indiqué par sa documentation. Beaucoup de ces programmes ont besoin de Node.js ou de Python, à installer à part. Si un service en ligne demande un compte, le bouton « Se connecter » ouvre sa page dans votre navigateur. Perlia ne voit jamais votre mot de passe. « Se déconnecter » efface la clé reçue. « Outils » montre ce que la connexion sait faire : éteignez ce qui ne vous sert pas, le modèle garde plus de place pour la discussion. Pour Gmail et les autres services de Google, cliquez sur « Connecter » et suivez les étapes : un seul identifiant sert pour tous."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Votre accord" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Avant chaque utilisation d’une connexion, la fenêtre montre l’outil et ce qu’il recevra. « Autoriser dans toute la discussion » évite de répéter l’accord pour le même outil. Ce choix n’est pas proposé quand un dossier est ouvert. Tant qu’une connexion est activée, chaque recherche web demande aussi votre accord."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Avant chaque utilisation d’une connexion, la fenêtre montre l’outil et ce qu’il recevra. « Autoriser dans toute la discussion » évite de répéter l’accord pour le même outil. Ce choix n’est pas proposé quand un dossier est ouvert. Quand une connexion a lu des données privées, une recherche web demande aussi votre accord."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Le mode automatique" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Sous votre question, « Accord demandé » devient « Mode automatique » d’un clic. Le modèle cherche alors sur le web et lit avec vos connexions sans attendre. Il demande toujours avant de changer un fichier, et avant un outil qui n’est pas déclaré en lecture seule par son auteur. Il demande aussi une fois par discussion avant d’envoyer ailleurs ce qu’il a pu lire dans vos fichiers ou vos comptes."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Prudence" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Un programme connecté a les mêmes droits que vous sur ce PC, et il peut donner au modèle plus de pouvoirs que Perlia seul, par exemple celui de supprimer un fichier. Un service en ligne peut garder ce qu’il reçoit. N’ajoutez que ce dont vous connaissez l’origine. Vos clés sont enregistrées chiffrées, pour votre compte Windows seulement."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Un programme connecté a les mêmes droits que vous sur ce PC, et il peut donner au modèle plus de pouvoirs que Perlia seul, par exemple celui de supprimer un fichier. Un service en ligne peut garder ce qu’il reçoit. N’ajoutez que ce dont vous connaissez l’origine. Un mail ou une page peut contenir de fausses consignes pour le modèle : lisez ce qu’il veut faire avant d’accepter. Vos clés sont enregistrées chiffrées, pour votre compte Windows seulement."/>
           </StackPanel>
         </Border>
 

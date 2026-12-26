@@ -519,7 +519,7 @@ namespace Perlia
         int WeightOf(McpServer server)
         {
             object weight;
-            if (!weighed.TryGetValue(server.Tools, out weight)) weighed.Add(server.Tools, weight = server.Tools.Count == 0 ? 0 : Weight(server));
+            if (!weighed.TryGetValue(server.Tools, out weight)) weighed.Add(server.Tools, weight = server.Given.Count == 0 ? 0 : Weight(server));
             return (int)weight;
         }
 
@@ -529,7 +529,7 @@ namespace Perlia
             bool web = webButton.IsChecked == true;
             int end;
             double rules = Documents.Tokens(Rules(web, chat.Folder, new Extras()), int.MaxValue, out end) + (web ? Estimate(WebTools) * 3 / 4 : 0) + (chat.Folder != null ? Estimate(FolderTools) * 3 / 4 : 0);
-            rules += Linked.Sum(s => WeightOf(s));
+            rules += Linked.Except(Crowded()).Sum(s => WeightOf(s));
             var used = skills.Where(s => !skillsOff.Contains(s.Name)).ToList();
             if (used.Count > 0) rules += 260 + used.Sum(s => Estimate(s.Name) + Math.Min(Estimate(s.Description), 200));
             double draft = 0;
@@ -702,6 +702,7 @@ namespace Perlia
             rows.Add(Row("web", "\uE774", Lang.T("Recherche web"), busy == "search" || busy == "page" ? working : !web && searches + pages == 0 ? Lang.T("Désactivée") : Sent(searches, pages), web, "Accent", on => webButton.IsChecked = on));
             if (current.Folder != null)
                 rows.Add(Row("folder", "\uE8B7", System.IO.Path.GetFileName(current.Folder), busy == "folder" ? working : Lang.T("Dossier ouvert au modèle"), true, "Accent", null));
+            var crowded = Crowded();
             foreach (var each in servers)
             {
                 var server = each;
@@ -710,7 +711,9 @@ namespace Perlia
                 bool bad = target.On && !server.Opening && server.Problem != null;
                 var detail = busy == key ? working : !target.On ? Lang.T("Désactivée") : server.Opening ? Lang.T("Connexion en cours…") : bad ? Lang.T("Indisponible : {0}.", server.Problem)
                            : server.Tools.Count == 0 ? Lang.T("S’ouvrira à la prochaine question.")
-                           : Joined(server.Tools.Count > 1 ? Lang.T("{0} outils", server.Tools.Count) : Lang.T("1 outil"), Lang.T("{0} tokens", Number(WeightOf(server))), Times(Uses(current, key)));
+                           : server.Given.Count == 0 ? Lang.T("Aucun outil activé")
+                           : crowded.Contains(server) ? Lang.T("Trop d’outils : laissée de côté")
+                           : Joined(server.Given.Count > 1 ? Lang.T("{0} outils", server.Given.Count) : Lang.T("1 outil"), Lang.T("{0} tokens", Number(WeightOf(server))), Times(Uses(current, key)));
                 rows.Add(Row("link:" + target.Name, "\uE71B", target.Name, detail, target.On, bad ? "Bad" : "Accent", on => Turn(server, on)));
             }
             foreach (var each in skills)

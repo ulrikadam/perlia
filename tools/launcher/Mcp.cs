@@ -32,6 +32,9 @@ namespace Perlia
         public bool On = true;
         public List<string> Arguments = new List<string>();
         public Dictionary<string, string> Secrets = new Dictionary<string, string>();  // variables for the program, headers for the address
+        public McpAccount Account;  // of the user on the service, null if there is none
+        public List<string> Off = new List<string>();  // tools that the user does not give to the model
+        public List<string> Keep;  // the only tools to turn on when they are read for the first time, null afterwards
 
         internal static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 32 << 20, RecursionLimit = 200 };
 
@@ -113,7 +116,7 @@ namespace Perlia
         }
 
         // Whether an address belongs to this PC or to the network around it.
-        static bool Near(Uri uri)
+        internal static bool Near(Uri uri)
         {
             IPAddress address;
             if (uri.IsLoopback) return true;
@@ -188,7 +191,7 @@ namespace Perlia
 
         public static void Save(string path, IEnumerable<McpTarget> targets)
         {
-            var bytes = Encoding.UTF8.GetBytes(Json.Serialize(targets.Select(t => new { t.Name, t.Command, t.Url, t.On, t.Arguments, t.Secrets })));
+            var bytes = Encoding.UTF8.GetBytes(Json.Serialize(targets.Select(t => new { t.Name, t.Command, t.Url, t.On, t.Arguments, t.Secrets, t.Account, t.Off, t.Keep })));
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             File.WriteAllBytes(path + ".tmp", ProtectedData.Protect(bytes, null, DataProtectionScope.CurrentUser));
             if (File.Exists(path)) File.Replace(path + ".tmp", path, null);
@@ -201,7 +204,7 @@ namespace Perlia
     {
         public string Name, Title, Description;
         public Dictionary<string, object> Schema;
-        public bool Destroys;  // according to the server
+        public bool Destroys, Reads, Stays;  // according to the server: may delete or replace, only reads, does not go beyond its own data
         public readonly Dictionary<string, List<string>> Headers = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);  // arguments that must also be sent as headers
 
         // Null for a definition that cannot be used.
@@ -215,8 +218,10 @@ namespace Perlia
             {
                 Name = name, Schema = new Dictionary<string, object>(schema),
                 Title = Clean(Launcher.Get(given, "title") as string ?? Launcher.Get(notes, "title") as string ?? name, 80),
-                Description = Clean(Launcher.Get(given, "description") as string ?? "", 1000),
-                Destroys = Equals(Launcher.Get(notes, "destructiveHint"), true) && !Equals(Launcher.Get(notes, "readOnlyHint"), true)
+                Description = Clean(Launcher.Get(given, "description") as string ?? "", 2000),
+                Destroys = Equals(Launcher.Get(notes, "destructiveHint"), true) && !Equals(Launcher.Get(notes, "readOnlyHint"), true),
+                Reads = Equals(Launcher.Get(notes, "readOnlyHint"), true) && !Equals(Launcher.Get(notes, "destructiveHint"), true),
+                Stays = Equals(Launcher.Get(notes, "openWorldHint"), false)
             };
             tool.Schema.Remove("$schema");
             if (!tool.Schema.ContainsKey("properties")) tool.Schema["properties"] = new Dictionary<string, object>();
@@ -447,8 +452,11 @@ namespace Perlia
 
         public readonly McpTarget Target;
         public List<McpTool> Tools = new List<McpTool>();
+        public List<McpTool> Given { get { return Tools.Where(t => !Target.Off.Contains(t.Name)).ToList(); } }  // those that the model gets
         public string Guide = "";    // how to use the server, in its own words
         public string Problem;       // why it could not be opened the last time
+        public string Challenge;     // what the service said when it asked for an account, null if it did not
+        public Action Changed;       // the key of the account is a new one, or the tools are chosen: to be saved
         readonly bool list;
         Task opening;
         McpProgram program;
@@ -468,7 +476,7 @@ namespace Perlia
 
         async Task Connect(int seconds, CancellationToken cancel)
         {
-            Problem = null;
+            Problem = Challenge = null;
             try
             {
                 // Some programs of the older generation stop at the first question that they do not know.
@@ -489,6 +497,13 @@ namespace Perlia
                     catch (McpProblem) { if (older || program == null || program.Running) throw; }
                 }
                 if (list) Tools = await List(seconds, cancel);
+                if (list && Target.Keep != null)
+                {
+                    Target.Off = Tools.Select(t => t.Name).Except(Target.Keep).ToList();
+                    if (Target.Off.Count == Tools.Count) Target.Off.Clear();  // they have other names now: the user chooses
+                    Target.Keep = null;
+                    if (Changed != null) Changed();
+                }
             }
             catch (Exception e)
             {
@@ -580,6 +595,9 @@ namespace Perlia
                     opening = null;
                     continue;
                 }
+                if (answer.Status == 401) opening = null;
+                // Google puts a result in its refusal
+                if (answer.Status == 401 || answer.Status == 403 && Challenge != null) Allowed(answer);
                 var result = Result(answer);
                 if (Launcher.Get(result, "resultType") as string == "input_required") throw new McpProblem(Lang.T("cet outil pose une question en cours de route, ce que Perlia ne sait pas encore transmettre"));
                 return result;
@@ -610,12 +628,17 @@ namespace Perlia
             return program != null ? program.Close() : Task.FromResult(0);
         }
 
-        static void Allowed(Answer answer)
+        // Whether the user gave a key with the address.
+        bool Keyed { get { return Target.Secrets.Keys.Any(k => k.Equals("Authorization", StringComparison.OrdinalIgnoreCase)); } }
+
+        void Allowed(Answer answer)
         {
-            if (answer.Status == 401 || answer.Status == 403) throw new McpProblem(Lang.T("ce service demande de s’identifier"), answer.Status);
+            if (answer.Status != 401 && answer.Status != 403) return;
+            throw new McpProblem(Keyed ? Lang.T("ce service refuse la clé donnée") : answer.Status == 401 ? Lang.T("ce service demande de s’identifier")
+                               : Challenge != null ? Lang.T("ce service demande une autorisation de plus") : Lang.T("ce service refuse l’accès"), answer.Status);
         }
 
-        static object Result(Answer answer)
+        object Result(Answer answer)
         {
             var result = Launcher.Get(answer.Reply, "result");
             if (result != null) return result;
@@ -674,8 +697,32 @@ namespace Perlia
             }
         }
 
-        // "id" is 0 for a message that expects no answer.
+        // Sends a message with the key of the account, renewed if it is too old or refused.
         async Task<Answer> Post(int id, string method, object body, Dictionary<string, string> headers, CancellationToken cancel)
+        {
+            var account = Target.Account;
+            bool renewed = false;
+            if (account != null && account.Refresh != null && account.Old)
+            {
+                await Renew(account);
+                renewed = true;
+            }
+            var answer = await Send(id, method, body, headers, cancel);
+            if (answer == null || answer.Status != 401 || renewed || account == null || account.Refresh == null) return answer;
+            Challenge = null;  // the user has nothing to do, unless the new key is refused too
+            await Renew(account);
+            return await Send(id, method, body, headers, cancel);
+        }
+
+        // The new key is saved at once: the old one may not work a second time.
+        async Task Renew(McpAccount account)
+        {
+            await account.Renew();
+            if (Changed != null) Changed();
+        }
+
+        // "id" is 0 for a message that expects no answer.
+        async Task<Answer> Send(int id, string method, object body, Dictionary<string, string> headers, CancellationToken cancel)
         {
             var message = new HttpRequestMessage(HttpMethod.Post, Target.Url) { Content = new StringContent(McpTarget.Json.Serialize(body), Encoding.UTF8, "application/json") };
             message.Headers.Add("Accept", "application/json, text/event-stream");
@@ -688,6 +735,7 @@ namespace Perlia
             }
             if (session != null) message.Headers.TryAddWithoutValidation("Mcp-Session-Id", session);
             foreach (var each in Target.Secrets) message.Headers.TryAddWithoutValidation(each.Key, each.Value);
+            if (!Keyed && Target.Account != null && Target.Account.Access != null) message.Headers.TryAddWithoutValidation("Authorization", "Bearer " + Target.Account.Access);
             try
             {
                 using (var response = await http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancel))
@@ -698,6 +746,8 @@ namespace Perlia
                     IEnumerable<string> given;
                     if (version != Newest && response.IsSuccessStatusCode && response.Headers.TryGetValues("Mcp-Session-Id", out given)) session = given.First();
                     if (id == 0) return null;
+                    var challenge = status == 401 || status == 403 ? response.Headers.TryGetValues("WWW-Authenticate", out given) ? string.Join(", ", given) : "" : null;
+                    if (!Keyed && (status == 401 || status == 403 && McpDoor.Said(challenge, "error") == "insufficient_scope")) Challenge = challenge;
                     var type = response.Content.Headers.ContentType;
                     using (var stream = await response.Content.ReadAsStreamAsync())
                     using (cancel.Register(response.Dispose))  // reads do not observe the token

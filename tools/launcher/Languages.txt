@@ -359,6 +359,36 @@ nl Diep nadenken
 de Gründliches Nachdenken
 es Razonamiento profundo
 
+fr Accord demandé
+en Ask first
+nl Eerst vragen
+de Vorher fragen
+es Pedir permiso
+
+fr Demande avant de se servir d’une connexion ou de changer un fichier.
+en Asks before using a connection or changing a file.
+nl Vraagt het voor het een verbinding gebruikt of een bestand wijzigt.
+de Fragt, bevor es eine Verbindung verwendet oder eine Datei ändert.
+es Pregunta antes de usar una conexión o de modificar un archivo.
+
+fr Mode automatique
+en Automatic mode
+nl Automatische modus
+de Automatikmodus
+es Modo automático
+
+fr Lit et cherche sans demander. Demande encore avant un changement.
+en Reads and searches without asking. Still asks before a change.
+nl Leest en zoekt zonder te vragen. Vraagt het nog wel voor een wijziging.
+de Liest und sucht, ohne zu fragen. Fragt weiterhin vor einer Änderung.
+es Lee y busca sin preguntar. Sigue preguntando antes de un cambio.
+
+fr Ce que le modèle peut faire sans vous demander.
+en What the model can do without asking you.
+nl Wat het model kan doen zonder het je te vragen.
+de Was das Modell tun kann, ohne Sie zu fragen.
+es Lo que el modelo puede hacer sin preguntarte.
+
 fr Pour le code, les maths et les problèmes difficiles. Plus lent à répondre.
 en For code, maths and hard problems. Slower to answer.
 nl Voor code, wiskunde en moeilijke problemen. Antwoordt trager.
@@ -989,6 +1019,12 @@ nl Het model vraagt je toestemming voor {0}.
 de Das Modell bittet vor {0} um Ihre Zustimmung.
 es El modelo te pide permiso antes de {0}.
 
+fr Mode automatique : le modèle lit et cherche sans demander, et attend votre accord avant un changement.
+en Automatic mode: the model reads and searches without asking, and waits for your approval before a change.
+nl Automatische modus: het model leest en zoekt zonder te vragen en wacht op je toestemming voor een wijziging.
+de Automatikmodus: Das Modell liest und sucht, ohne zu fragen, und wartet vor einer Änderung auf Ihre Zustimmung.
+es Modo automático: el modelo lee y busca sin preguntar, y espera tu permiso antes de un cambio.
+
 fr Recherche web activée, avec une réflexion légère.
 en Web search is on, with light thinking.
 nl Zoeken op het web staat aan, met kort nadenken.
@@ -1433,6 +1469,30 @@ nl Toestaan in het hele gesprek
 de Im ganzen Chat erlauben
 es Permitir en toda la conversación
 
+fr Passer en mode automatique ?\n\nLe modèle n’attendra plus votre accord pour chercher sur le web, lire des pages, et lire avec vos connexions quand leur auteur déclare l’outil en lecture seule.\n\nIl le demandera toujours avant de changer un fichier, et avant un outil qui peut modifier quelque chose. Il le demandera aussi une fois par discussion avant d’envoyer ailleurs ce qu’il a pu lire dans vos fichiers ou vos comptes.\n\nChaque action reste affichée au-dessus de la réponse.
+en Switch to automatic mode?\n\nThe model will no longer wait for your approval to search the web, read pages, and read with your connections when their author declares the tool as read-only.\n\nIt will always ask before changing a file, and before a tool that can modify something. It will also ask once per chat before sending elsewhere what it may have read in your files or your accounts.\n\nEach action stays shown above the answer.
+nl Overschakelen naar de automatische modus?\n\nHet model wacht niet meer op je toestemming om op het web te zoeken, pagina’s te lezen en via je verbindingen te lezen als de maker het hulpmiddel als alleen-lezen aangeeft.\n\nHet vraagt het nog altijd voor het een bestand wijzigt en voor een hulpmiddel dat iets kan veranderen. Het vraagt het ook één keer per gesprek voor het ergens anders heen stuurt wat het in je bestanden of accounts heeft kunnen lezen.\n\nElke actie blijft boven het antwoord zichtbaar.
+de In den Automatikmodus wechseln?\n\nDas Modell wartet nicht mehr auf Ihre Zustimmung, um im Web zu suchen, Seiten zu lesen und über Ihre Verbindungen zu lesen, wenn deren Anbieter das Werkzeug als schreibgeschützt angibt.\n\nEs fragt weiterhin, bevor es eine Datei ändert, und vor einem Werkzeug, das etwas ändern kann. Es fragt auch einmal pro Chat, bevor es anderswohin sendet, was es in Ihren Dateien oder Konten gelesen haben kann.\n\nJede Aktion bleibt über der Antwort sichtbar.
+es ¿Pasar al modo automático?\n\nEl modelo ya no esperará tu permiso para buscar en la web, leer páginas y leer con tus conexiones cuando su autor declara la herramienta como de solo lectura.\n\nSiempre lo pedirá antes de modificar un archivo y antes de una herramienta que pueda cambiar algo. También lo pedirá una vez por conversación antes de enviar a otro lugar lo que haya podido leer en tus archivos o tus cuentas.\n\nCada acción sigue visible encima de la respuesta.
+
+fr Cette discussion contient des données de vos fichiers ou de vos connexions. Une partie pourrait partir avec cette demande.
+en This chat contains data from your files or your connections. Some of it could leave with this request.
+nl Dit gesprek bevat gegevens uit je bestanden of je verbindingen. Een deel ervan kan met dit verzoek meegaan.
+de Dieser Chat enthält Daten aus Ihren Dateien oder Ihren Verbindungen. Ein Teil davon könnte mit dieser Anfrage hinausgehen.
+es Esta conversación contiene datos de tus archivos o de tus conexiones. Una parte podría salir con esta petición.
+
+fr Votre accord vaudra pour toute la discussion, jusqu’à la fermeture de Perlia.
+en Your approval will apply to the whole chat, until Perlia is closed.
+nl Je toestemming geldt voor het hele gesprek, tot je Perlia sluit.
+de Ihre Zustimmung gilt für den ganzen Chat, bis Perlia geschlossen wird.
+es Tu permiso valdrá para toda la conversación, hasta que se cierre Perlia.
+
+fr Le modèle pourra envoyer des demandes sur Internet sans redemander dans cette discussion, jusqu’à la fermeture de Perlia.
+en The model will be able to send requests to the Internet without asking again in this chat, until Perlia is closed.
+nl Het model kan in dit gesprek verzoeken naar internet sturen zonder het opnieuw te vragen, tot je Perlia sluit.
+de Das Modell kann in diesem Chat Anfragen ins Internet senden, ohne erneut zu fragen, bis Perlia geschlossen wird.
+es El modelo podrá enviar peticiones a Internet sin volver a preguntar en esta conversación, hasta que se cierre Perlia.
+
 fr Le modèle pourra utiliser cet outil sans redemander, jusqu’à la fermeture de Perlia.
 en The model will be able to use this tool without asking again, until Perlia is closed.
 nl Het model mag dit hulpmiddel gebruiken zonder opnieuw te vragen, tot Perlia wordt gesloten.
@@ -1817,6 +1877,54 @@ nl Verbonden: één hulpmiddel.
 de Verbunden: ein Werkzeug.
 es Conectada: una herramienta.
 
+fr Connectée : {0} outils activés sur {1}.
+en Connected: {0} of {1} tools on.
+nl Verbonden: {0} van de {1} hulpmiddelen aan.
+de Verbunden: {0} von {1} Werkzeugen eingeschaltet.
+es Conectada: {0} de {1} herramientas activadas.
+
+fr Connectée : un outil activé sur {0}.
+en Connected: one of {0} tools on.
+nl Verbonden: één van de {0} hulpmiddelen aan.
+de Verbunden: ein Werkzeug von {0} eingeschaltet.
+es Conectada: una de {0} herramientas activada.
+
+fr Connectée, mais tous ses outils sont désactivés.
+en Connected, but all its tools are off.
+nl Verbonden, maar alle hulpmiddelen staan uit.
+de Verbunden, aber alle Werkzeuge sind ausgeschaltet.
+es Conectada, pero todas sus herramientas están desactivadas.
+
+fr C’est trop pour la mémoire de la discussion : le modèle ne les recevra pas. Cliquez sur « Outils » et gardez seulement ceux qu’il vous faut, désactivez une autre connexion, ou augmentez cette mémoire dans Réglages.
+en This is too much for the chat memory: the model will not get them. Click “Tools” and keep only those you need, turn off another connection, or increase this memory in Settings.
+nl Dit is te veel voor het gespreksgeheugen: het model krijgt ze niet. Klik op ‘Hulpmiddelen’ en houd alleen over wat je nodig hebt, zet een andere verbinding uit of vergroot dit geheugen in Instellingen.
+de Das ist zu viel für den Chat-Speicher: Das Modell bekommt sie nicht. Klicken Sie auf „Werkzeuge“ und behalten Sie nur die, die Sie brauchen, schalten Sie eine andere Verbindung aus oder vergrößern Sie diesen Speicher in den Einstellungen.
+es Es demasiado para la memoria de la conversación: el modelo no las recibirá. Haz clic en «Herramientas» y deja solo las que necesites, desactiva otra conexión o aumenta esta memoria en Ajustes.
+
+fr Tout activer
+en Turn all on
+nl Alles aanzetten
+de Alle einschalten
+es Activar todo
+
+fr Tout désactiver
+en Turn all off
+nl Alles uitzetten
+de Alle ausschalten
+es Desactivar todo
+
+fr Aucun outil activé
+en No tool on
+nl Geen hulpmiddel aan
+de Kein Werkzeug eingeschaltet
+es Ninguna herramienta activada
+
+fr Trop d’outils : laissée de côté
+en Too many tools: left out
+nl Te veel hulpmiddelen: overgeslagen
+de Zu viele Werkzeuge: ausgelassen
+es Demasiadas herramientas: omitida
+
 fr S’ouvrira à la prochaine question.
 en Will open at the next question.
 nl Wordt geopend bij de volgende vraag.
@@ -1847,11 +1955,11 @@ nl \n\nMet deze variabelen: {0}
 de \n\nMit diesen Variablen: {0}
 es \n\nCon estas variables: {0}
 
-fr Ajouter la connexion « {0} » ?\n\nPerlia se connectera à ce service :\n\n{1}{2}\n\nLe modèle vous demandera votre accord avant chaque utilisation, et vous montrera ce qui est envoyé. Ce service peut garder ce qu’il reçoit.{3} N’ajoutez que des services que vous connaissez.
-en Add the connection “{0}”?\n\nPerlia will connect to this service:\n\n{1}{2}\n\nThe model will ask for your approval before each use, and will show you what is sent. This service may keep what it receives.{3} Only add services that you know.
-nl De verbinding “{0}” toevoegen?\n\nPerlia maakt verbinding met deze dienst:\n\n{1}{2}\n\nHet model vraagt je toestemming voor elk gebruik en toont je wat er wordt verstuurd. Deze dienst kan bewaren wat hij ontvangt.{3} Voeg alleen diensten toe die je kent.
-de Verbindung „{0}“ hinzufügen?\n\nPerlia verbindet sich mit diesem Dienst:\n\n{1}{2}\n\nDas Modell bittet vor jeder Verwendung um Ihre Zustimmung und zeigt Ihnen, was gesendet wird. Dieser Dienst kann behalten, was er empfängt.{3} Fügen Sie nur Dienste hinzu, die Sie kennen.
-es ¿Añadir la conexión «{0}»?\n\nPerlia se conectará a este servicio:\n\n{1}{2}\n\nEl modelo te pedirá permiso antes de cada uso y te mostrará lo que se envía. Este servicio puede conservar lo que recibe.{3} Añade solo servicios que conozcas.
+fr Ajouter la connexion « {0} » ?\n\nPerlia se connectera à ce service :\n\n{1}{2}\n\nHors mode automatique, le modèle vous demandera votre accord avant chaque utilisation. Ce qui est envoyé reste toujours affiché. Ce service peut garder ce qu’il reçoit.{3} N’ajoutez que des services que vous connaissez.
+en Add the connection “{0}”?\n\nPerlia will connect to this service:\n\n{1}{2}\n\nOutside automatic mode, the model will ask for your approval before each use. What is sent always stays visible. This service may keep what it receives.{3} Only add services that you know.
+nl De verbinding “{0}” toevoegen?\n\nPerlia maakt verbinding met deze dienst:\n\n{1}{2}\n\nBuiten de automatische modus vraagt het model je toestemming voor elk gebruik. Wat er wordt verstuurd, blijft altijd zichtbaar. Deze dienst kan bewaren wat hij ontvangt.{3} Voeg alleen diensten toe die je kent.
+de Verbindung „{0}“ hinzufügen?\n\nPerlia verbindet sich mit diesem Dienst:\n\n{1}{2}\n\nAußerhalb des Automatikmodus bittet das Modell vor jeder Verwendung um Ihre Zustimmung. Was gesendet wird, bleibt immer sichtbar. Dieser Dienst kann behalten, was er empfängt.{3} Fügen Sie nur Dienste hinzu, die Sie kennen.
+es ¿Añadir la conexión «{0}»?\n\nPerlia se conectará a este servicio:\n\n{1}{2}\n\nFuera del modo automático, el modelo te pedirá permiso antes de cada uso. Lo que se envía siempre queda visible. Este servicio puede conservar lo que recibe.{3} Añade solo servicios que conozcas.
 
 fr  Les échanges ne sont pas chiffrés sur votre réseau.
 en  The exchanges are not encrypted on your network.
@@ -1895,6 +2003,12 @@ nl Verbinding “{0}” niet beschikbaar: {1}
 de Verbindung „{0}“ nicht verfügbar: {1}
 es Conexión «{0}» no disponible: {1}
 
+fr . Le bouton « Se connecter » est dans la page Extensions.
+en . The “Sign in” button is in the Extensions page.
+nl . De knop “Aanmelden” staat op de pagina Extensies.
+de . Die Schaltfläche „Anmelden“ ist auf der Seite Erweiterungen.
+es . El botón «Iniciar sesión» está en la página Extensiones.
+
 fr L’utilisateur a installé des compétences, des modes d’emploi à suivre pour certains travaux :\n{0}\nQuand la demande correspond à l’une d’elles, lis-la avec use_skill avant de commencer, puis suis ses consignes. Sinon, n’en parle pas. Tu ne peux lancer aucun programme : si une compétence le demande, fais le travail toi-même, ou dis ce qui manque.
 en The user has installed skills, which are instructions to follow for certain kinds of work:\n{0}\nWhen the request matches one of them, read it with use_skill before you start, then follow its instructions. Otherwise, do not mention them. You cannot run any program: if a skill asks for it, do the work yourself, or say what is missing.
 nl De gebruiker heeft vaardigheden geïnstalleerd. Dat zijn aanwijzingen die je volgt voor bepaald werk:\n{0}\nAls de vraag bij een ervan past, lees die dan met use_skill voor je begint en volg de aanwijzingen. Praat er anders niet over. Je kunt geen programma’s starten: als een vaardigheid dat vraagt, doe het werk dan zelf of zeg wat er ontbreekt.
@@ -1907,11 +2021,11 @@ nl - {0}: {1}
 de - {0}: {1}
 es - {0}: {1}
 
-fr Connexion « {0} » laissée de côté : ses outils prennent trop de place. Augmentez la mémoire de la discussion dans Réglages.
-en Connection “{0}” left out: its tools take up too much room. Increase the chat memory in Settings.
-nl Verbinding “{0}” overgeslagen: de hulpmiddelen nemen te veel plaats in. Vergroot het gespreksgeheugen in Instellingen.
-de Verbindung „{0}“ ausgelassen: Ihre Werkzeuge brauchen zu viel Platz. Vergrößern Sie den Chat-Speicher in den Einstellungen.
-es Conexión «{0}» omitida: sus herramientas ocupan demasiado espacio. Aumenta la memoria de la conversación en Ajustes.
+fr Connexion « {0} » laissée de côté : ses outils prennent trop de place. Dans Extensions, gardez seulement ceux qu’il vous faut, ou augmentez la mémoire de la discussion dans Réglages.
+en Connection “{0}” left out: its tools take up too much room. In Extensions, keep only those you need, or increase the chat memory in Settings.
+nl Verbinding “{0}” overgeslagen: de hulpmiddelen nemen te veel plaats in. Houd in Extensies alleen over wat je nodig hebt, of vergroot het gespreksgeheugen in Instellingen.
+de Verbindung „{0}“ ausgelassen: Ihre Werkzeuge brauchen zu viel Platz. Behalten Sie unter Erweiterungen nur die, die Sie brauchen, oder vergrößern Sie den Chat-Speicher in den Einstellungen.
+es Conexión «{0}» omitida: sus herramientas ocupan demasiado espacio. En Extensiones, deja solo las que necesites, o aumenta la memoria de la conversación en Ajustes.
 
 fr Mode d’emploi des outils {0}__, écrit par leur auteur : {1}
 en Instructions for the {0}__ tools, written by their author: {1}
@@ -2905,6 +3019,24 @@ nl deze dienst vraagt om aan te melden
 de dieser Dienst verlangt eine Anmeldung
 es este servicio pide identificarse
 
+fr ce service refuse la clé donnée
+en this service refuses the key that was given
+nl deze dienst weigert de opgegeven sleutel
+de dieser Dienst lehnt den angegebenen Schlüssel ab
+es este servicio rechaza la clave indicada
+
+fr ce service demande une autorisation de plus
+en this service asks for one more permission
+nl deze dienst vraagt om een extra toestemming
+de dieser Dienst verlangt eine weitere Erlaubnis
+es este servicio pide una autorización más
+
+fr ce service refuse l’accès
+en this service refuses access
+nl deze dienst weigert de toegang
+de dieser Dienst verweigert den Zugriff
+es este servicio rechaza el acceso
+
 fr trop de demandes, réessayez plus tard
 en too many requests, try again later
 nl te veel aanvragen, probeer het later opnieuw
@@ -2964,6 +3096,266 @@ en the answer is too long
 nl het antwoord is te lang
 de die Antwort ist zu lang
 es la respuesta es demasiado larga
+
+# ---- Account.cs ----
+
+fr Google demande à chacun de créer son propre identifiant, une seule fois : il servira pour tous ses services.
+en Google asks everyone to create their own ID, only once: it will work for all its services.
+nl Google vraagt iedereen om eenmalig een eigen ID te maken: het werkt daarna voor al zijn diensten.
+de Google verlangt, dass jeder einmalig eine eigene Kennung erstellt: Sie gilt dann für alle seine Dienste.
+es Google pide que cada persona cree su propio identificador, una sola vez: servirá para todos sus servicios.
+
+fr 1. Ouvrez la page de Google et identifiez-vous avec votre compte Google.
+en 1. Open Google’s page and sign in with your Google account.
+nl 1. Open de pagina van Google en meld je aan met je Google-account.
+de 1. Öffnen Sie die Seite von Google und melden Sie sich mit Ihrem Google-Konto an.
+es 1. Abre la página de Google e inicia sesión con tu cuenta de Google.
+
+fr Ouvrir la page de Google
+en Open Google’s page
+nl Pagina van Google openen
+de Seite von Google öffnen
+es Abrir la página de Google
+
+fr 2. Créez un projet, donnez-lui un nom, par exemple « Perlia », lisez et acceptez les conditions, puis continuez.
+en 2. Create a project, give it a name, for example “Perlia”, read and accept the terms, then continue.
+nl 2. Maak een project, geef het een naam, bijvoorbeeld ‘Perlia’, lees en accepteer de voorwaarden en ga verder.
+de 2. Erstellen Sie ein Projekt, geben Sie ihm einen Namen, zum Beispiel „Perlia“, lesen und akzeptieren Sie die Bedingungen und fahren Sie fort.
+es 2. Crea un proyecto, ponle un nombre, por ejemplo «Perlia», lee y acepta las condiciones y continúa.
+
+fr 3. Google affiche un identifiant (« Client ID ») et un secret (« Client Secret »). Copiez-les ici, puis cliquez sur « Continuer ».
+en 3. Google shows an ID (“Client ID”) and a secret (“Client Secret”). Copy them here, then click “Continue”.
+nl 3. Google toont een ID (‘Client ID’) en een geheim (‘Client Secret’). Kopieer ze hierheen en klik op ‘Doorgaan’.
+de 3. Google zeigt eine Kennung („Client ID“) und ein Geheimnis („Client Secret“). Kopieren Sie beide hierher und klicken Sie auf „Weiter“.
+es 3. Google muestra un identificador («Client ID») y un secreto («Client Secret»). Cópialos aquí y haz clic en «Continuar».
+
+fr Secret client
+en Client secret
+nl Clientgeheim
+de Client-Geheimnis
+es Secreto de cliente
+
+fr Perlia demandera seulement à lire : le modèle ne pourra rien modifier, rien supprimer, ni rien envoyer. Si Google prévient que l’application n’est pas vérifiée, c’est normal : c’est la vôtre.
+en Perlia will only ask to read: the model will not be able to change, delete or send anything. If Google warns that the app is not verified, this is normal: it is your own.
+nl Perlia vraagt alleen om te lezen: het model kan niets wijzigen, verwijderen of versturen. Als Google waarschuwt dat de app niet geverifieerd is, is dat normaal: het is die van jou.
+de Perlia bittet nur um Lesezugriff: Das Modell kann nichts ändern, löschen oder senden. Wenn Google warnt, dass die App nicht überprüft ist, ist das normal: Es ist Ihre eigene.
+es Perlia solo pedirá leer: el modelo no podrá modificar, borrar ni enviar nada. Si Google avisa de que la aplicación no está verificada, es normal: es la tuya.
+
+fr L’identifiant que Google vous a déjà donné sert aussi ici.
+en The ID that Google already gave you also works here.
+nl De ID die Google je al heeft gegeven, werkt ook hier.
+de Die Kennung, die Google Ihnen schon gegeben hat, gilt auch hier.
+es El identificador que Google ya te dio sirve también aquí.
+
+fr Chercher et lire vos mails.
+en Search and read your emails.
+nl Je e-mails zoeken en lezen.
+de Ihre E-Mails durchsuchen und lesen.
+es Buscar y leer tus correos.
+
+fr Google Agenda
+en Google Calendar
+nl Google Agenda
+de Google Kalender
+es Google Calendar
+
+fr Consulter vos rendez-vous.
+en Look at your appointments.
+nl Je afspraken bekijken.
+de Ihre Termine ansehen.
+es Consultar tus citas.
+
+fr Chercher dans vos fichiers et lire vos documents.
+en Search your files and read your documents.
+nl In je bestanden zoeken en je documenten lezen.
+de Ihre Dateien durchsuchen und Ihre Dokumente lesen.
+es Buscar en tus archivos y leer tus documentos.
+
+fr Consulter vos listes de tâches.
+en Look at your task lists.
+nl Je takenlijsten bekijken.
+de Ihre Aufgabenlisten ansehen.
+es Consultar tus listas de tareas.
+
+fr Retrouver l’adresse ou le numéro d’un contact.
+en Find the address or number of a contact.
+nl Het adres of nummer van een contact terugvinden.
+de Die Adresse oder Nummer eines Kontakts finden.
+es Encontrar la dirección o el número de un contacto.
+
+fr Connecter
+en Connect
+nl Verbinden
+de Verbinden
+es Conectar
+
+fr Ce n’est pas l’identifiant client : celui de Google finit par « {0} ».
+en This is not the client ID: Google’s ends with “{0}”.
+nl Dit is niet de client-ID: die van Google eindigt op ‘{0}’.
+de Das ist nicht die Client-ID: Die von Google endet auf „{0}“.
+es Este no es el ID de cliente: el de Google termina en «{0}».
+
+fr Ce service a aussi des comptes. Cliquez sur « Se connecter » pour que le modèle puisse se servir du vôtre.
+en This service also has accounts. Click “Sign in” so that the model can use yours.
+nl Deze dienst heeft ook accounts. Klik op ‘Aanmelden’ zodat het model het jouwe kan gebruiken.
+de Dieser Dienst hat auch Konten. Klicken Sie auf „Anmelden“, damit das Modell Ihres verwenden kann.
+es Este servicio también tiene cuentas. Haz clic en «Iniciar sesión» para que el modelo pueda usar la tuya.
+
+fr Autorisations à demander, séparées par un espace
+en Permissions to ask for, separated by a space
+nl Te vragen toestemmingen, gescheiden door een spatie
+de Anzufordernde Berechtigungen, durch ein Leerzeichen getrennt
+es Permisos que pedir, separados por un espacio
+
+fr ce service se présente sous une autre adresse que la sienne
+en this service gives an address that is not its own
+nl deze dienst geeft een ander adres op dan het zijne
+de dieser Dienst nennt eine andere Adresse als seine eigene
+es este servicio indica una dirección que no es la suya
+
+fr ce service demande un compte, mais n’explique pas comment s’identifier
+en this service asks for an account, but does not say how to sign in
+nl deze dienst vraagt om een account, maar zegt niet hoe je je aanmeldt
+de dieser Dienst verlangt ein Konto, erklärt aber nicht, wie man sich anmeldet
+es este servicio pide una cuenta, pero no explica cómo identificarse
+
+fr ce service n’offre pas une identification assez sûre
+en this service does not offer a safe enough way to sign in
+nl deze dienst biedt geen aanmelding die veilig genoeg is
+de dieser Dienst bietet keine ausreichend sichere Anmeldung
+es este servicio no ofrece una identificación lo bastante segura
+
+fr ce service envoie vers une adresse qui n’est pas sûre
+en this service leads to an address that is not safe
+nl deze dienst verwijst naar een adres dat niet veilig is
+de dieser Dienst verweist auf eine unsichere Adresse
+es este servicio lleva a una dirección que no es segura
+
+fr la réponse ne vient pas du bon service
+en the answer does not come from the right service
+nl het antwoord komt niet van de juiste dienst
+de die Antwort kommt nicht vom richtigen Dienst
+es la respuesta no viene del servicio correcto
+
+fr vous n’avez pas donné l’autorisation
+en you did not give permission
+nl je hebt geen toestemming gegeven
+de Sie haben die Erlaubnis nicht erteilt
+es no has dado la autorización
+
+fr le service a refusé l’identification{0}
+en the service refused the sign-in{0}
+nl de dienst heeft de aanmelding geweigerd{0}
+de der Dienst hat die Anmeldung abgelehnt{0}
+es el servicio ha rechazado la identificación{0}
+
+fr ce service n’accepte pas Perlia{0}
+en this service does not accept Perlia{0}
+nl deze dienst aanvaardt Perlia niet{0}
+de dieser Dienst akzeptiert Perlia nicht{0}
+es este servicio no acepta Perlia{0}
+
+fr un autre programme de ce PC occupe déjà le port {0}
+en another program on this PC already uses port {0}
+nl een ander programma op deze pc gebruikt poort {0} al
+de ein anderes Programm auf diesem PC verwendet bereits den Port {0}
+es otro programa de este PC ya usa el puerto {0}
+
+fr Vous pouvez fermer cette page et revenir dans Perlia.
+en You can close this page and go back to Perlia.
+nl Je kunt deze pagina sluiten en teruggaan naar Perlia.
+de Sie können diese Seite schließen und zu Perlia zurückkehren.
+es Puedes cerrar esta página y volver a Perlia.
+
+fr Cette page ne sert à rien toute seule. Recommencez depuis Perlia.
+en This page does nothing by itself. Start again from Perlia.
+nl Deze pagina doet niets op zichzelf. Begin opnieuw vanuit Perlia.
+de Diese Seite allein bewirkt nichts. Beginnen Sie in Perlia von vorn.
+es Esta página no sirve por sí sola. Vuelve a empezar desde Perlia.
+
+fr Identifiez-vous dans votre navigateur. Perlia attend votre retour.
+en Sign in in your browser. Perlia is waiting for you to come back.
+nl Meld je aan in je browser. Perlia wacht tot je terugkomt.
+de Melden Sie sich in Ihrem Browser an. Perlia wartet auf Ihre Rückkehr.
+es Identifícate en tu navegador. Perlia espera a que vuelvas.
+
+fr Ce service demande une autorisation de plus. Cliquez sur « Se connecter » pour la donner.
+en This service asks for one more permission. Click “Sign in” to give it.
+nl Deze dienst vraagt om een extra toestemming. Klik op “Aanmelden” om die te geven.
+de Dieser Dienst verlangt eine weitere Erlaubnis. Klicken Sie auf „Anmelden“, um sie zu erteilen.
+es Este servicio pide una autorización más. Haz clic en «Iniciar sesión» para darla.
+
+fr Ce service demande un compte. Cliquez sur « Se connecter » pour vous identifier dans votre navigateur.
+en This service asks for an account. Click “Sign in” to sign in in your browser.
+nl Deze dienst vraagt om een account. Klik op “Aanmelden” om je aan te melden in je browser.
+de Dieser Dienst verlangt ein Konto. Klicken Sie auf „Anmelden“, um sich in Ihrem Browser anzumelden.
+es Este servicio pide una cuenta. Haz clic en «Iniciar sesión» para identificarte en tu navegador.
+
+fr Connexion impossible : {0}.
+en Could not sign in: {0}.
+nl Aanmelden is niet gelukt: {0}.
+de Anmeldung nicht möglich: {0}.
+es No se pudo iniciar sesión: {0}.
+
+fr Se connecter
+en Sign in
+nl Aanmelden
+de Anmelden
+es Iniciar sesión
+
+fr Identifié avec votre compte sur {0}.
+en Signed in with your account on {0}.
+nl Aangemeld met je account op {0}.
+de Mit Ihrem Konto bei {0} angemeldet.
+es Identificado con tu cuenta en {0}.
+
+fr Se déconnecter
+en Sign out
+nl Afmelden
+de Abmelden
+es Cerrar sesión
+
+fr pas de retour du navigateur après {0} minutes
+en nothing came back from the browser after {0} minutes
+nl geen antwoord van de browser na {0} minuten
+de keine Rückmeldung vom Browser nach {0} Minuten
+es el navegador no ha respondido después de {0} minutos
+
+fr Se connecter à « {0} » ?\n\nVotre navigateur va s’ouvrir sur {1}. Identifiez-vous sur cette page, puis choisissez ce que vous autorisez.\n\nPerlia ne voit jamais votre mot de passe. Le service lui donne une clé, gardée chiffrée sur ce PC. Avant d’écrire votre mot de passe, vérifiez que l’adresse de la page est bien celle du service.
+en Sign in to “{0}”?\n\nYour browser will open on {1}. Sign in on that page, then choose what you allow.\n\nPerlia never sees your password. The service gives it a key, kept encrypted on this PC. Before you type your password, check that the address of the page really is the one of the service.
+nl Aanmelden bij “{0}”?\n\nJe browser gaat open op {1}. Meld je aan op die pagina en kies dan wat je toestaat.\n\nPerlia ziet je wachtwoord nooit. De dienst geeft een sleutel, die versleuteld op deze pc blijft. Controleer voordat je je wachtwoord typt of het adres van de pagina echt dat van de dienst is.
+de Bei „{0}“ anmelden?\n\nIhr Browser öffnet {1}. Melden Sie sich auf dieser Seite an und wählen Sie dann, was Sie erlauben.\n\nPerlia sieht Ihr Passwort nie. Der Dienst gibt Perlia einen Schlüssel, der verschlüsselt auf diesem PC bleibt. Prüfen Sie vor der Eingabe Ihres Passworts, ob die Adresse der Seite wirklich die des Dienstes ist.
+es ¿Iniciar sesión en «{0}»?\n\nTu navegador se abrirá en {1}. Identifícate en esa página y elige lo que autorizas.\n\nPerlia nunca ve tu contraseña. El servicio le da una clave, que se guarda cifrada en este PC. Antes de escribir tu contraseña, comprueba que la dirección de la página es de verdad la del servicio.
+
+fr Ce service ne connaît pas Perlia. Dans ses réglages pour développeurs, créez une application, « de bureau » si le choix existe. Donnez-lui l’adresse de retour ci-dessous si elle est demandée, puis collez son identifiant ici.
+en This service does not know Perlia. In its developer settings, create an application, a “desktop” one if there is a choice. Give it the return address below if it asks for one, then paste its ID here.
+nl Deze dienst kent Perlia niet. Maak in de ontwikkelaarsinstellingen van de dienst een toepassing aan, van het type ‘desktop’ als je kunt kiezen. Geef het retouradres hieronder op als erom wordt gevraagd en plak de ID van de toepassing hier.
+de Dieser Dienst kennt Perlia nicht. Erstellen Sie in seinen Entwicklereinstellungen eine Anwendung, vom Typ „Desktop“, falls Sie wählen können. Geben Sie die Rücksprungadresse unten an, falls danach gefragt wird, und fügen Sie dann ihre Kennung hier ein.
+es Este servicio no conoce Perlia. En sus ajustes para desarrolladores, crea una aplicación, «de escritorio» si puedes elegir. Dale la dirección de retorno de abajo si la pide y pega aquí su identificador.
+
+fr Adresse de retour
+en Return address (redirect URI)
+nl Retouradres (redirect URI)
+de Rücksprungadresse (Redirect-URI)
+es Dirección de retorno (redirect URI)
+
+fr Identifiant client
+en Client ID
+nl Client-ID
+de Client-ID
+es ID de cliente
+
+fr Secret client, si le service en donne un
+en Client secret, if the service gives one
+nl Clientgeheim, als de dienst er een geeft
+de Client-Geheimnis, falls der Dienst eines vergibt
+es Secreto de cliente, si el servicio da uno
+
+fr Continuer
+en Continue
+nl Doorgaan
+de Weiter
+es Continuar
 
 # ---- Skills.cs ----
 
@@ -4361,11 +4753,23 @@ nl Verbindingen
 de Verbindungen
 es Conexiones
 
-fr Des programmes et des services qui donnent des outils au modèle, avec le protocole MCP. Il demande votre accord avant de s’en servir.
-en Programs and services that give tools to the model, with the MCP protocol. It asks for your approval before using them.
-nl Programma’s en diensten die het model hulpmiddelen geven, met het MCP-protocol. Het model vraagt je toestemming voor het ze gebruikt.
-de Programme und Dienste, die dem Modell Werkzeuge geben, mit dem MCP-Protokoll. Es bittet um Ihre Zustimmung, bevor es sie verwendet.
-es Programas y servicios que dan herramientas al modelo, con el protocolo MCP. Te pide permiso antes de usarlos.
+fr Des programmes et des services qui donnent des outils au modèle, avec le protocole MCP. Il demande votre accord avant de s’en servir, sauf pour lire en mode automatique.
+en Programs and services that give tools to the model, with the MCP protocol. It asks for your approval before using them, except to read in automatic mode.
+nl Programma’s en diensten die het model hulpmiddelen geven, met het MCP-protocol. Het model vraagt je toestemming voor het ze gebruikt, behalve om te lezen in de automatische modus.
+de Programme und Dienste, die dem Modell Werkzeuge geben, mit dem MCP-Protokoll. Es bittet um Ihre Zustimmung, bevor es sie verwendet, außer zum Lesen im Automatikmodus.
+es Programas y servicios que dan herramientas al modelo, con el protocolo MCP. Te pide permiso antes de usarlos, salvo para leer en modo automático.
+
+fr Services Google
+en Google services
+nl Google-diensten
+de Google-Dienste
+es Servicios de Google
+
+fr Le modèle peut seulement lire, sur ce PC, sans rien modifier ni envoyer. La première fois, Perlia vous guide pour obtenir un identifiant de Google. Il sert ensuite pour tous ces services.
+en The model can only read, on this PC, without changing or sending anything. The first time, Perlia guides you to get an ID from Google. It then works for all these services.
+nl Het model kan alleen lezen, op deze pc, zonder iets te wijzigen of te versturen. De eerste keer helpt Perlia je om een ID van Google te krijgen. Die werkt daarna voor al deze diensten.
+de Das Modell kann nur lesen, auf diesem PC, ohne etwas zu ändern oder zu senden. Beim ersten Mal führt Perlia Sie zu einer Kennung von Google. Sie gilt dann für alle diese Dienste.
+es El modelo solo puede leer, en este PC, sin modificar ni enviar nada. La primera vez, Perlia te guía para obtener un identificador de Google. Después sirve para todos estos servicios.
 
 fr Ajouter une connexion
 en Add a connection
@@ -4757,11 +5161,11 @@ nl Je toestemming
 de Ihre Zustimmung
 es Tu permiso
 
-fr Le modèle lit librement ce dossier et ses sous-dossiers. Avant de créer, de modifier ou de déplacer un fichier, il vous montre ce qui va changer. Rien n’est fait sans votre clic sur « Autoriser ». Si la recherche web est activée, chaque recherche demande aussi votre accord.
-en The model freely reads this folder and its subfolders. Before it creates, changes or moves a file, it shows you what will change. Nothing is done until you click “Allow”. If web search is on, each search also asks for your approval.
-nl Het model leest deze map en de submappen vrij. Voor het een bestand maakt, wijzigt of verplaatst, toont het je wat er verandert. Er gebeurt niets zonder jouw klik op “Toestaan”. Als zoeken op het web aanstaat, vraagt ook elke zoekopdracht je toestemming.
-de Das Modell liest diesen Ordner und seine Unterordner frei. Bevor es eine Datei erstellt, ändert oder verschiebt, zeigt es Ihnen, was sich ändert. Ohne Ihren Klick auf „Erlauben“ geschieht nichts. Wenn die Websuche eingeschaltet ist, braucht auch jede Suche Ihre Zustimmung.
-es El modelo lee libremente esta carpeta y sus subcarpetas. Antes de crear, modificar o mover un archivo, te muestra lo que va a cambiar. No se hace nada sin tu clic en «Permitir». Si la búsqueda web está activada, cada búsqueda también te pide permiso.
+fr Le modèle lit librement ce dossier et ses sous-dossiers. Avant de créer, de modifier ou de déplacer un fichier, il vous montre ce qui va changer. Rien n’est fait sans votre clic sur « Autoriser ». Si la recherche web est activée, chaque recherche demande aussi votre accord. En mode automatique, la première suffit pour toute la discussion.
+en The model freely reads this folder and its subfolders. Before it creates, changes or moves a file, it shows you what will change. Nothing is done until you click “Allow”. If web search is on, each search also asks for your approval. In automatic mode, the first one is enough for the whole chat.
+nl Het model leest deze map en de submappen vrij. Voor het een bestand maakt, wijzigt of verplaatst, toont het je wat er verandert. Er gebeurt niets zonder jouw klik op “Toestaan”. Als zoeken op het web aanstaat, vraagt ook elke zoekopdracht je toestemming. In de automatische modus is de eerste keer genoeg voor het hele gesprek.
+de Das Modell liest diesen Ordner und seine Unterordner frei. Bevor es eine Datei erstellt, ändert oder verschiebt, zeigt es Ihnen, was sich ändert. Ohne Ihren Klick auf „Erlauben“ geschieht nichts. Wenn die Websuche eingeschaltet ist, braucht auch jede Suche Ihre Zustimmung. Im Automatikmodus genügt die erste für den ganzen Chat.
+es El modelo lee libremente esta carpeta y sus subcarpetas. Antes de crear, modificar o mover un archivo, te muestra lo que va a cambiar. No se hace nada sin tu clic en «Permitir». Si la búsqueda web está activada, cada búsqueda también te pide permiso. En modo automático, el primero basta para toda la conversación.
 
 fr Revenir en arrière
 en Go back
@@ -4805,17 +5209,29 @@ nl Verbindingen
 de Die Verbindungen
 es Las conexiones
 
-fr Une connexion donne au modèle les outils d’un programme ou d’un service en ligne, avec le protocole MCP. Collez dans la page Extensions l’adresse, la commande ou le bloc JSON indiqué par sa documentation. Beaucoup de ces programmes ont besoin de Node.js ou de Python, à installer à part. Un service en ligne qui demande d’ouvrir une session avec un compte ne fonctionne pas encore. Ceux qui acceptent une clé fonctionnent.
-en A connection gives the model the tools of a program or an online service, with the MCP protocol. In the Extensions page, paste the address, the command or the JSON block given by its documentation. Many of these programs need Node.js or Python, to be installed separately. An online service that asks you to sign in with an account does not work yet. Those that accept a key do.
-nl Een verbinding geeft het model de hulpmiddelen van een programma of een onlinedienst, met het MCP-protocol. Plak op de pagina Extensies het adres, de opdracht of het JSON-blok uit de documentatie. Veel van deze programma’s hebben Node.js of Python nodig, dat je apart installeert. Een onlinedienst waarbij je je met een account moet aanmelden, werkt nog niet. Diensten die een sleutel aanvaarden, werken wel.
-de Eine Verbindung gibt dem Modell die Werkzeuge eines Programms oder eines Onlinedienstes, mit dem MCP-Protokoll. Fügen Sie auf der Seite Erweiterungen die Adresse, den Befehl oder den JSON-Block aus der Dokumentation ein. Viele dieser Programme brauchen Node.js oder Python, das Sie separat installieren. Ein Onlinedienst, der eine Anmeldung mit einem Konto verlangt, funktioniert noch nicht. Dienste, die einen Schlüssel akzeptieren, funktionieren.
-es Una conexión da al modelo las herramientas de un programa o de un servicio en línea, con el protocolo MCP. Pega en la página Extensiones la dirección, el comando o el bloque JSON que indica su documentación. Muchos de estos programas necesitan Node.js o Python, que se instalan aparte. Un servicio en línea que pide iniciar sesión con una cuenta todavía no funciona. Los que aceptan una clave sí funcionan.
+fr Une connexion donne au modèle les outils d’un programme ou d’un service en ligne, avec le protocole MCP. Collez dans la page Extensions l’adresse, la commande ou le bloc JSON indiqué par sa documentation. Beaucoup de ces programmes ont besoin de Node.js ou de Python, à installer à part. Si un service en ligne demande un compte, le bouton « Se connecter » ouvre sa page dans votre navigateur. Perlia ne voit jamais votre mot de passe. « Se déconnecter » efface la clé reçue. « Outils » montre ce que la connexion sait faire : éteignez ce qui ne vous sert pas, le modèle garde plus de place pour la discussion. Pour Gmail et les autres services de Google, cliquez sur « Connecter » et suivez les étapes : un seul identifiant sert pour tous.
+en A connection gives the model the tools of a program or an online service, with the MCP protocol. In the Extensions page, paste the address, the command or the JSON block given by its documentation. Many of these programs need Node.js or Python, to be installed separately. If an online service asks for an account, the “Sign in” button opens its page in your browser. Perlia never sees your password. “Sign out” deletes the key it was given. “Tools” shows what the connection can do: turn off what you do not need, and the model keeps more room for the chat. For Gmail and the other Google services, click “Connect” and follow the steps: one ID works for all.
+nl Een verbinding geeft het model de hulpmiddelen van een programma of een onlinedienst, met het MCP-protocol. Plak op de pagina Extensies het adres, de opdracht of het JSON-blok uit de documentatie. Veel van deze programma’s hebben Node.js of Python nodig, dat je apart installeert. Als een onlinedienst om een account vraagt, opent de knop “Aanmelden” zijn pagina in je browser. Perlia ziet je wachtwoord nooit. “Afmelden” wist de ontvangen sleutel. “Hulpmiddelen” toont wat de verbinding kan: zet uit wat je niet nodig hebt, dan houdt het model meer ruimte over voor het gesprek. Klik voor Gmail en de andere Google-diensten op “Verbinden” en volg de stappen: één ID werkt voor alle.
+de Eine Verbindung gibt dem Modell die Werkzeuge eines Programms oder eines Onlinedienstes, mit dem MCP-Protokoll. Fügen Sie auf der Seite Erweiterungen die Adresse, den Befehl oder den JSON-Block aus der Dokumentation ein. Viele dieser Programme brauchen Node.js oder Python, das Sie separat installieren. Wenn ein Onlinedienst ein Konto verlangt, öffnet die Schaltfläche „Anmelden“ seine Seite in Ihrem Browser. Perlia sieht Ihr Passwort nie. „Abmelden“ löscht den erhaltenen Schlüssel. „Werkzeuge“ zeigt, was die Verbindung kann: Schalten Sie aus, was Sie nicht brauchen, dann behält das Modell mehr Platz für den Chat. Für Gmail und die anderen Google-Dienste klicken Sie auf „Verbinden“ und folgen den Schritten: Eine Kennung gilt für alle.
+es Una conexión da al modelo las herramientas de un programa o de un servicio en línea, con el protocolo MCP. Pega en la página Extensiones la dirección, el comando o el bloque JSON que indica su documentación. Muchos de estos programas necesitan Node.js o Python, que se instalan aparte. Si un servicio en línea pide una cuenta, el botón «Iniciar sesión» abre su página en tu navegador. Perlia nunca ve tu contraseña. «Cerrar sesión» borra la clave recibida. «Herramientas» muestra lo que sabe hacer la conexión: desactiva lo que no necesites y el modelo tendrá más espacio para la conversación. Para Gmail y los demás servicios de Google, haz clic en «Conectar» y sigue los pasos: un solo identificador sirve para todos.
 
-fr Avant chaque utilisation d’une connexion, la fenêtre montre l’outil et ce qu’il recevra. « Autoriser dans toute la discussion » évite de répéter l’accord pour le même outil. Ce choix n’est pas proposé quand un dossier est ouvert. Tant qu’une connexion est activée, chaque recherche web demande aussi votre accord.
-en Before each use of a connection, the window shows the tool and what it will receive. “Allow for the whole chat” saves you from repeating the approval for the same tool. This choice is not offered when a folder is open. As long as a connection is on, each web search also asks for your approval.
-nl Voor elk gebruik van een verbinding toont het venster het hulpmiddel en wat het ontvangt. Met “Toestaan in het hele gesprek” hoef je voor hetzelfde hulpmiddel niet telkens toestemming te geven. Deze keuze wordt niet aangeboden als er een map open is. Zolang een verbinding aanstaat, vraagt ook elke zoekopdracht op het web je toestemming.
-de Vor jeder Verwendung einer Verbindung zeigt das Fenster das Werkzeug und was es erhält. Mit „Im ganzen Chat erlauben“ müssen Sie die Zustimmung für dasselbe Werkzeug nicht wiederholen. Diese Auswahl gibt es nicht, wenn ein Ordner geöffnet ist. Solange eine Verbindung eingeschaltet ist, braucht auch jede Websuche Ihre Zustimmung.
-es Antes de cada uso de una conexión, la ventana muestra la herramienta y lo que va a recibir. «Permitir en toda la conversación» evita repetir el permiso para la misma herramienta. Esta opción no se ofrece cuando hay una carpeta abierta. Mientras una conexión está activada, cada búsqueda web también te pide permiso.
+fr Avant chaque utilisation d’une connexion, la fenêtre montre l’outil et ce qu’il recevra. « Autoriser dans toute la discussion » évite de répéter l’accord pour le même outil. Ce choix n’est pas proposé quand un dossier est ouvert. Quand une connexion a lu des données privées, une recherche web demande aussi votre accord.
+en Before each use of a connection, the window shows the tool and what it will receive. “Allow for the whole chat” saves you from repeating the approval for the same tool. This choice is not offered when a folder is open. When a connection has read private data, a web search also asks for your approval.
+nl Voor elk gebruik van een verbinding toont het venster het hulpmiddel en wat het ontvangt. Met “Toestaan in het hele gesprek” hoef je voor hetzelfde hulpmiddel niet telkens toestemming te geven. Deze keuze wordt niet aangeboden als er een map open is. Als een verbinding privégegevens heeft gelezen, vraagt ook een zoekopdracht op het web je toestemming.
+de Vor jeder Verwendung einer Verbindung zeigt das Fenster das Werkzeug und was es erhält. Mit „Im ganzen Chat erlauben“ müssen Sie die Zustimmung für dasselbe Werkzeug nicht wiederholen. Diese Auswahl gibt es nicht, wenn ein Ordner geöffnet ist. Wenn eine Verbindung private Daten gelesen hat, braucht auch eine Websuche Ihre Zustimmung.
+es Antes de cada uso de una conexión, la ventana muestra la herramienta y lo que va a recibir. «Permitir en toda la conversación» evita repetir el permiso para la misma herramienta. Esta opción no se ofrece cuando hay una carpeta abierta. Cuando una conexión ha leído datos privados, una búsqueda web también te pide permiso.
+
+fr Le mode automatique
+en Automatic mode
+nl De automatische modus
+de Der Automatikmodus
+es El modo automático
+
+fr Sous votre question, « Accord demandé » devient « Mode automatique » d’un clic. Le modèle cherche alors sur le web et lit avec vos connexions sans attendre. Il demande toujours avant de changer un fichier, et avant un outil qui n’est pas déclaré en lecture seule par son auteur. Il demande aussi une fois par discussion avant d’envoyer ailleurs ce qu’il a pu lire dans vos fichiers ou vos comptes.
+en Below your question, one click turns “Ask first” into “Automatic mode”. The model then searches the web and reads with your connections without waiting. It always asks before changing a file, and before a tool that its author does not declare as read-only. It also asks once per chat before sending elsewhere what it may have read in your files or your accounts.
+nl Onder je vraag verander je “Eerst vragen” met één klik in “Automatische modus”. Het model zoekt dan op het web en leest via je verbindingen zonder te wachten. Het vraagt het altijd voor het een bestand wijzigt en voor een hulpmiddel dat de maker niet als alleen-lezen aangeeft. Het vraagt het ook één keer per gesprek voor het ergens anders heen stuurt wat het in je bestanden of accounts heeft kunnen lezen.
+de Unter Ihrer Frage wird aus „Vorher fragen“ mit einem Klick „Automatikmodus“. Das Modell sucht dann im Web und liest über Ihre Verbindungen, ohne zu warten. Es fragt immer, bevor es eine Datei ändert, und vor einem Werkzeug, das sein Anbieter nicht als schreibgeschützt angibt. Es fragt auch einmal pro Chat, bevor es anderswohin sendet, was es in Ihren Dateien oder Konten gelesen haben kann.
+es Bajo tu pregunta, «Pedir permiso» pasa a «Modo automático» con un clic. El modelo busca entonces en la web y lee con tus conexiones sin esperar. Siempre pregunta antes de modificar un archivo y antes de una herramienta que su autor no declara como de solo lectura. También pregunta una vez por conversación antes de enviar a otro lugar lo que haya podido leer en tus archivos o tus cuentas.
 
 fr Prudence
 en Caution
@@ -4823,11 +5239,11 @@ nl Voorzichtigheid
 de Vorsicht
 es Prudencia
 
-fr Un programme connecté a les mêmes droits que vous sur ce PC, et il peut donner au modèle plus de pouvoirs que Perlia seul, par exemple celui de supprimer un fichier. Un service en ligne peut garder ce qu’il reçoit. N’ajoutez que ce dont vous connaissez l’origine. Vos clés sont enregistrées chiffrées, pour votre compte Windows seulement.
-en A connected program has the same rights as you on this PC, and it can give the model more power than Perlia alone, for example the power to delete a file. An online service may keep what it receives. Only add things whose origin you know. Your keys are saved encrypted, for your Windows account only.
-nl Een verbonden programma heeft dezelfde rechten als jij op deze pc, en het kan het model meer macht geven dan Perlia alleen, bijvoorbeeld om een bestand te verwijderen. Een onlinedienst kan bewaren wat hij ontvangt. Voeg alleen toe waarvan je de herkomst kent. Je sleutels worden versleuteld opgeslagen, alleen voor jouw Windows-account.
-de Ein verbundenes Programm hat auf diesem PC dieselben Rechte wie Sie, und es kann dem Modell mehr Möglichkeiten geben als Perlia allein, zum Beispiel eine Datei zu löschen. Ein Onlinedienst kann behalten, was er empfängt. Fügen Sie nur hinzu, was Sie kennen. Ihre Schlüssel werden verschlüsselt gespeichert, nur für Ihr Windows-Konto.
-es Un programa conectado tiene los mismos derechos que tú en este PC, y puede dar al modelo más poder que Perlia solo, por ejemplo el de eliminar un archivo. Un servicio en línea puede conservar lo que recibe. Añade solo aquello cuyo origen conozcas. Tus claves se guardan cifradas, solo para tu cuenta de Windows.
+fr Un programme connecté a les mêmes droits que vous sur ce PC, et il peut donner au modèle plus de pouvoirs que Perlia seul, par exemple celui de supprimer un fichier. Un service en ligne peut garder ce qu’il reçoit. N’ajoutez que ce dont vous connaissez l’origine. Un mail ou une page peut contenir de fausses consignes pour le modèle : lisez ce qu’il veut faire avant d’accepter. Vos clés sont enregistrées chiffrées, pour votre compte Windows seulement.
+en A connected program has the same rights as you on this PC, and it can give the model more power than Perlia alone, for example the power to delete a file. An online service may keep what it receives. Only add things whose origin you know. An email or a page may contain false instructions for the model: read what it wants to do before you accept. Your keys are saved encrypted, for your Windows account only.
+nl Een verbonden programma heeft dezelfde rechten als jij op deze pc, en het kan het model meer macht geven dan Perlia alleen, bijvoorbeeld om een bestand te verwijderen. Een onlinedienst kan bewaren wat hij ontvangt. Voeg alleen toe waarvan je de herkomst kent. Een e-mail of pagina kan valse instructies voor het model bevatten: lees wat het wil doen voordat je akkoord gaat. Je sleutels worden versleuteld opgeslagen, alleen voor jouw Windows-account.
+de Ein verbundenes Programm hat auf diesem PC dieselben Rechte wie Sie, und es kann dem Modell mehr Möglichkeiten geben als Perlia allein, zum Beispiel eine Datei zu löschen. Ein Onlinedienst kann behalten, was er empfängt. Fügen Sie nur hinzu, was Sie kennen. Eine E-Mail oder eine Seite kann falsche Anweisungen für das Modell enthalten: Lesen Sie, was es tun möchte, bevor Sie zustimmen. Ihre Schlüssel werden verschlüsselt gespeichert, nur für Ihr Windows-Konto.
+es Un programa conectado tiene los mismos derechos que tú en este PC, y puede dar al modelo más poder que Perlia solo, por ejemplo el de eliminar un archivo. Un servicio en línea puede conservar lo que recibe. Añade solo aquello cuyo origen conozcas. Un correo o una página puede contener instrucciones falsas para el modelo: lee lo que quiere hacer antes de aceptar. Tus claves se guardan cifradas, solo para tu cuenta de Windows.
 
 fr Travailler avec Claude Code
 en Work with Claude Code

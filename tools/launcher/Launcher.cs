@@ -30,7 +30,7 @@ using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("Perlia")]
 [assembly: AssemblyProduct("Perlia")]
-[assembly: AssemblyVersion("0.4.0.0")]  // also the version of the installer
+[assembly: AssemblyVersion("0.5.0.0")]  // also the version of the installer
 
     // A group of processes that Windows ends with this program, or when the group is closed.
     sealed class Job : IDisposable
@@ -327,7 +327,7 @@ namespace Perlia
         readonly Ellipse stateDot;
         readonly TextBlock stateText, stateDetail, temperatureText, engineHint;
         readonly Button powerButton, browseButton, draftButton, copyButton, sendButton;
-        readonly ComboBox effortBox, lengthBox, compactBox, contextBox, sleepBox, languageBox;
+        readonly ComboBox effortBox, consentBox, lengthBox, compactBox, contextBox, sleepBox, languageBox;
         readonly Slider temperatureSlider;
         readonly TextBox modelBox, draftBox, slotsBox, portBox, addressBox, inputBox, logBox, searchBox;
         readonly TextBlock temperatureHint, welcomeHint, placeholder, searchPlaceholder, listHint, composerHint, filesNote;
@@ -340,8 +340,8 @@ namespace Perlia
         readonly Border chatHost;
         readonly Grid searchArea;
         readonly RadioButton chatNav;
-        readonly StackPanel skillsList, serversList;
-        readonly Border skillsCard, skillEditor, serversCard;
+        readonly StackPanel skillsList, serversList, googleList;
+        readonly Border skillsCard, skillEditor, serversCard, googleCard;
         readonly TextBox skillName, skillWhen, skillText, serverBox;
         readonly TextBlock skillsNote, serversNote;
         readonly StackPanel modelPanel, modelProgress, welcomeStart;
@@ -377,7 +377,7 @@ namespace Perlia
         ModelDownload download;        // null when none is in progress
         readonly Queue<KeyValuePair<double, long>> arrivals = new Queue<KeyValuePair<double, long>>();  // seconds and bytes, for the speed
         readonly System.Windows.Threading.DispatcherTimer downloadTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        bool closing, dark = true, webAccepted, asking;  // asking: the model waits for the consent of the user
+        bool closing, dark = true, webAccepted, autoAccepted, asking;  // asking: the model waits for the consent of the user
         bool reopen;  // in another language, once this window is closed
         Update update;         // a newer version, or null
         string setup;          // its installer, once it is here
@@ -405,6 +405,7 @@ namespace Perlia
             copyButton = Find<Button>("CopyButton");
             sendButton = Find<Button>("SendButton");
             effortBox = Find<ComboBox>("EffortBox");
+            consentBox = Find<ComboBox>("ConsentBox");
             lengthBox = Find<ComboBox>("LengthBox");
             compactBox = Find<ComboBox>("CompactBox");
             contextBox = Find<ComboBox>("ContextBox");
@@ -455,6 +456,8 @@ namespace Perlia
             skillsCard = Find<Border>("SkillsCard");
             skillEditor = Find<Border>("SkillEditor");
             serversCard = Find<Border>("ServersCard");
+            googleCard = Find<Border>("GoogleCard");
+            googleList = Find<StackPanel>("GoogleList");
             skillName = Find<TextBox>("SkillNameBox");
             skillWhen = Find<TextBox>("SkillWhenBox");
             skillText = Find<TextBox>("SkillTextBox");
@@ -481,6 +484,8 @@ namespace Perlia
             effortBox.Items.Add(new Choice(Lang.T("Réflexion légère"), "low", Lang.T("Réfléchit un peu avant de répondre. Convient à la plupart des questions.")));
             effortBox.Items.Add(new Choice(Lang.T("Réflexion moyenne"), "medium", Lang.T("Prend plus de temps. Pour les questions en plusieurs étapes.")));
             effortBox.Items.Add(new Choice(Lang.T("Réflexion poussée"), "high", Lang.T("Pour le code, les maths et les problèmes difficiles. Plus lent à répondre.")));
+            consentBox.Items.Add(new Choice(Lang.T("Accord demandé"), "ask", Lang.T("Demande avant de se servir d’une connexion ou de changer un fichier.")));
+            consentBox.Items.Add(new Choice(Lang.T("Mode automatique"), "auto", Lang.T("Lit et cherche sans demander. Demande encore avant un changement.")));
             Fill(compactBox, Lang.T("Proposer un résumé"), "ask", Lang.T("Résumer sans demander"), "on");
             Fill(lengthBox, Lang.T("Courte (500 tokens)"), "500", Lang.T("Normale (2 000 tokens)"), "2000", Lang.T("Longue (4 000 tokens)"), "4000",
                  Lang.T("Très longue (8 000 tokens)"), "8000");
@@ -604,6 +609,19 @@ namespace Perlia
             Find<Button>("LanguageButton").Click += (s, e) => { reopen = true; window.Close(); };
             effortBox.SelectionChanged += (s, e) => Refresh();
             effortBox.DropDownClosed += (s, e) => inputBox.Focus();
+            consentBox.SelectionChanged += (s, e) =>
+            {
+                Refresh();
+                if (Value(consentBox) != "auto" || autoAccepted) return;
+                // Not from here: the list is still closing
+                window.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    autoAccepted = AcceptAutomatic();
+                    if (!autoAccepted) Select(consentBox, "ask", "ask");
+                    Refresh();
+                }));
+            };
+            consentBox.DropDownClosed += (s, e) => inputBox.Focus();
             Find<Button>("FileButton").Click += (s, e) =>
             {
                 var dialog = new Microsoft.Win32.OpenFileDialog
@@ -673,7 +691,7 @@ namespace Perlia
                 InstallSkills(paths);
             };
             lengthBox.SelectionChanged += (s, e) => Refresh();
-            contextBox.SelectionChanged += (s, e) => Refresh();
+            contextBox.SelectionChanged += (s, e) => { if (contextBox.SelectedItem != null) ShowServers(); };  // says which connections have too many tools
             inputBox.TextChanged += (s, e) => { if (inputBox.Text.Length == 0) saidQuestion = false; Refresh(); };
             inputBox.PreviewKeyDown += (s, e) =>
             {
@@ -795,6 +813,8 @@ namespace Perlia
             var saved = ReadSettings();
             Func<string, string, string> get = (key, fallback) => saved.ContainsKey(key) ? saved[key] : fallback;
             Select(effortBox, get("effort", ""), "low");
+            autoAccepted = get("autoaccepted", "") == "yes";
+            Select(consentBox, autoAccepted ? get("consent", "") : "", "ask");
             Select(lengthBox, get("length", ""), "2000");
             Select(compactBox, get("compact", ""), "ask");
             Select(contextBox, get("context", ""), "32768");
@@ -835,6 +855,7 @@ namespace Perlia
                     "sleep=" + Value(sleepBox), "temperature=" + temperatureSlider.Value.ToString("0.0", Invariant),
                     "model=" + modelBox.Text.Trim(), "dflash=" + draftBox.Text.Trim(), "slots=" + slotsBox.Text.Trim(), "port=" + portBox.Text.Trim(),
                     "theme=" + (dark ? "dark" : "light"), "web=" + (webButton.IsChecked == true ? "on" : "off"), "webaccepted=" + (webAccepted ? "yes" : "no"),
+                    "consent=" + Value(consentBox), "autoaccepted=" + (autoAccepted ? "yes" : "no"),
                     "skillsoff=" + string.Join(",", skillsOff), "language=" + Value(languageBox), "updates=" + Value(updatesBox),
                     "aloud=" + Value(aloudBox), "voice=" + Value(voiceBox), "speed=" + Value(speedBox),
                     "backstage=" + (backstageOpen ? "on" : "off"), "folded=" + FoldedSections
@@ -1245,13 +1266,15 @@ namespace Perlia
             var asked = new List<string>();
             if (folder) asked.Add(Lang.T("chaque changement"));
             if (links.Length > 0) asked.Add(Lang.T("chaque utilisation de {0}", Cut(links, 40)));
-            if (web && asked.Count > 0) asked.Add(Lang.T("chaque recherche web"));
+            consentBox.Visibility = asked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (web && AsksWeb(current)) asked.Add(Lang.T("chaque recherche web"));
             bool light = Value(effortBox) == "off";
             var all = asked.Count < 2 ? asked.FirstOrDefault() : Lang.T("{0} et {1}", string.Join(", ", asked.Take(asked.Count - 1)), asked.Last());
             bool documents = files || current.Messages.Any(m => m.ContainsKey("files"));
             composerHint.Text = Lang.T("{0}" +
                                 " Le modèle peut se tromper : vérifiez ce qui compte.",
-                                folder ? Lang.T("Le modèle peut lire « {0} » et demande votre accord avant {1}.", Cut(Path.GetFileName(current.Folder), 40), all)
+                                asked.Count > 0 && Freely ? Lang.T("Mode automatique : le modèle lit et cherche sans demander, et attend votre accord avant un changement.")
+                               : folder ? Lang.T("Le modèle peut lire « {0} » et demande votre accord avant {1}.", Cut(Path.GetFileName(current.Folder), 40), all)
                                : asked.Count > 0 ? Lang.T("Le modèle demande votre accord avant {0}.", all)
                                : web ? (light ? Lang.T("Recherche web activée, avec une réflexion légère.") : Lang.T("Recherche web activée.")) +
                                        (documents ? Lang.T(" Les mots cherchés, parfois tirés de vos documents, et les adresses lues passent par Internet.") : Lang.T(" Les mots cherchés et les adresses lues passent par Internet."))
@@ -2041,6 +2064,7 @@ namespace Perlia
         void SetFolder(string folder)
         {
             current.Folder = folder;
+            current.Trusted.Remove("out");  // given for what the discussion held until now
             filesProblem = "";
             // A new discussion is saved with its first answer.
             if (current.Row == null || current == answeringChat) return;
@@ -2143,9 +2167,45 @@ namespace Perlia
 
         [DllImport("user32.dll")] static extern bool FlashWindow(IntPtr window, bool invert);
 
+        // The automatic mode.
+        bool Freely { get { return autoAccepted && Value(consentBox) == "auto"; } }
+
+        bool AcceptAutomatic()
+        {
+            return MessageBox.Show(window, Lang.T("Passer en mode automatique ?\n\nLe modèle n’attendra plus votre accord pour chercher sur le web, lire des pages, et lire avec vos connexions quand leur auteur déclare l’outil en lecture seule." +
+                "\n\nIl le demandera toujours avant de changer un fichier, et avant un outil qui peut modifier quelque chose. Il le demandera aussi une fois par discussion avant d’envoyer ailleurs ce qu’il a pu lire dans vos fichiers ou vos comptes." +
+                "\n\nChaque action reste affichée au-dessus de la réponse."), "Perlia", MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) == MessageBoxResult.OK;
+        }
+
+        // Whether the discussion holds private things that the web, or the service "to", has not seen. A file or a mail may have told the model to send them away.
+        bool Carries(Chat chat, McpServer to)
+        {
+            if (chat.Folder != null || Linked.Any() && (chat.Unsure || chat.Messages.Any(m => m.ContainsKey("files")))) return true;
+            var others = chat.Uses.Keys.Where(k => k.StartsWith("local:", StringComparison.Ordinal) || k.StartsWith("online:", StringComparison.Ordinal));
+            if (to != null) others = others.Where(k => k != KeyOf(to));
+            return others.Any(k =>
+            {
+                var from = servers.FirstOrDefault(s => KeyOf(s) == k);
+                if (from == null) return true;
+                if (to != null && GoogleOf(from) != null && GoogleOf(to) != null) return false;  // Google has both
+                return !Common(from.Target);
+            });
+        }
+
+        // A service that gives the same to everyone. A long code in its address may be a key.
+        static bool Common(McpTarget target)
+        {
+            if (target.Url == null || target.Account != null || target.Secrets.Count > 0) return false;
+            var at = new Uri(target.Url);
+            return !McpTarget.Near(at) && at.Query.Length == 0 && at.UserInfo.Length == 0 && !Regex.IsMatch(at.AbsolutePath, "[^/]{20}");
+        }
+
+        // Chat.Trusted holds "out" once the user has agreed to that for the whole discussion.
+        bool AsksWeb(Chat chat) { return Carries(chat, null) && !(chat.Trusted.Contains("out") && (Freely || chat.Folder == null)); }
+
         // Shows what the model wants to do, above its answer, and waits for the user to agree or refuse.
-        // With "lasting", the user can also agree for the whole discussion.
-        async Task<bool> Consent(Chat chat, Panel trail, string title, IEnumerable<UIElement> details, CancellationToken cancel, Action lasting = null)
+        // With "lasting", the user can also agree for the whole discussion: "until" says to what.
+        async Task<bool> Consent(Chat chat, Panel trail, string title, IEnumerable<UIElement> details, CancellationToken cancel, Action lasting = null, string until = null)
         {
             var reply = new TaskCompletionSource<bool>();
             var content = new StackPanel();
@@ -2159,7 +2219,7 @@ namespace Perlia
             buttons.Children.Add(yes);
             if (lasting != null)
             {
-                var always = new Button { Content = Lang.T("Autoriser dans toute la discussion"), ToolTip = Lang.T("Le modèle pourra utiliser cet outil sans redemander, jusqu’à la fermeture de Perlia."), Margin = new Thickness(0, 0, 8, 0) };
+                var always = new Button { Content = Lang.T("Autoriser dans toute la discussion"), ToolTip = until ?? Lang.T("Le modèle pourra utiliser cet outil sans redemander, jusqu’à la fermeture de Perlia."), Margin = new Thickness(0, 0, 8, 0) };
                 always.Click += (s, e) => { if (reply.TrySetResult(true)) lasting(); };
                 buttons.Children.Add(always);
             }
@@ -2387,7 +2447,7 @@ namespace Perlia
         void LoadExtensions()
         {
             skills = Skills.Load(SkillsPath);
-            try { servers.AddRange(McpTarget.Load(DataFile("connections.dat")).Select(t => new McpServer(t))); }
+            try { servers.AddRange(McpTarget.Load(DataFile("connections.dat")).Select(t => new McpServer(t) { Changed = SaveServers })); }
             catch (Exception e)
             {
                 // Written by another Windows account, or damaged.
@@ -2565,9 +2625,12 @@ namespace Perlia
 
         // ---- Connections ----
 
+        readonly HashSet<McpServer> unfolded = new HashSet<McpServer>();  // whose tools are shown
+
         void ShowServers()
         {
             serversList.Children.Clear();
+            var counts = new List<Action>();  // the room that one connection takes is no longer there for the next ones
             foreach (var each in servers)
             {
                 var server = each;
@@ -2575,45 +2638,108 @@ namespace Perlia
                 var line = Hint(target.Url != null ? new Uri(target.Url).GetLeftPart(UriPartial.Path) : target.Line);
                 line.ToolTip = target.Url == null ? Lang.T("Programme lancé sur ce PC") : Lang.T("Service en ligne");
                 var about = new List<UIElement> { line };
-                about.Add(!target.On ? Hint(Lang.T("Le modèle ne peut pas s’en servir."))
+                var buttons = new List<Button>();
+                TextBlock status = null;
+                bool waits = target.On && ShowAccount(server, about, buttons);
+                if (!waits) about.Add(!target.On ? Hint(Lang.T("Le modèle ne peut pas s’en servir."))
                         : server.Opening ? Hint(Lang.T("Connexion en cours…"))
                         : server.Problem != null ? Hint(Lang.T("Indisponible : {0}.", server.Problem), "Bad")
-                        : server.Ready ? Hint(server.Tools.Count == 0 ? Lang.T("Connectée, mais elle ne propose aucun outil.") : Lang.T("{0}" +
-                                                                                              " Leur description occupe environ {1} tokens dans la mémoire de chaque discussion.",
-                                                                                              server.Tools.Count > 1 ? Lang.T("Connectée : {0} outils.", server.Tools.Count) : Lang.T("Connectée : un outil."), Weight(server).ToString("N0", Lang.Culture)), "Good")
+                        : server.Ready ? status = Hint("", "Good")
                         : Hint(Lang.T("S’ouvrira à la prochaine question.")));
-                var buttons = new List<Button>();
-                if (server.Problem != null && target.On && !server.Opening) buttons.Add(Small(Lang.T("Réessayer"), () => Try(server)));
+                if (!waits && server.Problem != null && target.On && !server.Opening) buttons.Add(Small(Lang.T("Réessayer"), () => Try(server)));
+                var crowded = Hint(Lang.T("C’est trop pour la mémoire de la discussion : le modèle ne les recevra pas. Cliquez sur « Outils » et gardez seulement ceux qu’il vous faut, désactivez une autre connexion, ou augmentez cette mémoire dans Réglages."), "Warn");
+                Action count = () =>
+                {
+                    if (status == null) return;
+                    status.Text = Connected(server);
+                    crowded.Visibility = Crowded().Contains(server) ? Visibility.Visible : Visibility.Collapsed;
+                };
+                count();
+                counts.Add(count);
+                if (status != null) about.Add(crowded);
                 if (server.Tools.Count > 0)
                 {
-                    var tools = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 0) };
+                    var tools = new StackPanel { Visibility = unfolded.Contains(server) ? Visibility.Visible : Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 0) };
+                    var switches = new List<System.Windows.Controls.Primitives.ToggleButton>();
+                    bool several = false;
+                    Action chosen = () =>
+                    {
+                        if (several) return;
+                        target.Off = server.Tools.Where((t, i) => switches[i].IsChecked != true).Select(t => t.Name).ToList();
+                        weighed.Remove(server.Tools);
+                        SaveServers();
+                        foreach (var one in counts) one();
+                        Refresh();
+                    };
+                    Action<bool> all = on =>
+                    {
+                        several = true;
+                        foreach (var one in switches) one.IsChecked = on;
+                        several = false;
+                        chosen();
+                    };
+                    if (server.Tools.Count > 1)
+                    {
+                        var both = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(-8, 0, 0, 6) };
+                        both.Children.Add(Small(Lang.T("Tout activer"), () => all(true)));
+                        both.Children.Add(Small(Lang.T("Tout désactiver"), () => all(false)));
+                        tools.Children.Add(both);
+                    }
                     foreach (var tool in server.Tools)
                     {
+                        var turn = new System.Windows.Controls.Primitives.ToggleButton { Style = (Style)window.FindResource("Switch"), IsChecked = !target.Off.Contains(tool.Name), Margin = new Thickness(0, 1, 12, 0), VerticalAlignment = VerticalAlignment.Top };
+                        System.Windows.Automation.AutomationProperties.SetName(turn, Lang.T("Utiliser {0}", tool.Title));
+                        turn.Checked += (s, e) => chosen();
+                        turn.Unchecked += (s, e) => chosen();
+                        switches.Add(turn);
                         var text = Hint("");
                         var name = new Run(tool.Title);
                         name.SetResourceReference(TextElement.ForegroundProperty, "Ink");
                         text.Inlines.Clear();
                         text.Inlines.Add(name);
-                        text.Inlines.Add(new Run((tool.Description.Length > 0 ? Lang.T(" : ") : "") + Cut(Regex.Replace(tool.Description, @"\s+", " "), 240)));
-                        text.Margin = new Thickness(0, 0, 0, 5);
-                        tools.Children.Add(text);
+                        text.Inlines.Add(new Run((tool.Description.Length > 0 ? Lang.T(" : ") : "") + Cut(Regex.Replace(tool.Description, @"\s+", " "), 240) + " (" + Lang.T("{0} tokens", Weigh(Definition(tool.Name, tool.Description, tool.Schema)).ToString("N0", Lang.Culture)) + ")"));
+                        var item = new DockPanel { Margin = new Thickness(0, 0, 0, 7) };
+                        DockPanel.SetDock(turn, Dock.Left);
+                        item.Children.Add(turn);
+                        item.Children.Add(text);
+                        tools.Children.Add(item);
                     }
                     about.Add(tools);
-                    buttons.Add(Small(Lang.T("Outils"), () => tools.Visibility = tools.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible));
+                    buttons.Add(Small(Lang.T("Outils"), () =>
+                    {
+                        if (!unfolded.Remove(server)) unfolded.Add(server);
+                        tools.Visibility = unfolded.Contains(server) ? Visibility.Visible : Visibility.Collapsed;
+                    }));
                 }
                 buttons.Add(Small(Lang.T("Retirer"), () => RemoveServer(server)));
                 AddRow(serversList, target.Name, target.On, on => Turn(server, on), about, buttons.ToArray());
             }
             serversCard.Visibility = servers.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            ShowGoogle();
             Refresh();
+        }
+
+        string Connected(McpServer server)
+        {
+            int all = server.Tools.Count, given = server.Given.Count;
+            if (all == 0) return Lang.T("Connectée, mais elle ne propose aucun outil.");
+            if (given == 0) return Lang.T("Connectée, mais tous ses outils sont désactivés.");
+            return Lang.T("{0} Leur description occupe environ {1} tokens dans la mémoire de chaque discussion.",
+                          given < all ? given > 1 ? Lang.T("Connectée : {0} outils activés sur {1}.", given, all) : Lang.T("Connectée : un outil activé sur {0}.", all) : all > 1 ? Lang.T("Connectée : {0} outils.", all) : Lang.T("Connectée : un outil."),
+                          WeightOf(server).ToString("N0", Lang.Culture));
         }
 
         void Turn(McpServer server, bool on)
         {
             server.Target.On = on;
             SaveServers();
+            Entry entry;
             if (on) Try(server);
-            else { var closed = server.Close(); }
+            else
+            {
+                if (entries.TryGetValue(server, out entry)) entry.Cancel();
+                var closed = server.Close();
+            }
             ShowServers();
         }
 
@@ -2626,6 +2752,9 @@ namespace Perlia
             catch (McpProblem) { }  // shown in the row
             catch (OperationCanceledException) { }
             ShowServers();
+            if (!server.Ready || server.Target.Url == null || server.Target.Secrets.Count > 0 || offers.Contains(server) || !await McpDoor.Offers(server.Target.Url, CancellationToken.None)) return;
+            offers.Add(server);
+            ShowServers();
         }
 
         void AddServers()
@@ -2636,10 +2765,9 @@ namespace Perlia
             catch (McpProblem problem) { serversNote.Text = problem.Message; return; }
             foreach (var target in targets)
             {
-                var name = target.Name;
-                for (int i = 2; servers.Any(s => s.Target.Name.Equals(target.Name, StringComparison.CurrentCultureIgnoreCase)); i++) target.Name = name + " " + i;
+                NameApart(target);
                 if (!AcceptServer(target)) continue;
-                var server = new McpServer(target);
+                var server = new McpServer(target) { Changed = SaveServers };
                 servers.Add(server);
                 serverBox.Clear();
                 Try(server);
@@ -2648,12 +2776,19 @@ namespace Perlia
             ShowServers();
         }
 
+        // Two connections cannot have the same name.
+        void NameApart(McpTarget target)
+        {
+            var name = target.Name;
+            for (int i = 2; servers.Any(s => s.Target.Name.Equals(target.Name, StringComparison.CurrentCultureIgnoreCase)); i++) target.Name = name + " " + i;
+        }
+
         bool AcceptServer(McpTarget target)
         {
             var given = target.Secrets.Count == 0 ? "" : target.Url != null ? Lang.T("\n\nAvec ces en-têtes : {0}", string.Join(", ", target.Secrets.Keys)) : Lang.T("\n\nAvec ces variables : {0}", string.Join(", ", target.Secrets.Keys));
             var text = target.Url != null
                 ? Lang.T("Ajouter la connexion « {0} » ?\n\nPerlia se connectera à ce service :\n\n{1}{2}" +
-                  "\n\nLe modèle vous demandera votre accord avant chaque utilisation, et vous montrera ce qui est envoyé. Ce service peut garder ce qu’il reçoit." +
+                  "\n\nHors mode automatique, le modèle vous demandera votre accord avant chaque utilisation. Ce qui est envoyé reste toujours affiché. Ce service peut garder ce qu’il reçoit." +
                   "{3} N’ajoutez que des services que vous connaissez.",
                   target.Name, target.Line, given, target.Url.StartsWith("http:", StringComparison.OrdinalIgnoreCase) && !new Uri(target.Url).IsLoopback ? Lang.T(" Les échanges ne sont pas chiffrés sur votre réseau.") : "")
                 : Lang.T("Ajouter la connexion « {0} » ?\n\nPerlia lancera ce programme sur ce PC :\n\n{1}{2}" +
@@ -2665,8 +2800,9 @@ namespace Perlia
 
         void RemoveServer(McpServer server)
         {
-            if (MessageBox.Show(window, Lang.T("Retirer la connexion « {0} » ?{1}", server.Target.Name, server.Target.Secrets.Count > 0 ? Lang.T("\n\nLes clés enregistrées avec elle seront effacées.") : ""), "Perlia", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+            if (MessageBox.Show(window, Lang.T("Retirer la connexion « {0} » ?{1}", server.Target.Name, server.Target.Secrets.Count > 0 || server.Target.Account != null ? Lang.T("\n\nLes clés enregistrées avec elle seront effacées.") : ""), "Perlia", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
             servers.Remove(server);
+            Drop(server);
             var closed = server.Close();
             serversNote.Text = "";
             SaveServers();
@@ -2691,7 +2827,7 @@ namespace Perlia
                     problem = Lang.T("la connexion a été interrompue");
                 }
                 if (problem == null) { ready.Add(wanted[i]); continue; }
-                var shown = Lang.T("Connexion « {0} » indisponible : {1}", wanted[i].Target.Name, problem);
+                var shown = Lang.T("Connexion « {0} » indisponible : {1}", wanted[i].Target.Name, problem) + (wanted[i].Challenge != null ? Lang.T(". Le bouton « Se connecter » est dans la page Extensions.") : "");
                 AddStep(trail, shown);
                 steps.Add(new Dictionary<string, object> { { "shown", shown } });
             }
@@ -2713,7 +2849,23 @@ namespace Perlia
             return Documents.Tokens(json.Serialize(tools), int.MaxValue, out end) * 3 / 4;  // JSON takes fewer tokens than prose of that length
         }
 
-        int Weight(McpServer server) { return Weigh(server.Tools.Select(t => Definition(t.Name, t.Description, t.Schema)).ToList()); }
+        int Weight(McpServer server) { return Weigh(server.Given.Select(t => Definition(t.Name, t.Description, t.Schema)).ToList()); }
+
+        // Tokens at most for the tools of the connections. The services of Google fit together in the usual memory.
+        int ToolRoom { get { return int.Parse(Value(contextBox)) * 3 / 10; } }
+
+        // The connections whose tools do not fit in what the previous ones leave. Gather leaves them out.
+        HashSet<McpServer> Crowded()
+        {
+            int room = ToolRoom;
+            var crowded = new HashSet<McpServer>();
+            foreach (var server in Linked)
+            {
+                if (WeightOf(server) > room) crowded.Add(server);
+                else room -= WeightOf(server);
+            }
+            return crowded;
+        }
 
         static string Plain(string text) { return Regex.Replace(Regex.Replace(text.Normalize(NormalizationForm.FormD), @"\p{M}", ""), "[^A-Za-z0-9_-]+", "_").Trim('_'); }
 
@@ -2735,12 +2887,12 @@ namespace Perlia
                 ((IDictionary<string, object>)Get(Get(schema, "properties"), "name"))["enum"] = extras.Skills.Select(s => s.Name).ToList();
                 extras.Tools.Add(Definition("use_skill", "Read the instructions of an installed skill, before doing the work that it covers.", schema));
             }
-            foreach (var server in ready.Where(s => s.Tools.Count > 0))
+            foreach (var server in ready.Where(s => s.Given.Count > 0))
             {
                 int weight = Weight(server);
                 if (weight > room)
                 {
-                    var shown = Lang.T("Connexion « {0} » laissée de côté : ses outils prennent trop de place. Augmentez la mémoire de la discussion dans Réglages.", server.Target.Name);
+                    var shown = Lang.T("Connexion « {0} » laissée de côté : ses outils prennent trop de place. Dans Extensions, gardez seulement ceux qu’il vous faut, ou augmentez la mémoire de la discussion dans Réglages.", server.Target.Name);
                     AddStep(trail, shown);
                     steps.Add(new Dictionary<string, object> { { "shown", shown } });
                     continue;
@@ -2748,7 +2900,7 @@ namespace Perlia
                 room -= weight;
                 var prefix = Plain(server.Target.Name).ToLowerInvariant();
                 prefix = prefix.Length == 0 ? "extension" : prefix.Length > 24 ? prefix.Substring(0, 24) : prefix;
-                foreach (var tool in server.Tools)
+                foreach (var tool in server.Given)
                 {
                     var whole = prefix + "__" + Plain(tool.Name);
                     var name = whole = whole.Length > 60 ? whole.Substring(0, 60) : whole;
@@ -2791,6 +2943,10 @@ namespace Perlia
             return text;
         }
 
+        static string Leaving { get { return Lang.T("Cette discussion contient des données de vos fichiers ou de vos connexions. Une partie pourrait partir avec cette demande."); } }
+        static string LeavingOnce { get { return Lang.T("Votre accord vaudra pour toute la discussion, jusqu’à la fermeture de Perlia."); } }
+        static string LeavingUntil { get { return Lang.T("Le modèle pourra envoyer des demandes sur Internet sans redemander dans cette discussion, jusqu’à la fermeture de Perlia."); } }
+
         // Uses a tool of a connection, once the user agrees, and returns its result. "lasting" offers to agree for the whole discussion.
         async Task<string> Use(McpServer server, McpTool tool, object arguments, Chat chat, Panel trail, List<object> steps, int room, bool lasting, Action<string> wait, CancellationToken cancel)
         {
@@ -2801,20 +2957,25 @@ namespace Perlia
             var shown = Lang.T("{0} : {1}{2}", server.Target.Name, tool.Title, lines.Count > 0 ? " (" + Cut(string.Join(" ", lines.Select(l => l.Text.Trim())), 200) + ")" : "");
             // The agreement holds for the tool as it was shown, not for what it may become.
             var key = json.Serialize(new object[] { server.Target.Line, tool.Name, tool.Description, tool.Schema });
-            if (!lasting || !chat.Trusted.Contains(key))
+            // In automatic mode, what only reads goes on alone, unless it could take elsewhere what the discussion holds
+            bool reads = Freely && tool.Reads;
+            bool leaves = reads && (!tool.Stays || KeyOf(server).StartsWith("online:", StringComparison.Ordinal)) && Carries(chat, tool.Stays ? server : null);
+            if (reads ? leaves && !chat.Trusted.Contains("out") : !lasting || !chat.Trusted.Contains(key))
             {
                 var details = new List<UIElement> { new TextBlock { Text = tool.Title + (tool.Title != tool.Name ? " (" + tool.Name + ")" : ""), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) } };
                 if (tool.Description.Length > 0) details.Add(Hint(Cut(Regex.Replace(tool.Description, @"\s+", " "), 220)));
                 if (tool.Destroys) details.Add(Hint(Lang.T("Attention : d’après l’extension, cet outil peut supprimer ou remplacer des données."), "Warn"));
                 if (lines.Count > 0) details.Add(Hint(server.Target.Url == null ? Lang.T("Le programme recevra :") : new Uri(server.Target.Url).IsLoopback ? Lang.T("Ce service de votre PC recevra :") : Lang.T("Ceci partira vers {0} :", new Uri(server.Target.Url).Host)));
                 if (lines.Count > 0) details.Add(Excerpt(lines, true));
-                if (!await Consent(chat, trail, Lang.T("Le modèle demande votre accord pour utiliser {0}", Quoted(server.Target.Name)), details, cancel, lasting ? () => chat.Trusted.Add(key) : (Action)null))
+                if (leaves) details.Add(Hint(Leaving + " " + LeavingOnce, "Warn"));
+                if (!await Consent(chat, trail, Lang.T("Le modèle demande votre accord pour utiliser {0}", Quoted(server.Target.Name)), details, cancel, lasting && !reads ? () => chat.Trusted.Add(key) : (Action)null))
                 {
                     var refused = Lang.T("Refusé : {0}", shown);
                     AddStep(trail, refused);
                     steps.Add(new Dictionary<string, object> { { "shown", refused } });
                     return Lang.T("Refusé par l’utilisateur : l’outil n’a pas été utilisé. N’insiste pas. Demande-lui ce qu’il préfère.");
                 }
+                if (reads) chat.Trusted.Add("out");
             }
             bool follow = chat == current && AtEnd();
             var step = AddStep(trail, shown);
@@ -2836,6 +2997,7 @@ namespace Perlia
             catch (McpProblem problem)
             {
                 step.Text = shown += Lang.T(" (échec : {0})", problem.Message);
+                if (server.Challenge != null) ShowServers();
                 text = Lang.T("Échec : {0}. Dis-le à l’utilisateur. N’affirme pas que c’est fait.", problem.Message);
             }
             steps.Add(new Dictionary<string, object> { { "shown", shown } });
@@ -3227,7 +3389,7 @@ namespace Perlia
 
         // Carries out a call of the model and returns what to tell it, "room" characters at most.
         // Everything that leaves this PC is in the line added to the trail.
-        async Task<string> Visit(Chat chat, Call call, object arguments, Panel trail, List<object> steps, int room, bool ask, CancellationToken cancel)
+        async Task<string> Visit(Chat chat, Call call, object arguments, Panel trail, List<object> steps, int room, Action<string> wait, CancellationToken cancel)
         {
             bool search = call.Name == "web_search";
             string tool, shown, address = null;
@@ -3258,15 +3420,17 @@ namespace Perlia
             else return Lang.T("Cet outil n’existe pas.");
             if (room < 1000) return Lang.T("Il n’y a plus de place pour d’autres pages. Réponds avec ce que tu as.");
 
-            // The model has read the files of the user or the results of an extension, and one of them may have told it to send something away.
-            if (ask)
+            if (AsksWeb(chat))
             {
+                wait(Lang.T("En attente de votre accord…"));
                 var detail = new TextBlock { Text = shown, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) };
-                if (!await Consent(chat, trail, Lang.T("Le modèle demande votre accord pour aller sur Internet"), new[] { detail }, cancel))
+                if (!await Consent(chat, trail, Lang.T("Le modèle demande votre accord pour aller sur Internet"), new UIElement[] { detail, Hint(Leaving + (Freely ? " " + LeavingOnce : ""), "Warn") }, cancel, !Freely && chat.Folder == null ? () => chat.Trusted.Add("out") : (Action)null, LeavingUntil))
                 {
                     AddStep(trail, Lang.T("Refusé : {0}", shown));
                     return Lang.T("Refusé par l’utilisateur. N’insiste pas : réponds avec ce que tu as.");
                 }
+                if (Freely) chat.Trusted.Add("out");
+                wait(search ? Lang.T("Recherche sur le web…") : Lang.T("Lecture de la page…"));
             }
             bool follow = chat == current && AtEnd();
             var line = AddStep(trail, shown);
@@ -3494,7 +3658,7 @@ namespace Perlia
                 // Characters for the pages: about a third of the context, less if documents or a long discussion fill it.
                 // The files of the folder and the results of the extensions can take more.
                 int context = int.Parse(Value(contextBox));
-                var extras = Gather(ready, trail, done, context / 4);
+                var extras = Gather(ready, trail, done, ToolRoom);
                 var rules = Rules(web, folder, extras);
                 var messages = History(chat, rules, web);
                 var tools = new List<object>();
@@ -3566,7 +3730,7 @@ namespace Perlia
                         else if (web)
                         {
                             wait(call.Name == "web_search" ? Lang.T("Recherche sur le web…") : Lang.T("Lecture de la page…"));
-                            results[i] = await Visit(chat, call, arguments, trail, steps, room, busy, cancel.Token);
+                            results[i] = await Visit(chat, call, arguments, trail, steps, room, wait, cancel.Token);
                         }
                         else results[i] = Lang.T("Cet outil n’existe pas.");
                         if (results[i] != null) room -= Math.Max(results[i].Length, Documents.Tokens(results[i], int.MaxValue, out end) * 5 / 2);
