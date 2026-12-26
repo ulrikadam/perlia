@@ -63,6 +63,8 @@ Only if you turn it on. The words searched for appear above the answer, and each
 | 💾 **Keep an answer** | One button saves it as a Word document. If it contains a table, another turns it into an Excel workbook. |
 | 🎙️ **Talk and listen** | Dictate your question, listen to the answer. Your voice is neither sent nor recorded. Dictation needs a 0.4 GB model, downloaded on first use. Reading aloud uses the voices of Windows. |
 | 🧩 **Add skills and tools** | A skill is a set of instructions the model follows, written by you or installed. An MCP connection gives it the tools of a program or a service. It asks for your approval before using them. |
+| 📬 **Look into your Google services** | Gmail, Google Calendar, Drive, Tasks and Contacts: one button guides you step by step, and the model can only read. You sign in with your browser, and Perlia never sees your password. Google first asks you to create a free ID, once for all five. |
+| 🛡️ **Choose when it asks** | In automatic mode, the model searches and reads without waiting. It always asks for your approval before changing a file, and once per chat before a search if the chat contains your data. |
 | 🔎 **Find a chat again** | Chats are saved. You can reopen them, search them for a word, correct a question or redo an answer. |
 | 🌍 **In your language** | English, French, Dutch, German and Spanish. Light or dark theme. |
 | 🔄 **Stay up to date** | When a new version comes out, one button installs it and reopens the window. Nothing is installed without your click. |
@@ -122,7 +124,8 @@ A real smaller card also computes more slowly.
 - **On the PC.** The model is downloaded once, from Hugging Face, and so is the dictation model if you use it. After that, without web search or an MCP connection, your chats do not leave the PC.
 - **New versions.** When it opens, Perlia only asks GitHub whether there is one, which you can turn off in Settings. Like any website, GitHub then sees your Internet address.
 - **Web search.** If you turn it on, the words searched for and the addresses read go to the Parallel service (parallel.ai) and are shown above the answer.
-- **MCP connections.** A connection receives what the window shows you before you approve. If it is a program, it has the same rights as you on the PC.
+- **MCP connections.** A connection receives what the window shows you before you approve, or above the answer in automatic mode. If it is a program, it has the same rights as you on the PC.
+- **Google services.** The model reads your emails and files on this PC. Google only sees the requests, such as a search in your emails. The access key is kept encrypted on the PC, and “Sign out” deletes it.
 - **Your chats** are kept unencrypted in `%LOCALAPPDATA%\perlia`.
 
 ## Questions
@@ -130,7 +133,7 @@ A real smaller card also computes more slowly.
 <details>
 <summary><b>Is it free?</b></summary>
 
-Yes. Perlia is open-source software under the Apache 2.0 license, like the model it downloads. There is no account to create and no subscription.
+Yes. Perlia is open-source software under the Apache 2.0 license, like the model it downloads. There is no account to create and no subscription. An account is only used if you link an online service, such as Gmail.
 </details>
 
 <details>

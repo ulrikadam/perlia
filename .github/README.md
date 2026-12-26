@@ -63,6 +63,8 @@ Seulement si vous l’activez. Les mots cherchés s’affichent au-dessus de la 
 | 💾 **Garder une réponse** | Un bouton l’enregistre en document Word. Si elle contient un tableau, un autre en fait un classeur Excel. |
 | 🎙️ **Parler et écouter** | Dictez votre question, écoutez la réponse. Votre voix n’est ni envoyée ni enregistrée. La dictée demande un modèle de 0,4 Go, téléchargé au premier usage. La lecture utilise les voix de Windows. |
 | 🧩 **Ajouter des compétences et des outils** | Une compétence est un mode d’emploi que le modèle suit, écrit par vous ou installé. Une connexion MCP lui donne les outils d’un programme ou d’un service. Il demande votre accord avant de s’en servir. |
+| 📬 **Consulter vos services Google** | Gmail, Google Agenda, Drive, Tasks et Contacts : un bouton vous guide pas à pas, et le modèle peut seulement lire. Vous vous identifiez dans votre navigateur, Perlia ne voit jamais votre mot de passe. Google demande de créer d’abord un identifiant gratuit, une seule fois pour les cinq. |
+| 🛡️ **Choisir quand il demande** | En mode automatique, le modèle cherche et lit sans attendre. Il demande toujours votre accord avant de changer un fichier, et une fois par discussion avant une recherche si elle contient vos données. |
 | 🔎 **Retrouver une discussion** | Elles sont enregistrées. On peut les rouvrir, y chercher un mot, corriger une question ou refaire une réponse. |
 | 🌍 **Dans votre langue** | Français, anglais, néerlandais, allemand et espagnol. Thème clair ou sombre. |
 | 🔄 **Rester à jour** | Quand une nouvelle version paraît, un bouton l’installe et rouvre la fenêtre. Rien ne s’installe sans votre clic. |
@@ -122,7 +124,8 @@ Une vraie carte plus petite calcule aussi moins vite.
 - **Sur le PC.** Le modèle est téléchargé une seule fois, depuis Hugging Face, comme celui de la dictée si vous l’utilisez. Ensuite, sans la recherche web ni connexion MCP, vos discussions ne quittent pas le PC.
 - **Nouvelle version.** À son ouverture, Perlia demande seulement à GitHub s’il en existe une, ce qui se désactive dans Réglages. Comme tout site, GitHub voit alors votre adresse Internet.
 - **Recherche web.** Si vous l’activez, les mots cherchés et les adresses lues partent vers le service Parallel (parallel.ai) et s’affichent au-dessus de la réponse.
-- **Connexions MCP.** Une connexion reçoit ce que la fenêtre vous montre avant votre accord. Si c’est un programme, il a les mêmes droits que vous sur le PC.
+- **Connexions MCP.** Une connexion reçoit ce que la fenêtre vous montre avant votre accord, ou au-dessus de la réponse en mode automatique. Si c’est un programme, il a les mêmes droits que vous sur le PC.
+- **Services Google.** Le modèle lit vos mails et vos fichiers sur ce PC. Google voit seulement les demandes, comme une recherche dans vos mails. La clé d’accès est gardée chiffrée sur le PC, et « Se déconnecter » l’efface.
 - **Vos discussions** sont gardées sans chiffrement dans `%LOCALAPPDATA%\perlia`.
 
 ## Questions fréquentes
@@ -130,7 +133,7 @@ Une vraie carte plus petite calcule aussi moins vite.
 <details>
 <summary><b>Est-ce gratuit ?</b></summary>
 
-Oui. Perlia est un logiciel libre, sous licence Apache 2.0, comme le modèle qu’il télécharge. Il n’y a ni compte à créer, ni abonnement.
+Oui. Perlia est un logiciel libre, sous licence Apache 2.0, comme le modèle qu’il télécharge. Il n’y a ni compte à créer, ni abonnement. Un compte ne sert que si vous reliez un service en ligne, comme Gmail.
 </details>
 
 <details>
