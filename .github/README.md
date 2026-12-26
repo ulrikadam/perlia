@@ -18,6 +18,8 @@ Son nom veut dire **P**rogramme d’**É**change, de **R**édaction et de **L**e
 - **Travailler dans un dossier.** Le modèle range, renomme, corrige et crée des fichiers. Il montre chaque changement et attend votre accord. Tout changement peut être annulé. Il ne peut ni supprimer un fichier, ni lancer un programme.
 - **Chercher sur le web**, si vous l’activez, en citant ses sources.
 - **Ajouter des compétences et des outils.** Une compétence est un mode d’emploi que le modèle suit, écrit par vous ou installé. Une connexion MCP lui donne les outils d’un programme ou d’un service. Il demande votre accord avant de s’en servir.
+- **Voir les coulisses.** Un panneau dépliable, à droite, montre la place prise dans la mémoire de la discussion, la vitesse de la réponse en direct, les outils et connexions utilisés, et ce qui est sorti du PC.
+- **Poursuivre une longue discussion.** Quand sa mémoire est presque pleine, le modèle peut en résumer le début pour faire de la place. Rien ne s’efface de l’écran, et vous pouvez lire le résumé, le corriger ou l’annuler.
 - **Dans votre langue.** La fenêtre existe en français, anglais, néerlandais, allemand et espagnol. Elle prend la langue de Windows, et se change dans Réglages.
 - **Rester à jour.** Quand une nouvelle version paraît, un bouton l’installe et rouvre la fenêtre. Rien ne s’installe sans votre clic.
 
