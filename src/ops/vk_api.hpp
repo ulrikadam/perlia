@@ -327,6 +327,14 @@ struct VkSemaphoreSignalInfo {
     uint64_t semaphore;
     uint64_t value;
 };
+struct VkSemaphoreWaitInfo {
+    uint32_t sType;
+    const void* pNext;
+    VkFlags flags;
+    uint32_t semaphoreCount;
+    const uint64_t* pSemaphores;
+    const uint64_t* pValues;
+};
 struct VkPhysicalDeviceTimelineSemaphoreFeatures {
     uint32_t sType;
     void* pNext;
@@ -376,6 +384,7 @@ struct GpuBuf {
 struct Context {
     VkDevice device{nullptr};
     VkQueue queue{nullptr};
+    VkQueue second{nullptr};  // another queue of the same family for copies in the background, or null
     uint32_t queue_family{0};
     bool require_subgroup32{false};
     void* (*proc)(VkDevice, const char*){nullptr};

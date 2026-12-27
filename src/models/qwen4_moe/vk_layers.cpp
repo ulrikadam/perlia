@@ -8,6 +8,7 @@
 #include "extensa/models/qwen4_moe/shape.hpp"
 #include "../../ops/vk_api.hpp"
 #include "vk_layers_spv.hpp"
+#include "vk_read_ahead.hpp"
 
 #include <immintrin.h>
 
@@ -35,6 +36,8 @@ constexpr uint32_t kLogitRows = 16;                      // tokens per pass of t
 constexpr uint32_t kHeadTile = 8192;                     // lm_head rows per Q6 matrix
 constexpr uint32_t kStagingSlots = 64;                   // experts copied by one or two submissions
 constexpr uint32_t kStreamTokens = kStagingSlots / S::kTopK;  // longest window that runs as one stream
+constexpr uint32_t kCopyBatches = 64;                    // submissions that may wait on the second queue
+constexpr uint64_t kUnsent = UINT64_MAX;                 // time of a copy that waits for send_saves()
 constexpr uint32_t kRamPoolSlots = 512;                 // experts per host memory buffer
 constexpr uint32_t kUnrouted = 0xdead0000u;              // expert ID that the router never returns
 constexpr uint32_t kDraftRing = 4096, kDraftWindow = 2048;  // positions kept and attended by the drafter, as in df_common.glsl
@@ -130,6 +133,7 @@ struct RamSlot {
     Region region;
     uint8_t* host{nullptr};
     int32_t expert{-1};
+    uint64_t saved{0};  // value of `copies_done` once the content is there
 };
 
 struct CacheSlot {
@@ -196,7 +200,7 @@ struct VkLayers::Impl {
 
     // Expert cache. Host writes to the address table happen only while no
     // submission is in flight, or while a stream waits for the host.
-    std::vector<CacheSlot> cache;   // kStagingSlots more than `cache_limit`, so that loads never wait for saves
+    std::vector<CacheSlot> cache;   // kStagingSlots more than `cache_limit`, so that loads need not wait for saves
     std::vector<uint32_t> cache_free, cache_freed;  // slots free now, and free once the moves being planned are done
     uint32_t cached{0}, cache_limit{0};             // experts in `cache`
     std::vector<int32_t> slot_of;   // per expert, -1 when not cached
@@ -206,6 +210,12 @@ struct VkLayers::Impl {
     std::vector<uint32_t> expected;  // experts to preload, most used first
     size_t next_expected{0};
     std::vector<IoReadReq> reads;
+    // The GPU guesses the experts of the next layer by running its router early.
+    ReadAhead ahead;
+    uint64_t guess_routes_at{0};  // in `readback`
+    Region guess_mixed, guess_routes;
+    GpuBuf guess_staging{};
+    uint64_t guess_staging_addr{0};
     std::vector<std::string> shard_paths;
     IoUringStore disk;
     uint64_t epoch{0}, clock{0};
@@ -219,6 +229,19 @@ struct VkLayers::Impl {
     std::vector<uint32_t> ram_free, ram_freed;  // free now, and free once the moves being planned are done
     struct Move { Region from, to; };
     std::vector<Move> moves;
+
+    // With a second queue, evicted experts go to host memory in the background.
+    // Until then their VRAM slots stay closed. Saves slow down loads that run at
+    // the same time, so they leave when the first queue is about to wait for the
+    // disk. Both semaphores are timelines that only the GPU advances.
+    std::vector<Move> saves;       // not sent yet
+    std::vector<uint32_t> saving;  // their places in `ram`
+    std::vector<Move> loads;       // to run in the background during a disk read
+    struct Leaving { uint64_t ready; uint32_t slot; };
+    std::vector<Leaving> leaving;  // closed slots of `cache`, the first to open in front
+    std::array<VkCommandBuffer, kCopyBatches> copy_cmds{};
+    uint64_t work_done{0}, work_value{0};                 // submissions to the first queue: semaphore, and last value sent
+    uint64_t copies_done{0}, copies_sent{0}, copies_seen{0};  // submissions to the second one: the same, and the last value known to be reached
     VkPipelineLayout layout{0};
     std::array<VkPipeline, kPipes> pipes{};
     VkCommandPool cpool{0};
@@ -295,6 +318,8 @@ struct VkLayers::Impl {
     VK_FN(VkResult, vkCreateSemaphore, VkDevice, const VkFenceCreateInfo*, const void*, uint64_t*);
     VK_FN(void, vkDestroySemaphore, VkDevice, uint64_t, const void*);
     VK_FN(VkResult, vkSignalSemaphore, VkDevice, const VkSemaphoreSignalInfo*);
+    VK_FN(VkResult, vkGetSemaphoreCounterValue, VkDevice, uint64_t, uint64_t*);
+    VK_FN(VkResult, vkWaitSemaphores, VkDevice, const VkSemaphoreWaitInfo*, uint64_t);
     VK_FN(VkResult, vkQueueSubmit, VkQueue, uint32_t, const VkSubmitInfo*, VkFence);
     VK_FN(VkResult, vkDeviceWaitIdle, VkDevice);
 #undef VK_FN
@@ -317,7 +342,8 @@ struct VkLayers::Impl {
         GET(vkBeginCommandBuffer); GET(vkEndCommandBuffer); GET(vkCmdBindPipeline); GET(vkCmdPushConstants);
         GET(vkCmdDispatch); GET(vkCmdDispatchIndirect); GET(vkCmdCopyBuffer); GET(vkCmdPipelineBarrier); GET(vkCreateFence);
         GET(vkDestroyFence); GET(vkResetFences); GET(vkWaitForFences); GET(vkQueueSubmit); GET(vkGetFenceStatus);
-        GET(vkCreateSemaphore); GET(vkDestroySemaphore); GET(vkSignalSemaphore); GET(vkDeviceWaitIdle);
+        GET(vkCreateSemaphore); GET(vkDestroySemaphore); GET(vkSignalSemaphore); GET(vkGetSemaphoreCounterValue);
+        GET(vkWaitSemaphores); GET(vkDeviceWaitIdle);
 #undef GET
         return ok;
     }
@@ -413,16 +439,98 @@ struct VkLayers::Impl {
         const VkMemoryBarrier mb{46, nullptr, kShaderWrite | kCopyWrite, kHostRead};
         vkCmdPipelineBarrier(cmd, kCompute | kTransfer, kHost, 0, 1, &mb, 0, nullptr, 0, nullptr);
         const VkFlags all_commands = 0x10000u;
-        const VkTimelineSemaphoreSubmitInfo ti{1000207003, nullptr, 1, &wait_for, 0, nullptr};
-        const VkSubmitInfo si{4, wait_for ? &ti : nullptr, wait_for ? 1u : 0u, &timeline, &all_commands, 1, &cmd, 0, nullptr};
+        const uint32_t waits = wait_for ? 1 : 0, signals = saves_apart() ? 1 : 0;
+        const uint64_t reached = work_value + signals;
+        const VkTimelineSemaphoreSubmitInfo ti{1000207003, nullptr, waits, &wait_for, signals, &reached};
+        const VkSubmitInfo si{4, waits + signals ? &ti : nullptr, waits, &timeline, &all_commands, 1, &cmd, signals, &work_done};
         if (vkEndCommandBuffer(cmd) != 0 || (last && vkResetFences(ctx.device, 1, &fence) != 0) ||
             vkQueueSubmit(ctx.queue, 1, &si, last ? fence : 0) != 0) {
             err = "Vulkan layer submission failed";
             lost = true;
             return false;
         }
+        work_value = reached;
         ++submissions;
         pending = last;
+        return true;
+    }
+
+    bool saves_apart() const { return ctx.second && !ram.empty(); }
+
+    // Copy experts in the background once the first queue has reached `after`.
+    // Its commands up to there may still read the host slots.
+    bool send_copies(std::vector<Move>& list, uint64_t after, std::string& err) {
+        if (list.empty()) return true;
+        const uint64_t value = copies_sent + 1;
+        if (value > kCopyBatches && !await_copies(value - kCopyBatches, err)) return false;
+        const VkCommandBuffer cb = copy_cmds[value % kCopyBatches];
+        const VkCommandBufferBeginInfo info{42, nullptr, 0x1u, nullptr};
+        const VkFlags all_commands = 0x10000u;
+        const VkTimelineSemaphoreSubmitInfo ti{1000207003, nullptr, 1, &after, 1, &value};
+        const VkSubmitInfo si{4, &ti, 1, &work_done, &all_commands, 1, &cb, 1, &copies_done};
+        bool ok = vkBeginCommandBuffer(cb, &info) == 0;
+        if (ok) {
+            const VkMemoryBarrier mb{46, nullptr, kCopyWrite, kCopyRead | kCopyWrite};  // earlier copies may use the same slots
+            vkCmdPipelineBarrier(cb, kTransfer, kTransfer, 0, 1, &mb, 0, nullptr, 0, nullptr);
+            for (const auto& [from, to] : list) {
+                const VkBufferCopy part{from.offset, to.offset, S::kExpertSlotBytes};
+                vkCmdCopyBuffer(cb, from.buf, to.buf, 1, &part);
+            }
+            ok = vkEndCommandBuffer(cb) == 0 && vkQueueSubmit(ctx.second, 1, &si, 0) == 0;
+        }
+        if (!ok) {
+            err = "Vulkan expert copy failed";
+            lost = true;
+            return false;
+        }
+        copies_sent = value;
+        list.clear();
+        return true;
+    }
+
+    bool send_saves(uint64_t after, std::string& err) {
+        if (saves.empty()) return true;
+        if (!send_copies(saves, after, err)) return false;
+        for (const uint32_t r : saving) ram[r].saved = copies_sent;
+        saving.clear();
+        for (auto& l : leaving)
+            if (l.ready == kUnsent) l.ready = copies_sent;
+        return true;
+    }
+
+    bool await_copies(uint64_t value, std::string& err) {
+        if (copies_seen >= value) return true;
+        // Most copies are done, or nearly, and waking up takes longer than asking.
+        for (uint32_t i = 0; i < 1024; ++i) {
+            if (vkGetSemaphoreCounterValue(ctx.device, copies_done, &copies_seen) == 0 && copies_seen >= value) return true;
+            _mm_pause();
+        }
+        const VkSemaphoreWaitInfo info{1000207004, nullptr, 0, 1, &copies_done, &value};
+        if (vkWaitSemaphores(ctx.device, &info, 20'000'000'000ull) != 0) {
+            err = "Vulkan expert copy failed";
+            lost = true;
+            return false;
+        }
+        copies_seen = value;
+        return true;
+    }
+
+    // Wait for the copies up to `value` and until `count` VRAM slots are free.
+    // There are enough, because the cache has kStagingSlots more than it may fill.
+    bool open_slots(uint64_t value, size_t count, uint64_t after, std::string& err) {
+        if (cache_free.size() < count) {
+            const size_t absent = count - cache_free.size();
+            EXTENSA_ASSERT_MSG(absent <= leaving.size(), "expert cache lost a slot");
+            value = std::max(value, leaving[absent - 1].ready);
+        }
+        if (value == kUnsent) {
+            if (!send_saves(after, err)) return false;
+            value = copies_sent;
+        }
+        if (!await_copies(value, err)) return false;
+        const auto closed = std::ranges::find_if(leaving, [&](const Leaving& l) { return l.ready > copies_seen; });
+        for (auto l = leaving.begin(); l != closed; ++l) cache_free.push_back(l->slot);
+        leaving.erase(leaving.begin(), closed);
         return true;
     }
 
@@ -901,17 +1009,35 @@ struct VkLayers::Impl {
         barrier();
     }
 
-    // The shared expert, then the sum over all experts.
-    void record_moe(const Layer& l, uint32_t t, uint32_t n) {
+    // The shared expert. In a stream it runs while the host looks for the routed
+    // ones, together with a guess: the router of the next layer, before this one
+    // adds its MLP output, finds three quarters of the experts it will choose.
+    void record_shared(const Layer& l, uint32_t t, uint32_t n, const Layer* next = nullptr) {
         const Region in = mixed.from(t, H);
         bf16(l.gate, in, sh_gate, S::kSharedInter, H, n);
         bf16(l.up, in, sh_up, S::kSharedInter, H, n);
         bf16(l.scalar, in, sh_scalar, 1, H, n);
+        if (next) rms(next->mlp_hc.norm, residual, xn, n);
         barrier();
         run(kSwiglu, Addrs<3>{sh_gate.addr, sh_up.addr, sh_hidden.addr}, S::kSharedInter / 128, n);
+        if (next) q6(next->mlp_hc.down, xn, lo, S::kHcLowRank, n);
         barrier();
         bf16(l.down, sh_hidden, sh_out, H, S::kSharedInter, n);
+        if (next) run(kSilu, Addrs<1>{lo.addr}, S::kHcLowRank / 128, n);
         barrier();
+        if (!next) return;
+        bf16(next->mlp_hc.up, lo, gate, R, S::kHcLowRank, n);
+        barrier();
+        run(kMix, Addrs<3>{xn.addr, gate.addr, guess_mixed.addr}, H / 128, n);
+        barrier();
+        bf16(next->router, guess_mixed, logits, S::kNumExperts, H, n);
+        barrier();
+        run(kRouter, Addrs<2>{logits.addr, guess_routes.addr}, n);
+        barrier();
+    }
+
+    // The sum over all experts.
+    void record_moe(uint32_t t, uint32_t n) {
         run(kShared, Addrs<5>{sh_out.addr, sh_scalar.addr, routed.from(t % kExpertBatch, S::kTopK * H).addr,
                               routes.from(t, kRouteWords).addr, moe.addr}, H / 128, n);
         barrier();
@@ -929,8 +1055,18 @@ struct VkLayers::Impl {
     }
 
     void clear_cache() {
-        for (const auto& s : cache)
-            if (s.expert >= 0) uncache(uint32_t(s.expert));
+        std::string ignored;
+        (void) await_copies(copies_sent, ignored);  // a lost device runs nothing more
+        if (ahead.started()) ahead.clear();
+        for (const auto& slot : cache)
+            if (slot.expert >= 0) uncache(uint32_t(slot.expert));
+        cache_free.resize(cache.size());
+        std::iota(cache_free.rbegin(), cache_free.rend(), 0u);
+        cache_freed.clear();
+        leaving.clear();
+        loads.clear();
+        saves.clear();
+        saving.clear();
         std::ranges::fill(ram_of, -1);
         ram_free.clear();
         ram_freed.clear();
@@ -957,21 +1093,31 @@ struct VkLayers::Impl {
         return uint32_t(victim->expert);
     }
 
-    // Make room for one more expert. The next moves may write to the slot.
+    // Make room for one more expert. The next moves may write to the slot, or
+    // the first ones after its save.
     void evict() {
         const uint32_t e = find_victim();
         const Region from = cache[slot_of[e]].region;
         uncache(e);
-        cache_freed.push_back(cache_free.back());
+        const uint32_t slot = cache_free.back();
         cache_free.pop_back();
         RamSlot* s = ram.empty() ? nullptr : ram_slot_for(e);
+        const bool apart = s && saves_apart();
+        if (apart) leaving.push_back({kUnsent, slot});
+        else cache_freed.push_back(slot);
         if (!s) return;
         s->expert = int32_t(e);
+        s->saved = apart ? kUnsent : 0;
         ram_of[e] = int32_t(s - ram.data());
         // The slot may be that of an expert evicted a moment ago.
-        const auto same = std::ranges::find(moves, s->region.addr, [](const Move& m) { return m.to.addr; });
-        if (same != moves.end()) same->from = from;
-        else moves.push_back({from, s->region});
+        auto& list = apart ? saves : moves;
+        const auto same = std::ranges::find(list, s->region.addr, [](const Move& m) { return m.to.addr; });
+        if (same != list.end()) {
+            same->from = from;
+            return;
+        }
+        list.push_back({from, s->region});
+        if (apart) saving.push_back(uint32_t(ram_of[e]));
     }
 
     // Count the experts routed for `n` tokens, protect the cached ones from
@@ -1018,6 +1164,30 @@ struct VkLayers::Impl {
         return true;
     }
 
+    Route* stream_guesses(uint32_t layer) const {
+        return reinterpret_cast<Route*>(static_cast<uint8_t*>(readback.mapped) + guess_routes_at) + layer * kStreamTokens;
+    }
+
+    bool guesses_after(uint32_t layer, uint32_t end) const {
+        return ahead.started() && layer + 1 < end && layers[layer + 1].residents != S::kNumExperts && !layers[layer + 1].files.empty();
+    }
+
+    void expect_next(uint32_t layer, uint32_t n) {
+        const Layer& next = layers[layer + 1];
+        ReadAhead::Guesses g{reinterpret_cast<const uint32_t*>(stream_guesses(layer)), n, kRouteWords, S::kTopK, kUnrouted, (layer + 1) * S::kNumExperts, {}};
+        for (uint32_t id = 0; id < S::kNumExperts; ++id)
+            g.known[id] = slot_of[g.base + id] >= 0 || ram_of[g.base + id] >= 0 || next.resident[id] || next.host[id];
+        ahead.expect(g);
+    }
+
+    // The scales of an expert are known. Everything else takes six reads.
+    static void add_reads(const ExpertFile& f, uint8_t* to, std::vector<IoReadReq>& out) {
+        for (uint32_t k = 0; k < 6; ++k) out.push_back({f.shard[k], f.offset[k], kPartBytes[k], to + kPartOff[k]});
+        std::array<float, S::kScalesMetaBytes / sizeof(float)> scales{};
+        for (uint32_t k = 0; k < 3; ++k) scales[1 + 2 * k] = f.scale[k];
+        std::memcpy(to + S::kMetaOff, scales.data(), sizeof(scales));
+    }
+
     // Read experts from host memory or the disk, each to its address in `to`.
     bool read_experts(std::span<const uint32_t> experts, std::span<uint8_t* const> to, std::string& err) {
         const auto start = std::chrono::steady_clock::now();
@@ -1029,14 +1199,8 @@ struct VkLayers::Impl {
                 std::memcpy(to[i], l.host[id], S::kExpertSlotBytes);
                 continue;
             }
-            const auto& f = l.files[id];
-            for (uint32_t k = 0; k < 6; ++k) {
-                reads.push_back({f.shard[k], f.offset[k], kPartBytes[k], to[i] + kPartOff[k]});
-                stats.file_bytes += kPartBytes[k];
-            }
-            std::array<float, S::kScalesMetaBytes / sizeof(float)> scales{};
-            for (uint32_t k = 0; k < 3; ++k) scales[1 + 2 * k] = f.scale[k];
-            std::memcpy(to[i] + S::kMetaOff, scales.data(), sizeof(scales));
+            add_reads(l.files[id], to[i], reads);
+            stats.file_bytes += std::accumulate(kPartBytes.begin(), kPartBytes.end(), uint64_t(0));
         }
         if (!reads.empty() && !disk.read_batch(reads.data(), reads.size(), err)) return false;
         stats.load_ms += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
@@ -1061,19 +1225,31 @@ struct VkLayers::Impl {
 
     // Give each of up to kStagingSlots experts a cache slot and its content.
     // What is not in the second level is read to the staging buffer, from
-    // `base_slot` on. The GPU can then run `moves` in any order.
-    bool plan_moves(std::span<const uint32_t> experts, uint32_t base_slot, std::string& err) {
+    // `base_slot` on. The GPU can then run `moves` in any order. The first queue
+    // has done, or will do without the host, its work up to `after`. Guesses
+    // below expert `next` are no longer useful.
+    bool plan_moves(std::span<const uint32_t> experts, uint32_t base_slot, uint64_t after, uint32_t next, std::string& err) {
         moves.clear();
         std::array<uint32_t, kStagingSlots> absent;
         std::array<uint8_t*, kStagingSlots> to;
-        uint32_t n = 0;
+        std::array<std::pair<uint32_t, uint32_t>, ReadAhead::kSlots> guessed;  // expert and its slot
+        std::array<int32_t, kStagingSlots> placed;  // slot that receives the expert in the background, or -1
+        uint32_t n = 0, guesses = 0, in_place = 0;
+        uint64_t saved = 0;
+        placed.fill(-1);
         for (const uint32_t e : experts) {
             Region from;
             if (const int32_t r = ram_of[e]; r >= 0) {
                 from = ram[r].region;
+                saved = std::max(saved, ram[r].saved);
                 ram[r].expert = ram_of[e] = -1;
                 ram_freed.push_back(uint32_t(r));
                 ++stats.ram_hits;
+            } else if (const int32_t g = ahead.started() ? ahead.take(e) : -1; g >= 0) {
+                const uint64_t at = g * S::kExpertSlotBytes;
+                from = {guess_staging.buf, at, guess_staging_addr + at, S::kExpertSlotBytes};
+                guessed[guesses++] = {e, uint32_t(g)};
+                ++stats.guess_hits;
             } else {
                 const uint64_t at = (base_slot + n) * S::kExpertSlotBytes;
                 from = {staging.buf, at, staging_addr + at, S::kExpertSlotBytes};
@@ -1082,12 +1258,45 @@ struct VkLayers::Impl {
             }
             moves.push_back({from, {}});
         }
-        if (n && !read_experts(std::span(absent).first(n), std::span(to).first(n), err)) return false;
+        if (ahead.started()) ahead.drop_below(next);
+        const auto arriving = [&](const Region& r) {
+            return r.buf == staging.buf || (r.buf == guess_staging.buf && !ahead.ready(uint32_t(r.offset / S::kExpertSlotBytes)));
+        };
+        if (std::ranges::any_of(moves, arriving, &Move::from)) {
+            // The disk takes a while, so the second queue loads what is here.
+            if (saved == kUnsent && !send_saves(after, err)) return false;
+            for (uint32_t i = 0; i < moves.size() && saves_apart() && !cache_free.empty(); ++i) {
+                const Region from = moves[i].from;
+                if (arriving(from)) continue;
+                placed[i] = int32_t(cache_free.back());
+                cache_free.pop_back();
+                loads.push_back({from, cache[placed[i]].region});
+                moves[i].from = {};
+                ++in_place;
+            }
+            if (!send_copies(loads, after, err)) return false;
+            saved = copies_sent;
+            if (!send_saves(after, err)) return false;
+        }
+        if (n) {
+            ahead.yield(true);
+            const bool ok = read_experts(std::span(absent).first(n), std::span(to).first(n), err);
+            ahead.yield(false);
+            if (!ok) return false;
+        }
+        for (const auto& [e, g] : std::span(guessed).first(guesses)) {
+            uint8_t* const host = ahead.data(g);
+            if (!ahead.await(g) && !read_experts(std::span(&e, 1), std::span(&host, 1), err)) return false;
+        }
+        if (!open_slots(saved, experts.size() - in_place, after, err)) return false;
         for (uint32_t i = 0; i < experts.size(); ++i) {
             const uint32_t e = experts[i];
             if (cached == cache_limit) evict();
-            slot_of[e] = int32_t(cache_free.back());
-            cache_free.pop_back();
+            slot_of[e] = placed[i];
+            if (placed[i] < 0) {
+                slot_of[e] = int32_t(cache_free.back());
+                cache_free.pop_back();
+            }
             ++cached;
             CacheSlot& slot = cache[slot_of[e]];
             slot.expert = int32_t(e);
@@ -1095,6 +1304,7 @@ struct VkLayers::Impl {
             *table_entry(e) = slot.region.addr;
             moves[i].to = slot.region;
         }
+        if (in_place) std::erase_if(moves, [](const Move& m) { return !m.from.buf; });
         // The slots just read may be written by the next moves, not by these.
         ram_free.insert(ram_free.end(), ram_freed.begin(), ram_freed.end());
         ram_freed.clear();
@@ -1112,7 +1322,7 @@ struct VkLayers::Impl {
         for (uint32_t first = 0; first < total; first += half) {
             const uint32_t count = std::min(half, total - first), base_slot = first / half % 2 * half;
             if (first && !submit(err)) return false;
-            if (!plan_moves(experts.subspan(first, count), base_slot, err) || !begin(err)) return false;
+            if (!plan_moves(experts.subspan(first, count), base_slot, work_value, 0, err) || !begin(err)) return false;
             barrier();
             for (const auto& [from, to] : moves) copy(from.buf, from.offset, to.buf, to.offset, S::kExpertSlotBytes);
         }
@@ -1128,8 +1338,8 @@ struct VkLayers::Impl {
     Route* stream_routes(uint32_t layer) const { return static_cast<Route*>(readback.mapped) + layer * kStreamTokens; }
     CopyList& copy_list(uint32_t layer) const { return static_cast<CopyList*>(copies.mapped)[layer]; }
 
-    void record_stream_routes(uint32_t layer, uint32_t n) {
-        copy(routes.buf, routes.offset, readback.buf, layer * kStreamTokens * sizeof(Route), n * sizeof(Route));
+    void record_stream_routes(const Region& from, uint64_t to, uint32_t layer, uint32_t n) {
+        copy(from.buf, from.offset, readback.buf, to + layer * kStreamTokens * sizeof(Route), n * sizeof(Route));
         const VkMemoryBarrier out{46, nullptr, kCopyWrite, kHostRead};
         vkCmdPipelineBarrier(cmd, kTransfer, kHost, 0, 1, &out, 0, nullptr, 0, nullptr);
     }
@@ -1187,7 +1397,11 @@ struct VkLayers::Impl {
             if (!await_routes(i, n, err)) return false;
             std::array<uint32_t, S::kNumExperts> missing;
             uint32_t misses = 0;
-            if (!find_missing(i, stream_routes(i), n, missing, misses, err) || !plan_moves(std::span(missing).first(misses), 0, err)) {
+            const uint64_t routed = work_value - (end - value);  // the part that ended with these routes
+            if (ahead.started()) ahead.forget_taken();  // that part has copied them
+            const bool found = find_missing(i, stream_routes(i), n, missing, misses, err);
+            if (found && guesses_after(i, first + count)) expect_next(i, n);
+            if (!found || !plan_moves(std::span(missing).first(misses), 0, routed, (i + 1) * S::kNumExperts, err)) {
                 for (uint32_t e = i * S::kNumExperts; e < (first + count) * S::kNumExperts; ++e)
                     if (uint64_t& entry = *table_entry(e); !entry) entry = cache[0].region.addr;
                 for (uint32_t k = i; k < first + count; ++k) fill(copy_list(k), {});
@@ -1309,10 +1523,17 @@ bool VkLayers::init(Gpu& gpu, std::string& err, float eps, double rope_theta, ui
     const VkSemaphoreTypeCreateInfo type{1000207002, nullptr, 1, 0};
     const VkFenceCreateInfo semaphore{9, &type, 0};  // VkSemaphoreCreateInfo has the same layout
     if (m.vkCreateSemaphore(m.ctx.device, &semaphore, nullptr, &m.timeline) != 0) return fail("Vulkan semaphore failed");
+    if (m.ctx.second) {
+        const VkCommandBufferAllocateInfo batches{40, nullptr, m.cpool, 0, kCopyBatches};
+        if (m.vkAllocateCommandBuffers(m.ctx.device, &batches, m.copy_cmds.data()) != 0 ||
+            m.vkCreateSemaphore(m.ctx.device, &semaphore, nullptr, &m.work_done) != 0 ||
+            m.vkCreateSemaphore(m.ctx.device, &semaphore, nullptr, &m.copies_done) != 0) return fail("Vulkan second queue failed");
+    }
 
     // HOST_VISIBLE | HOST_COHERENT, with cached memory for reads.
     const size_t table_bytes = S::kTotalExperts * sizeof(uint64_t);
-    const size_t readback_bytes = W * (sizeof(Route) + R * sizeof(float)) + B * (4 * H + kIndexBlocks) * sizeof(float);
+    m.guess_routes_at = W * (sizeof(Route) + R * sizeof(float)) + B * (4 * H + kIndexBlocks) * sizeof(float);
+    const size_t readback_bytes = m.guess_routes_at + S::kNumLayers * kStreamTokens * sizeof(Route);
     if (!m.make_buffer(m.upload, kUploadBytes, 0x6u, 0, 0x1u, nullptr) ||
         !m.make_buffer(m.readback, readback_bytes, 0x6u, 0x8u, 0x1u, nullptr) ||
         !m.make_buffer(m.copies, S::kNumLayers * sizeof(CopyList), 0x6u, 0, 0x1u, &m.copies_addr) ||
@@ -1336,7 +1557,8 @@ bool VkLayers::init(Gpu& gpu, std::string& err, float eps, double rope_theta, ui
         {&m.residual, R}, {&m.inject, S::kHcCount}, {&m.mixed, H}, {&m.routes, kRouteWords}, {&m.ple, H}, {&m.rope, 3}};
     for (const auto& [region, floats] : window)
         if (!m.alloc(*region, uint64_t(floats) * W * sizeof(float), err)) return fail("");
-    if (!m.alloc(m.plan, kPlanBytes, err) ||
+    if (!m.alloc(m.plan, kPlanBytes, err) || !m.alloc(m.guess_mixed, uint64_t(kStreamTokens) * H * sizeof(float), err) ||
+        !m.alloc(m.guess_routes, kStreamTokens * sizeof(Route), err) ||
         !m.alloc(m.inter, uint64_t(kExpertBatch) * S::kTopK * S::kMoeInter * sizeof(float), err) ||
         !m.alloc(m.routed, uint64_t(kExpertBatch) * S::kTopK * H * sizeof(float), err)) return fail("");
     return true;
@@ -1346,16 +1568,18 @@ void VkLayers::release() {
     if (!impl_) return;
     auto& m = *impl_;
     const VkDevice dev = m.ctx.device;
+    m.ahead.stop();
     if (std::string ignored; m.lost && m.timeline) m.signal(m.timeline_value + 1, ignored);  // in case a stream was abandoned
     m.vkDeviceWaitIdle(dev);
-    if (m.timeline) m.vkDestroySemaphore(dev, m.timeline, nullptr);
+    for (const uint64_t s : {m.timeline, m.work_done, m.copies_done})
+        if (s) m.vkDestroySemaphore(dev, s, nullptr);
     if (m.fence) m.vkDestroyFence(dev, m.fence, nullptr);
     if (m.cpool) m.vkDestroyCommandPool(dev, m.cpool, nullptr);
     for (auto p : m.pipes) if (p) m.vkDestroyPipeline(dev, p, nullptr);
     if (m.layout) m.vkDestroyPipelineLayout(dev, m.layout, nullptr);
     for (auto& pool : m.pools) m.free_buffer(pool);
     for (auto& pool : m.ram_pools) m.free_buffer(pool);
-    for (auto* b : {&m.upload, &m.readback, &m.table, &m.staging, &m.copies, &m.head_readback}) m.free_buffer(*b);
+    for (auto* b : {&m.upload, &m.readback, &m.table, &m.staging, &m.copies, &m.head_readback, &m.guess_staging}) m.free_buffer(*b);
     delete impl_;
     impl_ = nullptr;
 }
@@ -1428,7 +1652,11 @@ uint32_t VkLayers::context() const { return impl_ ? impl_->context : 0; }
 
 bool VkLayers::healthy() const { return impl_ && !impl_->lost; }
 uint64_t VkLayers::ram_bytes() const { return impl_ ? impl_->ram.size() * S::kExpertSlotBytes : 0; }
-VkLayers::CacheStats VkLayers::cache_stats() const { return impl_ ? impl_->stats : CacheStats{}; }
+VkLayers::CacheStats VkLayers::cache_stats() const {
+    CacheStats s = impl_ ? impl_->stats : CacheStats{};
+    if (impl_) s.guess_reads = impl_->ahead.reads();
+    return s;
+}
 uint64_t VkLayers::vram_bytes() const { return impl_ ? impl_->vram : 0; }
 uint32_t VkLayers::last_submissions() const { return impl_ ? impl_->submissions : 0; }
 
@@ -1623,8 +1851,6 @@ bool VkLayers::init_expert_cache(uint32_t slots, std::string& err, uint32_t ram_
         if (!m.alloc(s.region, S::kExpertSlotBytes, err)) return false;
     m.cache = std::move(cache);
     m.cache_limit = slots;
-    m.cache_free.resize(m.cache.size());
-    std::iota(m.cache_free.rbegin(), m.cache_free.rend(), 0u);
     m.cache_freed.reserve(kStagingSlots);
     m.slot_of.assign(S::kTotalExperts, -1);
     m.score.assign(S::kTotalExperts, -INFINITY);
@@ -1632,6 +1858,10 @@ bool VkLayers::init_expert_cache(uint32_t slots, std::string& err, uint32_t ram_
     m.uses.assign(S::kTotalExperts, 0);
     m.reads.reserve(kStagingSlots * 6);
     m.moves.reserve(2 * kStagingSlots);
+    m.saves.reserve(kStagingSlots);
+    m.saving.reserve(kStagingSlots);
+    m.leaving.reserve(kStagingSlots);
+    m.loads.reserve(kStagingSlots);
     m.ram_of.assign(S::kTotalExperts, -1);
     // Host memory is a bonus, so take what the system gives.
     ram_slots = std::min(ram_slots, S::kTotalExperts - slots);
@@ -1765,10 +1995,23 @@ bool VkLayers::set_expert_files(uint32_t layer, const SafeTensorsArchive& archiv
     if (m.shard_paths.empty()) {
         if (!m.disk.init(paths, kStagingSlots * 6, false, err)) return false;
         m.shard_paths = std::move(paths);
+        const auto read = [&m](IoUringStore& disk, uint32_t e, uint8_t* to) {
+            thread_local std::vector<IoReadReq> reads;
+            std::string ignored;
+            reads.clear();
+            Impl::add_reads(m.layers[e / S::kNumExperts].files[e % S::kNumExperts], to, reads);
+            return disk.read_batch(reads.data(), reads.size(), ignored);
+        };
+        // Guesses are a bonus, so carry on without them if something is short.
+        std::string ignored;
+        if (!m.make_buffer(m.guess_staging, ReadAhead::kSlots * S::kExpertSlotBytes, 0x6u, 0, 0x1u, &m.guess_staging_addr) ||
+            !m.ahead.start(m.shard_paths, static_cast<uint8_t*>(m.guess_staging.mapped), S::kExpertSlotBytes, read, ignored))
+            m.free_buffer(m.guess_staging);
     } else if (paths != m.shard_paths) {
         err = "all layers must read experts from the same archive";
         return false;
     }
+    m.ahead.settle();
     for (uint32_t id = 0; id < S::kNumExperts; ++id) m.uncache(layer * S::kNumExperts + id);
     m.layers[layer].files = std::move(files);
     m.layers[layer].host = {};
@@ -1866,7 +2109,10 @@ bool VkLayers::forward(uint32_t first, uint32_t count, uint32_t pos, std::span<f
     uint64_t wait_for = 0;  // timeline value that starts the part being recorded
     if (stream) {
         for (uint32_t i = first; i < first + count; ++i)
-            for (uint32_t t = 0; t < n; ++t) std::ranges::fill(m.stream_routes(i)[t].ids, kUnrouted);
+            for (uint32_t t = 0; t < n; ++t) {
+                std::ranges::fill(m.stream_routes(i)[t].ids, kUnrouted);
+                std::ranges::fill(m.stream_guesses(i)[t].ids, kUnrouted);
+            }
         std::atomic_thread_fence(std::memory_order_seq_cst);
     }
     if (!m.begin(err)) return false;
@@ -1907,7 +2153,10 @@ bool VkLayers::forward(uint32_t first, uint32_t count, uint32_t pos, std::span<f
         const bool all_resident = l.residents == S::kNumExperts;
         if (stream && !all_resident) {
             // The GPU starts on this part while the next one is recorded.
-            m.record_stream_routes(i, n);
+            m.record_stream_routes(m.routes, 0, i, n);
+            const Layer* next = m.guesses_after(i, first + count) ? &m.layers[i + 1] : nullptr;
+            m.record_shared(l, 0, n, next);
+            if (next) m.record_stream_routes(m.guess_routes, m.guess_routes_at, i, n);
             const bool sent = m.submit(err, false, wait_for);
             wait_for = ++m.timeline_value;
             m.cmd = m.cmds[++part];
@@ -1925,7 +2174,8 @@ bool VkLayers::forward(uint32_t first, uint32_t count, uint32_t pos, std::span<f
         for (uint32_t t = 0; t < n; t += B) {
             const uint32_t k = std::min(B, n - t);
             if (t % kExpertBatch == 0) m.record_experts(i, t, std::min(kExpertBatch, n - t));
-            m.record_moe(l, t, k);
+            if (!stream || all_resident) m.record_shared(l, t, k);
+            m.record_moe(t, k);
             tap(m.moe, 3);
             m.record_hc_write(m.moe, t, k);
         }
@@ -1935,9 +2185,11 @@ bool VkLayers::forward(uint32_t first, uint32_t count, uint32_t pos, std::span<f
     // The host serves a stream between its submission and its end.
     const auto finish = [&] {
         if (!m.submit(err, true, wait_for)) return false;
-        const bool served = !stream || m.serve_stream(first, count, n, err);
+        const bool served = (!stream || m.serve_stream(first, count, n, err)) && m.send_saves(m.work_value, err);
         std::string late;
-        if (m.lost || !m.wait(served ? err : late)) return false;
+        const bool done = !m.lost && m.wait(served ? err : late);
+        if (stream && m.ahead.started()) m.ahead.clear();
+        if (!done) return false;
         if (served) return true;
         // Drop the addresses that stood in for missing experts.
         for (uint32_t e = 0; e < S::kTotalExperts; ++e)

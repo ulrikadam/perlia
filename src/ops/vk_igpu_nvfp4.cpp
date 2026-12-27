@@ -224,6 +224,7 @@ bool VkIgpuNvfp4::init(void* host_arena_base, uint64_t host_arena_bytes, std::st
 
     VkPhysicalDevice gpu = nullptr;
     uint32_t comp_qf = 0;
+    uint32_t n_queues = 1;
     uint64_t min_host_align = 4096;
     uint64_t max_alloc_bytes = 0;
     bool use_req_sg32 = false;
@@ -292,6 +293,7 @@ bool VkIgpuNvfp4::init(void* host_arena_base, uint64_t host_arena_bytes, std::st
 
         gpu = pd;
         comp_qf = static_cast<uint32_t>(found_qf);
+        n_queues = discrete && qfs[comp_qf].queueCount > 1 ? 2 : 1;
         max_alloc_bytes = m3.maxMemoryAllocationSize;
         use_req_sg32 = can_req_sg32;
         dev_name = p2.deviceName;
@@ -325,8 +327,8 @@ bool VkIgpuNvfp4::init(void* host_arena_base, uint64_t host_arena_bytes, std::st
     VkPhysicalDeviceMemoryProperties mem_props{};
     vkGetPhysicalDeviceMemoryProperties(gpu, &mem_props);
 
-    float prio = 1.0f;
-    VkDeviceQueueCreateInfo qci{2, nullptr, 0, comp_qf, 1, &prio};
+    const float prio[]{1.0f, 0.0f};
+    VkDeviceQueueCreateInfo qci{2, nullptr, 0, comp_qf, n_queues, prio};
     VkPhysicalDeviceFeatures feats{};
     feats.shaderInt64 = feats.shaderInt16 = 1;
     VkPhysicalDeviceTimelineSemaphoreFeatures timeline{1000207000, nullptr, 1};  // required since Vulkan 1.2
@@ -706,7 +708,9 @@ bool VkIgpuNvfp4::init(void* host_arena_base, uint64_t host_arena_bytes, std::st
         return false;
     }
 
-    impl_->context = {dev, impl_->queue, comp_qf, use_req_sg32, vkGetDeviceProcAddr, mem_props, impl_->buf_q6.buf};
+    VkQueue second = nullptr;
+    if (n_queues > 1) vkGetDeviceQueue(dev, comp_qf, 1, &second);
+    impl_->context = {dev, impl_->queue, second, comp_qf, use_req_sg32, vkGetDeviceProcAddr, mem_props, impl_->buf_q6.buf};
     device_name_ = dev_name;
     ready_ = true;
     in_flight_ = false;

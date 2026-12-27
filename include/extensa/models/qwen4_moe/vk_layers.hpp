@@ -174,6 +174,8 @@ public:
         uint64_t lookups{0};     // distinct experts per layer and window
         uint64_t misses{0};      // not in VRAM
         uint64_t ram_hits{0};    // misses served by the host memory slots
+        uint64_t guess_reads{0};  // experts read from disk before their layer asked for them
+        uint64_t guess_hits{0};   // misses that found such a read done or started
         uint64_t file_bytes{0};
         double load_ms{0};       // host time spent filling the staging buffer
     };
