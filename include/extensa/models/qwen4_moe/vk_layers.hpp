@@ -93,6 +93,12 @@ public:
     // first: VRAM, then host memory. `loaded` is zero once none is left or the
     // cache is full.
     bool preload_experts(uint32_t& loaded, std::string& err);
+    // Leave at least `bytes` of the cache's VRAM to another program, whole
+    // buffers at a time, or as much as the smallest cache allows. Zero takes
+    // everything back, and queues the most used absent experts for
+    // preload_experts(). `lent` gets what the other program has afterwards.
+    bool lend(uint64_t bytes, uint64_t& lent, std::string& err);
+    uint64_t lent_bytes() const;
 
     // Advance layers [first, first + count) over a window of 1..kMaxWindow tokens.
     // `residual` is [batch, 4, 2048], updated in place. Position zero restarts

@@ -211,6 +211,10 @@ struct VkLayers::Impl {
     std::vector<uint64_t> uses;     // per expert, never decayed
     std::vector<uint32_t> expected;  // experts to preload, most used first
     size_t next_expected{0};
+    // Buffers of `pools` that hold only slots of `cache`, which can be lent.
+    // The slots of a lent one have no buffer.
+    struct Shelf { size_t pool; uint32_t first, count; };
+    std::vector<Shelf> shelves;
     std::vector<IoReadReq> reads;
     // The GPU guesses the experts of the next layer by running its router early.
     ReadAhead ahead;
@@ -1079,8 +1083,9 @@ struct VkLayers::Impl {
         if (ahead.started()) ahead.clear();
         for (const auto& slot : cache)
             if (slot.expert >= 0) uncache(uint32_t(slot.expert));
-        cache_free.resize(cache.size());
-        std::iota(cache_free.rbegin(), cache_free.rend(), 0u);
+        cache_free.clear();
+        for (uint32_t s = uint32_t(cache.size()); s-- > 0;)
+            if (cache[s].region.buf) cache_free.push_back(s);
         cache_freed.clear();
         leaving.clear();
         loads.clear();
@@ -1093,6 +1098,37 @@ struct VkLayers::Impl {
             ram[r].expert = -1;
             ram_free.push_back(r);
         }
+    }
+
+    uint64_t lent() const {
+        return kPoolBytes * std::ranges::count_if(shelves, [&](const Shelf& s) { return !pools[s.pool].buf; });
+    }
+
+    // Drop what a buffer of the cache holds and give it back to the system. No
+    // submission may still use it.
+    void lend_shelf(const Shelf& s) {
+        for (uint32_t i = s.first; i < s.first + s.count; ++i) {
+            if (cache[i].expert >= 0) uncache(uint32_t(cache[i].expert));
+            cache[i].region = {};
+        }
+        free_buffer(pools[s.pool]);
+        vram -= kPoolBytes;
+        cache_limit -= s.count;
+    }
+
+    bool take_shelf_back(const Shelf& s) {
+        uint64_t addr = 0;
+        if (!make_buffer(pools[s.pool], kPoolBytes, 0x1u, 0, 0x2u, &addr)) {
+            free_buffer(pools[s.pool]);
+            return false;
+        }
+        for (uint32_t i = 0; i < s.count; ++i) {
+            const uint64_t at = i * ((S::kExpertSlotBytes + 255) & ~255ull);
+            cache[s.first + i].region = {pools[s.pool].buf, at, addr + at, S::kExpertSlotBytes, 0};
+            cache_free.push_back(s.first + i);
+        }
+        cache_limit += s.count;
+        return true;
     }
 
     // The least valuable expert that this window does not need. Equal scores
@@ -1959,8 +1995,13 @@ bool VkLayers::init_expert_cache(uint32_t slots, std::string& err, uint32_t ram_
         return false;
     }
     std::vector<CacheSlot> cache(slots + kStagingSlots);
-    for (auto& s : cache)
-        if (!m.alloc(s.region, S::kExpertSlotBytes, err)) return false;
+    for (uint32_t i = 0; i < cache.size(); ++i) {
+        const size_t before = m.pools.size();
+        if (!m.alloc(cache[i].region, S::kExpertSlotBytes, err)) return false;
+        if (m.pools.size() > before) m.shelves.push_back({before, i, 0});
+        if (!m.shelves.empty()) ++m.shelves.back().count;
+    }
+    if (!m.shelves.empty()) m.shelves.pop_back();  // the last buffer has room for other things
     m.cache = std::move(cache);
     m.cache_limit = slots;
     m.cache_freed.reserve(kStagingSlots);
@@ -2071,6 +2112,44 @@ bool VkLayers::preload_experts(uint32_t& loaded, std::string& err) {
         return false;
     }
     loaded = n;
+    return true;
+}
+
+uint64_t VkLayers::lent_bytes() const { return impl_ ? impl_->lent() : 0; }
+
+bool VkLayers::lend(uint64_t bytes, uint64_t& lent, std::string& err) {
+    lent = 0;
+    if (!impl_ || impl_->lost || impl_->cache.empty()) {
+        err = "Vulkan device lost or expert cache missing";
+        return false;
+    }
+    auto& m = *impl_;
+    lent = m.lent();
+    if (bytes > lent) {
+        if (!m.wait(err) || !m.send_saves(m.work_value, err) || !m.await_copies(m.copies_sent, err)) return false;
+        for (const auto& l : m.leaving) m.cache_free.push_back(l.slot);
+        m.leaving.clear();
+        for (auto s = m.shelves.rbegin(); s != m.shelves.rend() && lent < bytes; ++s) {
+            if (!m.pools[s->pool].buf || m.cache_limit - s->count < kMinCacheSlots) continue;
+            m.lend_shelf(*s);
+            lent += kPoolBytes;
+        }
+        std::erase_if(m.cache_free, [&](uint32_t slot) { return !m.cache[slot].region.buf; });
+        // The spare slots may have gone. Some of the others must take their place.
+        for (++m.epoch; m.cached > m.cache_limit;) m.uncache(m.find_victim());
+    } else if (!bytes && lent) {
+        for (const auto& s : m.shelves)
+            if (!m.pools[s.pool].buf && m.take_shelf_back(s)) lent -= kPoolBytes;
+        // The most valuable of the absent experts take the room, whether they had it before or not.
+        m.expected.clear();
+        m.next_expected = 0;
+        for (uint32_t e = 0; e < S::kTotalExperts; ++e) {
+            const Layer& l = m.layers[e / S::kNumExperts];
+            const uint32_t id = e % S::kNumExperts;
+            if (std::isfinite(m.score[e]) && m.slot_of[e] < 0 && !l.resident[id] && (l.host[id] || !l.files.empty())) m.expected.push_back(e);
+        }
+        std::ranges::stable_sort(m.expected, [&](uint32_t a, uint32_t b) { return m.score[a] > m.score[b]; });
+    }
     return true;
 }
 

@@ -1025,6 +1025,45 @@ bool check_cache(Vulkan& gpu) {
     if (one_level != reference || two_levels != reference) return fail("Second level changes the result");
     if (a.lookups != b.lookups || a.misses != b.misses || a.ram_hits || !b.ram_hits || b.file_bytes >= a.file_bytes)
         return fail("Second level decisions are wrong");
+
+    // Part of the cache can go to another program and come back, between any two windows.
+    Engine lender;
+    constexpr uint32_t roomy = 700;
+    if (!lender.init(gpu, err) || !lender.load_layer(2, read, err) || !lender.load_layer(3, read, err) ||
+        !lender.set_expert_files(2, archive, err) || !lender.set_expert_files(3, archive, err) ||
+        !lender.init_expert_cache(roomy, err, ram) || !lender.expect_experts(uses, err)) return fail("Lender setup failed");
+    const auto preload = [&](uint32_t& sum) {
+        sum = 0;
+        do {
+            if (!lender.preload_experts(loaded, err)) return false;
+            sum += loaded;
+        } while (loaded);
+        return true;
+    };
+    uint32_t whole = 0, again = 0, loans = 0;
+    if (!preload(whole)) return fail("Lender preload failed");
+    const uint64_t vram = lender.vram_bytes();
+    std::vector<float> changing = in.residual;
+    uint64_t lent = 0, most = 0;
+    for (uint32_t at = 0, i = 0; at < windows * T; ++i) {
+        const uint32_t n = std::min(i % 6 == 5 ? T : 1 + i % 8, windows * T - at);
+        if (i % 3 == 1) {
+            if (!lender.lend(i % 2 ? ~0ull : 1, lent, err) || !lent || lent != lender.lent_bytes() ||
+                lender.vram_bytes() != vram - lent) return fail("Lending failed");
+            most = std::max(most, lent);
+            ++loans;
+        } else if (i % 3 == 0) {
+            if (!lender.lend(0, lent, err) || lent || lender.vram_bytes() != vram || !preload(again)) return fail("Taking back failed");
+        }
+        if (!lender.forward(2, 2, at, std::span(changing).subspan(size_t(at) * R, size_t(n) * R), {}, err)) return fail("Forward with lent memory failed");
+        at += n;
+    }
+    if (changing != reference) return fail("Lending changes the result");
+    const uint64_t before = lender.cache_stats().misses;
+    if (!lender.lend(~0ull, lent, err) || !lender.lend(0, lent, err) || !preload(again) || !again) return fail("Second preload failed");
+    if (!lender.forward(2, 2, 0, std::span(changing).first(size_t(T) * R), {}, err) || lender.cache_stats().misses != before)
+        return fail("Experts did not come back");
+    std::printf("Lent up to %llu MiB of the cache %u times, %u experts came back, bit-exact PASS\n", (unsigned long long)(most >> 20), loans, again);
     std::printf("Host memory level of %u experts: %u streams, %llu of %llu misses served, bit-exact PASS\n", ram, short_windows,
                 (unsigned long long)b.ram_hits, (unsigned long long)b.misses);
     std::printf("Preload of %u experts in %u steps, first window misses=%u as expected, bit-exact PASS\n", total, steps, absent);

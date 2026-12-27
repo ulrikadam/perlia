@@ -3584,7 +3584,8 @@ int run_openai_server(const ServerHooks& hooks,
                 const bool is_gpu_route =
                     (req.method == "POST" && (req.path == "/v1/chat/completions" ||
                                               req.path == "/v1/messages" ||
-                                              req.path == "/v1/responses"));
+                                              req.path == "/v1/responses" ||
+                                              (req.path == "/v1/memory" && hooks.lend_memory)));
                 if (!is_gpu_route) {
                     send_error_response(cfd, is_anthropic_path, 404, "Not Found",
                                         "not_found_error", "not found", cfg.cors_origin);
@@ -3636,6 +3637,24 @@ int run_openai_server(const ServerHooks& hooks,
         }
         engine_dirty = false;
         return true;
+    };
+
+    // Releases the engine until the next request. Returns whether it did.
+    auto fall_asleep = [&]() {
+        const bool asleep = prepare_teardown() && hooks.sleep_now();
+        metrics.hit_ratio = -1;
+        metrics.stats = {};
+        metrics.previous_evictions = 0;
+        metrics.publish(/*sleep_failed=*/!asleep);
+        engine_dirty = !asleep;
+        sleep_failed_flag.store(!asleep, std::memory_order_release);
+        sleeping_flag.store(asleep, std::memory_order_release);
+        last_sleep_attempt = asleep ? Clock::time_point::min() : Clock::now();
+        if (!asleep) {
+            std::fprintf(stderr,
+                         "[extensa-srv] idle-sleep teardown failed; engine remains dirty and not sleeping\n");
+        }
+        return asleep;
     };
 
     while (!g_stop.load(std::memory_order_acquire)) {
@@ -3721,29 +3740,7 @@ int run_openai_server(const ServerHooks& hooks,
                     last_sleep_attempt == Clock::time_point::min() ||
                     std::chrono::duration_cast<std::chrono::seconds>(now - last_sleep_attempt).count() >=
                         static_cast<int64_t>(retry_sec);
-                if ((!idle_sleep_on || idle_s >= static_cast<int64_t>(cfg.idle_sleep_sec)) && retry_due) {
-                    if (prepare_teardown() && hooks.sleep_now()) {
-                        metrics.hit_ratio = -1;
-                        metrics.stats = {};
-                        metrics.previous_evictions = 0;
-                        metrics.publish(/*sleep_failed=*/false);
-                        engine_dirty = false;
-                        sleep_failed_flag.store(false, std::memory_order_release);
-                        sleeping_flag.store(true, std::memory_order_release);
-                        last_sleep_attempt = Clock::time_point::min();
-                    } else {
-                        metrics.hit_ratio = -1;
-                        metrics.stats = {};
-                        metrics.previous_evictions = 0;
-                        metrics.publish(/*sleep_failed=*/true);
-                        engine_dirty = true;
-                        sleep_failed_flag.store(true, std::memory_order_release);
-                        sleeping_flag.store(false, std::memory_order_release);
-                        last_sleep_attempt = now;
-                        std::fprintf(stderr,
-                                     "[extensa-srv] idle-sleep teardown failed; engine remains dirty and not sleeping\n");
-                    }
-                }
+                if ((!idle_sleep_on || idle_s >= static_cast<int64_t>(cfg.idle_sleep_sec)) && retry_due) fall_asleep();
             }
             continue;
         }
@@ -3759,6 +3756,29 @@ int run_openai_server(const ServerHooks& hooks,
         }
 
         compat::set_socket_timeout_ms(cfd, SO_SNDTIMEO, 30000);
+
+        // {"lend_mib": N}: another program is about to use N MiB of the GPU, or has finished when N is 0.
+        // An engine that cannot spare as much goes to sleep, and wakes with the next request.
+        if (req.path == "/v1/memory") {
+            const auto parsed = json::parse(req.body);
+            const auto* mib = parsed.ok && parsed.value.is_object() ? parsed.value.get("lend_mib") : nullptr;
+            const double asked = mib ? mib->as_f64(-1) : -1;
+            if (!(asked >= 0 && asked <= 1 << 20)) {
+                send_error_response(cfd, false, 400, "Bad Request", "invalid_request_error",
+                                    "lend_mib must be a number of MiB", cfg.cors_origin);
+            } else {
+                last_activity = Clock::now();
+                const uint64_t bytes = static_cast<uint64_t>(asked) << 20;
+                uint64_t lent = hooks.lend_memory(bytes);
+                if (lent < bytes && hooks.is_awake && hooks.is_awake() && hooks.sleep_now && fall_asleep()) lent = bytes;
+                send_json_response(cfd, 200, "OK",
+                                   "{\"lent_mib\":" + std::to_string(lent >> 20) + ",\"sleeping\":" +
+                                       (sleeping_flag.load(std::memory_order_acquire) ? "true" : "false") + "}",
+                                   cfg.cors_origin);
+            }
+            compat::close_socket(cfd);
+            continue;
+        }
 
         if (req.method == "POST" &&
             (req.path == "/v1/chat/completions" || req.path == "/v1/messages" || req.path == "/v1/responses")) {

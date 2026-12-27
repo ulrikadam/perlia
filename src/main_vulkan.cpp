@@ -335,7 +335,7 @@ uint64_t build_fingerprint() {
 int serve(const Options& o, const extensa::tokenizer::TiktokenTokenizer& tok) {
     namespace server = extensa::server;
     std::unique_ptr<Loaded> loaded;
-    bool preloading = false;
+    bool preloading = false, lending = false;
     uint32_t preloaded = 0;
     server::ServerHooks hooks;
     hooks.ensure_awake = [&](std::string& err) -> server::ServeEngine* {
@@ -378,6 +378,7 @@ int serve(const Options& o, const extensa::tokenizer::TiktokenTokenizer& tok) {
         }
         load_profile(o, next->engine.model());
         preloading = true;
+        lending = false;
         preloaded = 0;
         loaded = std::move(next);
         std::fprintf(stderr, "[extensa] %s | ready in %.1fs, %u/%u expert slots, %.1f GiB VRAM, %.1f GiB RAM\n",
@@ -397,13 +398,25 @@ int serve(const Options& o, const extensa::tokenizer::TiktokenTokenizer& tok) {
     };
     // Fill the expert cache a few dozen milliseconds at a time.
     hooks.idle_step = [&] {
-        if (!loaded || !preloading) return false;
+        if (!loaded || !preloading || lending) return false;
         std::string err;
         uint32_t n = 0;
         if (!loaded->engine.model().preload_experts(n, err)) std::fprintf(stderr, "[extensa] preload error: %s\n", err.c_str());
         else if (!n && preloaded) std::fprintf(stderr, "[extensa] %u experts preloaded\n", preloaded);
         preloaded += n;
         return preloading = n > 0;
+    };
+    // Experts leave VRAM while another program needs it, and come back afterwards.
+    hooks.lend_memory = [&](uint64_t bytes) {
+        if (!loaded) return bytes;
+        uint64_t lent = 0;
+        std::string err;
+        if (!loaded->engine.model().lend(bytes, lent, err)) std::fprintf(stderr, "[extensa] VRAM not lent: %s\n", err.c_str());
+        lending = bytes > 0;
+        preloading = true;
+        preloaded = 0;
+        std::fprintf(stderr, "[extensa] %.1f GiB VRAM lent to another program\n", double(lent) / (1ull << 30));
+        return lent;
     };
     hooks.is_awake = [&] { return loaded != nullptr; };
     hooks.peek_engine = [&] { return loaded ? &loaded->facade : nullptr; };

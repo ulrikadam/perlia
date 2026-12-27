@@ -116,6 +116,8 @@ public:
     bool load_expert_profile(const std::filesystem::path& path, std::string& err);
     bool save_expert_profile(const std::filesystem::path& path, std::string& err) const;
     bool preload_experts(uint32_t& loaded, std::string& err) { return layers_.preload_experts(loaded, err); }
+    // See VkLayers::lend().
+    bool lend(uint64_t bytes, uint64_t& lent, std::string& err) { return layers_.lend(bytes, lent, err); }
 
     static constexpr uint32_t max_window() { return VkLayers::kMaxWindow; }  // tokens per forward()
     uint32_t position() const { return pos_; }
