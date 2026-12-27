@@ -1009,6 +1009,19 @@
           </StackPanel>
         </Border>
 
+        <StackPanel x:Name="PictureSection">
+          <TextBlock Text="Images" Style="{StaticResource SectionTitle}"/>
+          <Border Style="{StaticResource Card}">
+            <DockPanel Style="{StaticResource Row}">
+              <Button x:Name="PictureButton" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center"/>
+              <StackPanel>
+                <TextBlock Text="Création d’images" Style="{StaticResource Name}"/>
+                <TextBlock x:Name="PictureNote" Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+        </StackPanel>
+
         <TextBlock Text="Moteur" Style="{StaticResource SectionTitle}"/>
         <TextBlock x:Name="EngineHint" Style="{StaticResource Hint}"/>
         <Border Style="{StaticResource Card}">
@@ -1186,7 +1199,18 @@
             <TextBlock Style="{StaticResource Hint}" Text="Demandez un logo, une icône ou une illustration simple. Le modèle la dessine avec des formes, et Perlia la montre en image. « Enregistrer l’image » en fait un fichier PNG. « Enregistrer en SVG » en fait un fichier qu’un logiciel de dessin peut modifier."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Limites" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Le modèle ne sait pas faire de photo ni d’image réaliste. Relisez les schémas avant de vous en servir : il peut se tromper."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Relisez les schémas avant de vous en servir : le modèle peut se tromper."/>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Créer une image" Style="{StaticResource SectionTitle}"/>
+        <Border Style="{StaticResource Card}" Padding="22,18">
+          <StackPanel>
+            <TextBlock Text="Comment faire" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Activez d’abord la création d’images dans Réglages. Demandez ensuite une photo, une illustration ou une affiche. Pour changer un détail, dites-le : « La même, mais sous la neige. »"/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Limites" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Un texte court s’écrit bien dans une image, un long texte presque jamais. Perlia ne retouche pas vos photos. Une image peut sembler vraie : quand vous la partagez, dites qu’elle vient d’une IA. Le fichier le dit aussi, mais certains sites effacent cette mention."/>
           </StackPanel>
         </Border>
 

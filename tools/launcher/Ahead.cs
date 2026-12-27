@@ -132,6 +132,7 @@ namespace Perlia
             var tools = new List<object>();
             if (web) tools.AddRange(((IList)json.DeserializeObject(WebTools)).Cast<object>());
             if (folder != null) tools.AddRange(((IList)json.DeserializeObject(FolderTools)).Cast<object>());
+            if (Paints) tools.AddRange(((IList)json.DeserializeObject(PictureTool)).Cast<object>());
             tools.AddRange(extras.Tools);
             return tools;
         }

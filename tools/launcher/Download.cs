@@ -34,7 +34,10 @@ namespace Perlia
         static readonly Dictionary<string, string> Revisions = new Dictionary<string, string>
         {
             { DraftName, "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8" }, { ModelName, "b5e5f103d0413640b83981af5b9cb932fd0e6d53" },
-            { "parakeet-GGUF", "35156454d1a39de06863303dd209fd2bed6ee079" }  // the dictation: see Voice.cs
+            { "parakeet-GGUF", "35156454d1a39de06863303dd209fd2bed6ee079" },  // the dictation: see Voice.cs
+            // The pictures: see Picture.cs
+            { "leejet/Z-Image-Turbo-GGUF", "c61c0e422dc8b541b7548cf33a4ef8302b0f8085" }, { "unsloth/Qwen3-4B-GGUF", "22c9fc8a8c7700b76a1789366280a6a5a1ad1120" },
+            { "Comfy-Org/Z-Image-Turbo", "6fc90a3b1b653e935a0d175e260736de25b84df5" }
         };
 
         // The small model comes first: the program is ready as soon as the large one is complete.
@@ -271,7 +274,7 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
         // Why a connection brings nothing, while it is tried again. Null otherwise.
         public string Trouble { get { return troubles.FirstOrDefault(t => t != null); } }
 
-        string Target(Item item) { return Path.Combine(parent, item.Folder, item.Path.Replace('/', '\\')); }
+        string Target(Item item) { return Path.Combine(parent, item.Folder.Replace('/', '\\'), item.Path.Replace('/', '\\')); }
         bool Has(Item item) { return Length(Target(item)) == item.Size; }
 
         public void Stop()

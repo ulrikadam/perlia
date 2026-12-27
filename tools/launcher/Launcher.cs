@@ -224,7 +224,8 @@ namespace Perlia
     // A discussion: a file on this PC and a row in the list. An answer written with web search also has
     // "web", the calls made for it. A question about documents also has "files", with the text that was sent. Pictures
     // are files next to the discussion, and "image" is the name of one. The "pages" of a scanned document have one each.
-    // An answer written while a folder was open has "work", what the model did there and how to undo it.
+    // An answer written while a folder was open has "work", what the model did there and how to undo it. The pictures it
+    // created are there too, with "image", their description, their format and the number they were drawn from.
     sealed class Chat
     {
         public string Id, Title = "", Draft = "";
@@ -484,6 +485,7 @@ namespace Perlia
 
             BuildBackstage();
             WireVoice();
+            WirePictures();
             effortBox.Items.Add(new Choice(Lang.T("Sans réflexion"), "off", Lang.T("Répond tout de suite. Pour les questions simples.")));
             effortBox.Items.Add(new Choice(Lang.T("Réflexion légère"), "low", Lang.T("Réfléchit un peu avant de répondre. Convient à la plupart des questions.")));
             effortBox.Items.Add(new Choice(Lang.T("Réflexion moyenne"), "medium", Lang.T("Prend plus de temps. Pour les questions en plusieurs étapes.")));
@@ -731,6 +733,7 @@ namespace Perlia
                 SaveSettings();
                 if (download != null) download.Stop();
                 CloseVoice();
+                ClosePictures();
                 // The programs of the connections get a moment to finish. Windows ends the others with this one.
                 if (!closing) Task.WaitAll(servers.Select(c => c.Close()).ToArray(), 1000);
                 if (!engine.Running) return;
@@ -853,6 +856,10 @@ namespace Perlia
             Select(speedBox, get("speed", ""), "1");
             backstageOpen = get("backstage", "") == "on";
             FoldedSections = get("folded", "");
+            picturesOn = get("pictures", "") != "off";
+            picturePlace = get("pictureplace", "");
+            if (!Painter.Ready(picturePlace) && !Painter.Begun(picturePlace)) picturePlace = Painter.Find(model);  // from an earlier installation, perhaps
+            ShowPictures();
             skillsOff.UnionWith(get("skillsoff", "").Split(',').Where(n => n.Length > 0));
         }
 
@@ -869,6 +876,7 @@ namespace Perlia
                     "theme=" + (dark ? "dark" : "light"), "web=" + (webButton.IsChecked == true ? "on" : "off"), "webaccepted=" + (webAccepted ? "yes" : "no"),
                     "consent=" + Value(consentBox), "autoaccepted=" + (autoAccepted ? "yes" : "no"),
                     "skillsoff=" + string.Join(",", skillsOff), "language=" + Value(languageBox), "updates=" + Value(updatesBox),
+                    "pictures=" + (picturesOn ? "on" : "off"), "pictureplace=" + picturePlace,
                     "aloud=" + Value(aloudBox), "voice=" + Value(voiceBox), "speed=" + Value(speedBox),
                     "backstage=" + (backstageOpen ? "on" : "off"), "folded=" + FoldedSections
                 });
@@ -903,17 +911,21 @@ namespace Perlia
             if (folder != null) box.Text = folder;
         }
 
-        static async void Copy(Button button, string text)
+        static void Copy(Button button, string text) { Copy(button, () => Clipboard.SetText(text)); }
+
+        static async void Copy(Button button, Action copy)
         {
             if (button.Tag == null) button.Tag = button.Content;
-            button.Content = ToClipboard(text) ? Lang.T("Copié") : Lang.T("Réessayer");
+            button.Content = ToClipboard(copy) ? Lang.T("Copié") : Lang.T("Réessayer");
             await Task.Delay(2000);
             button.Content = button.Tag;
         }
 
-        static bool ToClipboard(string text)
+        static bool ToClipboard(string text) { return ToClipboard(() => Clipboard.SetText(text)); }
+
+        static bool ToClipboard(Action copy)
         {
-            try { Clipboard.SetText(text); }
+            try { copy(); }
             catch (ExternalException) { return false; }  // another program holds the clipboard
             return true;
         }
@@ -1818,26 +1830,26 @@ namespace Perlia
         static IEnumerable<object> Files(Dictionary<string, object> message) { return (Get(message, "files") as IList ?? new object[0]).Cast<object>(); }
 
         // Keeps a picture with the discussion, on the disk too if "write", and returns its name there.
-        string Keep(Chat chat, Photo photo, bool write = true)
+        string Keep(Chat chat, byte[] picture, bool write = true)
         {
             string name;
             using (var hash = System.Security.Cryptography.SHA256.Create())
-                name = BitConverter.ToString(hash.ComputeHash(photo.Bytes), 0, 12).Replace("-", "").ToLowerInvariant() + (photo.Bytes[0] == 0x89 ? ".png" : ".jpg");
-            chat.Photos[name] = photo.Bytes;
+                name = BitConverter.ToString(hash.ComputeHash(picture), 0, 12).Replace("-", "").ToLowerInvariant() + (picture[0] == 0x89 ? ".png" : ".jpg");
+            chat.Photos[name] = picture;
             if (!write) return name;
             if (chat.Id == null) chat.Id = NewId();
             try
             {
                 Directory.CreateDirectory(Pictures(chat));
                 var path = Path.Combine(Pictures(chat), name);
-                if (!File.Exists(path)) File.WriteAllBytes(path, photo.Bytes);
+                if (!File.Exists(path)) File.WriteAllBytes(path, picture);
             }
             catch (IOException) { }  // the discussion itself will not be saved either, and that is said
             catch (UnauthorizedAccessException) { }
             return name;
         }
 
-        // The picture of a file attached to a question. Null if it is not one, or no longer there.
+        // The picture of a file attached to a question, or one that the model created. Null if it is not one, or no longer there.
         static byte[] PhotoOf(Chat chat, object file)
         {
             var name = Get(file, "image") as string;
@@ -2127,6 +2139,7 @@ namespace Perlia
         void AddWork(Chat chat, Panel trail, Dictionary<string, object> step)
         {
             var text = (string)step["shown"];
+            if (Painted(step)) { AddPicture(chat, trail, step); return; }
             if (step.ContainsKey("undone")) text += Lang.T(" (annulé)");
             if (!Undoable(step)) { AddStep(trail, text); return; }
             var line = new WrapPanel();
@@ -2172,14 +2185,18 @@ namespace Perlia
             if (problems.Count > 0) MessageBox.Show(window, Lang.T("L’annulation n’a pas pu se faire entièrement :\n\n{0}", string.Join("\n", problems)), "Perlia", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
-        static string Unfinished { get { return Lang.T("Le travail s’est arrêté avant la fin. Les changements affichés ci-dessus sont faits."); } }
+        static string Unfinished(List<object> done)
+        {
+            return done.Any(step => Get(step, "kind") is string) ? Lang.T("Le travail s’est arrêté avant la fin. Les changements affichés ci-dessus sont faits.")
+                                                                 : Lang.T("L’image est créée, mais la réponse s’est arrêtée avant la fin.");
+        }
 
-        // Saves the discussion with the changes just made, so that they can still be undone if the PC stops before
+        // Saves the discussion with the changes and the pictures just made, so that they are still there if the PC stops before
         // the end of the answer. The discussion in memory stays as it is, with the replaced messages apart.
         void SaveUnfinished(Chat chat, int at, List<Dictionary<string, object>> replaced, List<object> done)
         {
             var whole = chat.Messages;
-            var answer = Message("assistant", Unfinished);
+            var answer = Message("assistant", Unfinished(done));
             answer["work"] = done;
             chat.Messages = whole.Concat(new[] { answer }).ToList();
             if (replaced.Count > 0)
@@ -3274,9 +3291,9 @@ namespace Perlia
 
         // The date is not here but next to each question, see Tell(): the engine keeps what it has read of the rules on the
         // disk, and uses it again as long as they are the same.
-        static string Rules(bool web, string folder, Extras extras)
+        string Rules(bool web, string folder, Extras extras)
         {
-            return Lang.T("L’application note la date et l’heure de chaque question, celles de ce PC (UTC{0}). Elles sont exactes : la dernière note donne le moment présent. Si on te demande le jour ou l’heure, donne-les en une phrase, sans dire d’où ils viennent. Sinon, n’en parle que si c’est utile.", DateTime.Now.ToString("zzz", Invariant)) + " " + Honesty + " " + DrawingRules +
+            return Lang.T("L’application note la date et l’heure de chaque question, celles de ce PC (UTC{0}). Elles sont exactes : la dernière note donne le moment présent. Si on te demande le jour ou l’heure, donne-les en une phrase, sans dire d’où ils viennent. Sinon, n’en parle que si c’est utile.", DateTime.Now.ToString("zzz", Invariant)) + " " + Honesty + " " + DrawingRules + " " + PictureRules(folder) +
                 (folder != null ? " " + WorkRules(folder) : "") + (web ? (folder != null ? "\n\n" : " ") + WebRules() : "") + string.Concat(extras.Rules.Select(rule => "\n\n" + rule)) +
                 " " + Lang.T("Réponds dans la langue de la question.");
         }
@@ -3295,15 +3312,14 @@ namespace Perlia
         }
 
         // Asked for more details, or left to think for long, the model writes so much that the drawing is cut before its end.
-        static string DrawingRules
+        string DrawingRules
         {
             get
             {
-                return
-            Lang.T("Si l’utilisateur veut un dessin, un logo, une icône ou un schéma, écris-le en SVG dans un seul bloc de code « svg » : l’application le montre en image. " +
-            "Fais un dessin plat et net, sans long raisonnement : viewBox 0 0 800 600, un fond, quelques dégradés, des formes simples et bien placées, 60 éléments au plus, sans commentaire ni animation, avec des textes qui tiennent dans leur cadre. " +
-            "N’y écris que les mots utiles, sans slogan ni emplacement à compléter. Ajoute une phrase au plus. " +
-            "Si on te demande une photo ou une image réaliste, dis que tu ne sais pas en faire et propose un dessin. Sinon, n’en parle pas.");
+                return (Paints ? Lang.T("Si l’utilisateur veut un logo, une icône, un schéma ou un graphique, écris-le en SVG dans un seul bloc de code « svg » : l’application le montre en image.")
+                               : Lang.T("Si l’utilisateur veut un dessin, un logo, une icône ou un schéma, écris-le en SVG dans un seul bloc de code « svg » : l’application le montre en image.")) + " " +
+            Lang.T("Fais un dessin plat et net, sans long raisonnement : viewBox 0 0 800 600, un fond, quelques dégradés, des formes simples et bien placées, 60 éléments au plus, sans commentaire ni animation, avec des textes qui tiennent dans leur cadre. " +
+            "N’y écris que les mots utiles, sans slogan ni emplacement à compléter. Ajoute une phrase au plus.");
             }
         }
 
@@ -3420,8 +3436,11 @@ namespace Perlia
                 messages.Add(Message("user", Lang.T("(Note de l’application : question envoyée le {0} à {1}.)", time.ToString("D", Lang.Culture), time.ToString("t", Lang.Culture))));
             messages.Add(Message((string)message["role"], (string)message["content"]));
             // Not as calls: with their contents left out, the model would take them as an example and write empty files.
-            var work = Work(message).Select(step => (string)step["shown"] + (step.ContainsKey("undone") ? Lang.T(" (annulé ensuite par l’utilisateur)") : "")).ToList();
+            var work = Work(message).Where(step => !Painted(step)).Select(step => (string)step["shown"] + (step.ContainsKey("undone") ? Lang.T(" (annulé ensuite par l’utilisateur)") : "")).ToList();
             if (work.Count > 0) messages.Add(Message("user", Lang.T("(Note de l’application, pour mémoire. Fait pendant cette réponse :\n{0}\nLe contenu lu n’est plus visible : relis un fichier avant de t’y fier.)", string.Join("\n", work))));
+            // With its description, for when the user wants something else in it.
+            foreach (var step in Work(message).Where(Painted))
+                messages.Add(Message("user", Lang.T("(Note de l’application, pour mémoire. Pendant cette réponse, create_image a créé cette image, que l’utilisateur voit. Format : {0}. Description : {1})", Get(step, "format"), Get(step, "description"))));
         }
 
         // The documents go in a message of their own: the engine can start again from the end of the one before last,
@@ -3625,10 +3644,10 @@ namespace Perlia
             {
                 var shown = f.Scan.Photos.Take(f.Shown).OrderBy(p => p.Page).ToList();
                 var sent = new Dictionary<string, object> { { "name", f.Name }, { "text", Documents.About(f.Scan, shown.Select(p => p.Page).ToList()) + Documents.Start(f.Text, shares[f]) } };
-                if (shown.Count > 0) sent["pages"] = shown.Select(p => (object)new Dictionary<string, object> { { "page", p.Page + 1 }, { "image", Keep(chat, p, keep) }, { "size", p.Tokens } }).ToList();
+                if (shown.Count > 0) sent["pages"] = shown.Select(p => (object)new Dictionary<string, object> { { "page", p.Page + 1 }, { "image", Keep(chat, p.Bytes, keep) }, { "size", p.Tokens } }).ToList();
                 if (f.Scan.Image != null)
                 {
-                    sent["image"] = Keep(chat, f.Scan.Image, keep);
+                    sent["image"] = Keep(chat, f.Scan.Image.Bytes, keep);
                     sent["size"] = f.Scan.Image.Tokens;
                 }
                 if (shares[f] < f.Tokens) sent["part"] = Math.Max(1, (int)(100L * shares[f] / f.Tokens));
@@ -3716,6 +3735,7 @@ namespace Perlia
                 if (reply.Text.Length == 0)
                 {
                     if (reply.Calls.Count > 0 && reply.Calls.Last().Name == "write_file") wait(Lang.T("Rédaction du fichier…"));
+                    else if (reply.Calls.Count > 0 && reply.Calls.Last().Name == "create_image") wait(Lang.T("L’image se prépare…"));
                     else if (reply.Reasoning.Length > 0) wait(Lang.T("Réflexion en cours…"));
                     return;
                 }
@@ -3817,6 +3837,11 @@ namespace Perlia
                             try { changes[i] = await Task.Run(() => Prepare(work, call, arguments)); }
                             catch (FileProblem problem) { results[i] = Lang.T("Changement impossible : {0}.", problem.Message); }
                         }
+                        else if (call.Name == "create_image" && Paints)
+                        {
+                            results[i] = await Paint(chat, arguments, trail, done, wait, cancel.Token);
+                            if (done.Any(Painted)) SaveUnfinished(chat, at, replaced, done);
+                        }
                         else if (extras.Skills.Count > 0 && call.Name == "use_skill")
                         {
                             wait(Lang.T("Lecture de la compétence…"));
@@ -3861,7 +3886,7 @@ namespace Perlia
                     messages.Add(Calling(asked.Calls, asked));
                     messages.AddRange(results.Select((text, i) => Result(asked.Calls[i].Id, text)));
                     if (seen.Count > 0) messages.Add(new Dictionary<string, object> { { "role", "user" }, { "content", seen } });
-                    wait(round >= most - 1 ? Lang.T("Rédaction de la réponse…") : changes.Count > 0 ? Lang.T("Suite du travail…") : Lang.T("Lecture des résultats…"));
+                    wait(round >= most - 1 ? Lang.T("Rédaction de la réponse…") : state == State.Asleep ? Lang.T("Le modèle se recharge…") : changes.Count > 0 ? Lang.T("Suite du travail…") : Lang.T("Lecture des résultats…"));
                 }
                 error = reply.Error;
             }
@@ -3886,8 +3911,8 @@ namespace Perlia
             bool atEnd = chat == current && AtEnd();
             string note = null, unsaved = null;
             var answer = reply.Text.ToString();
-            // The changes must stay in the discussion, where they can be undone.
-            if (answer.Length == 0 && done.Cast<Dictionary<string, object>>().Any(step => step.ContainsKey("kind"))) answer = Unfinished;
+            // The changes must stay in the discussion, where they can be undone, and the pictures too.
+            if (answer.Length == 0 && done.Cast<Dictionary<string, object>>().Any(step => step.ContainsKey("kind") || Painted(step))) answer = Unfinished(done);
             if (answer.Length > 0)
             {
                 Render(chat, document, answer, web, true);

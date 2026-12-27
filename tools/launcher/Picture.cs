@@ -1,0 +1,417 @@
+// Creates the pictures that the model asks for, with an image model of its own: Z-Image-Turbo, run on the graphics card by
+// sd-cli of stable-diffusion.cpp, from build/pictures/. It works on this PC, without the network: only the image model is
+// downloaded, once, if the user wants it. The engine leaves some of the card to it meanwhile: see /v1/memory in http_server.cpp.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace Perlia
+{
+    // Why there is no picture. The message completes "L’image n’a pas pu être créée : ".
+    sealed class PaintProblem : Exception { public PaintProblem(string message) : base(message) { } }
+
+    static class Painter
+    {
+        public const int Room = 4608;  // MiB of the graphics card that the image model takes
+        public const int Steps = 8;    // what this model was made for
+        const string Folder = "Perlia-images", Model = "leejet/Z-Image-Turbo-GGUF", Reader = "unsloth/Qwen3-4B-GGUF", Decoder = "Comfy-Org/Z-Image-Turbo";
+
+        static readonly ModelDownload.Item[] files =
+        {
+            new ModelDownload.Item { Folder = Decoder, Path = "split_files/vae/ae.safetensors", Size = 335304388, Hash = "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38" },
+            new ModelDownload.Item { Folder = Reader, Path = "Qwen3-4B-Q4_K_M.gguf", Size = 2497281312, Hash = "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a" },
+            new ModelDownload.Item { Folder = Model, Path = "z_image_turbo-Q4_K.gguf", Size = 3864250304, Hash = "14b375ab4f226bc5378f68f37e899ef3c2242b8541e61e2bc1aff40976086fbd" }
+        };
+
+        static readonly Job job = new Job();
+
+        static string Program { get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "pictures", "sd-cli.exe"); } }
+        public static bool Possible { get { return File.Exists(Program); } }
+        public static long Size { get { return files.Sum(f => f.Size); } }
+
+        // ---- The image model ----
+
+        static FileInfo Target(string place, ModelDownload.Item file) { return new FileInfo(Path.Combine(place, file.Folder.Replace('/', '\\'), file.Path.Replace('/', '\\'))); }
+
+        public static bool Ready(string place)
+        {
+            try { return place.Length > 0 && files.All(f => { var file = Target(place, f); return file.Exists && file.Length == f.Size; }); }
+            catch (ArgumentException) { return false; }  // not a path
+        }
+
+        public static bool Begun(string place)
+        {
+            try { return place.Length > 0 && !Ready(place) && files.Any(f => Target(place, f).Exists || File.Exists(Target(place, f).FullName + ModelDownload.Partial)); }
+            catch (ArgumentException) { return false; }
+        }
+
+        // Where it is, or else where it should go: next to the large model if there is room.
+        public static string Find(string model)
+        {
+            var places = DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady && d.DriveFormat != "FAT32").Select(d => Path.Combine(d.Name, "Models", Folder)).ToList();
+            var beside = model.Length == 0 ? null : Path.GetDirectoryName(model);
+            if (beside != null) places.Insert(0, Path.Combine(beside, Folder));
+            return places.FirstOrDefault(Ready) ?? places.FirstOrDefault(Begun) ?? places.FirstOrDefault(p => ModelDownload.Free(p) > Size + (3L << 30)) ?? places.FirstOrDefault() ?? "";
+        }
+
+        public static ModelDownload Download(string place) { return new ModelDownload(place, "https://huggingface.co/", files); }
+
+        public static void Remove(string place)
+        {
+            foreach (var file in files)
+            {
+                var target = Target(place, file);
+                if (target.Exists) target.Delete();
+                File.Delete(target.FullName + ModelDownload.Partial);
+                for (var folder = target.Directory; folder != null && folder.Exists && folder.FullName.Length >= place.TrimEnd('\\').Length && !folder.EnumerateFileSystemInfos().Any(); folder = folder.Parent) folder.Delete();
+            }
+        }
+
+        // ---- A picture ----
+
+        public static void Shape(string format, out int width, out int height)
+        {
+            width = format == "portrait" ? 832 : format == "landscape" ? 1216 : 1024;
+            height = format == "portrait" ? 1216 : format == "landscape" ? 832 : 1024;
+        }
+
+        static void Clean(string place)
+        {
+            try { foreach (var file in Directory.GetFiles(place, "picture-*.*")) File.Delete(file); }
+            catch (IOException) { }  // the next one will do it
+            catch (UnauthorizedAccessException) { }
+        }
+
+        // Returns the picture, a PNG. "progress" gets each step with a small sketch of it, or null. "said" gets what the program tells.
+        public static byte[] Paint(string place, string description, int width, int height, int seed, Action<int, byte[]> progress, StringBuilder said, CancellationToken cancel)
+        {
+            Clean(place);
+            var name = "picture-" + Guid.NewGuid().ToString("N");
+            string picture = Path.Combine(place, name + ".png"), sketch = Path.Combine(place, name + "-sketch.png");
+            // The names are relative: the one of the folder may hold letters that the program cannot read. It would also write
+            // them in the picture, with the description, which must not leave with a picture that is shared.
+            var start = new ProcessStartInfo(Program,
+                "--diffusion-model " + files[2].Folder + "/" + files[2].Path + " --llm " + files[1].Folder + "/" + files[1].Path + " --vae " + files[0].Folder + "/" + files[0].Path +
+                " --prompt-file " + name + ".txt --cfg-scale 1.0 --steps " + Steps + " -W " + width + " -H " + height + " -s " + seed +
+                " --disable-image-metadata --preview proj --preview-path " + name + "-sketch.png -o " + name + ".png")
+            {
+                WorkingDirectory = place, UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
+            };
+            try
+            {
+                File.WriteAllText(Path.Combine(place, name + ".txt"), description, new UTF8Encoding(false));
+                using (var process = new Process { StartInfo = start })
+                {
+                    var quiet = Stopwatch.StartNew();
+                    DataReceivedEventHandler receive = (s, e) =>
+                    {
+                        if (string.IsNullOrWhiteSpace(e.Data)) return;
+                        lock (said) { quiet.Restart(); if (!e.Data.Contains("B/s")) said.AppendLine(e.Data.Trim()); }
+                        if (e.Data.Contains("sampling started")) progress(0, null);
+                        var step = Regex.Match(e.Data, @"(\d+)/" + Steps + @" - .*(s/it|it/s)");
+                        if (step.Success) progress(int.Parse(step.Groups[1].Value), Whole(sketch));
+                    };
+                    process.OutputDataReceived += receive;
+                    process.ErrorDataReceived += receive;
+                    process.Start();
+                    job.Add(process);
+                    process.StandardInput.Close();
+                    process.BeginOutputReadLine();
+                    process.BeginErrorReadLine();
+                    while (!process.WaitForExit(100))
+                    {
+                        bool stuck;
+                        lock (said) stuck = quiet.Elapsed.TotalMinutes > 10;
+                        if (!cancel.IsCancellationRequested && !stuck) continue;
+                        try { process.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
+                        process.WaitForExit(5000);
+                        cancel.ThrowIfCancellationRequested();
+                        throw new PaintProblem(Lang.T("le modèle d’image ne répond plus"));
+                    }
+                    process.WaitForExit();  // for the last lines
+                    if (process.ExitCode == 0 && File.Exists(picture)) return Mark(File.ReadAllBytes(picture));
+                    lock (said)
+                        throw new PaintProblem(Regex.IsMatch(said.ToString(), "out of memory|OutOfMemory|OutOfDeviceMemory|failed to allocate", RegexOptions.IgnoreCase)
+                            ? Lang.T("la carte graphique n’a pas assez de mémoire libre. Fermez les logiciels qui l’utilisent, puis réessayez")
+                            : Lang.T("le modèle d’image s’est arrêté. Ses derniers messages sont dans le Journal"));
+                }
+            }
+            catch (System.ComponentModel.Win32Exception e) { throw new PaintProblem(e.Message.TrimEnd('.')); }
+            catch (IOException e) { throw new PaintProblem(e.Message.TrimEnd('.')); }
+            catch (UnauthorizedAccessException e) { throw new PaintProblem(e.Message.TrimEnd('.')); }
+            finally { Clean(place); }
+        }
+
+        // A file that the program may still be writing. Null if its end does not come.
+        static byte[] Whole(string path)
+        {
+            for (int i = 0; i < 6; i++, Thread.Sleep(30))
+                try
+                {
+                    var bytes = File.ReadAllBytes(path);
+                    if (bytes.Length > 57 && Encoding.ASCII.GetString(bytes, bytes.Length - 8, 4) == "IEND") return bytes;
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            return null;
+        }
+
+        // Says in the file that a machine made the picture, in the way of the IPTC, which other programs understand.
+        static byte[] Mark(byte[] png)
+        {
+            const string About =
+                "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\"" +
+                " xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\" xmlns:Iptc4xmpExt=\"http://iptc.org/std/Iptc4xmpExt/2008-02-29/\" xmp:CreatorTool=\"Perlia, Z-Image-Turbo\"" +
+                " Iptc4xmpExt:DigitalSourceType=\"http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia\"/></rdf:RDF></x:xmpmeta>";
+            const int First = 33;  // the signature and the header
+            if (png.Length < First || Encoding.ASCII.GetString(png, 12, 4) != "IHDR") return png;
+            var chunk = Encoding.ASCII.GetBytes("iTXtXML:com.adobe.xmp\0\0\0\0\0" + About);
+            uint sum = 0xFFFFFFFF;
+            foreach (var b in chunk)
+            {
+                sum ^= b;
+                for (int i = 0; i < 8; i++) sum = (sum & 1) != 0 ? sum >> 1 ^ 0xEDB88320 : sum >> 1;
+            }
+            Func<uint, IEnumerable<byte>> number = n => BitConverter.GetBytes(n).Reverse();
+            return png.Take(First).Concat(number((uint)chunk.Length - 4)).Concat(chunk).Concat(number(~sum)).Concat(png.Skip(First)).ToArray();
+        }
+    }
+
+    // ---- In the window ----
+
+    sealed partial class Launcher
+    {
+        const int MostPainted = 4;  // in an answer
+
+        TextBlock pictureNote;
+        Button pictureButton;
+        string picturePlace = "", pictureProblem;  // the folder of the image model, and why its download stopped
+        bool picturesOn = true;
+        ModelDownload pictureDownload;  // null when none is in progress
+        readonly System.Windows.Threading.DispatcherTimer pictureTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+
+        // Whether the model can ask for pictures now.
+        bool Paints { get { return picturesOn && pictureDownload == null && Painter.Possible && Painter.Ready(picturePlace); } }
+
+        const string PictureTool =
+            "[{'type':'function','function':{'name':'create_image','description':'Create a picture (photo, illustration, painting, poster) with an image model on this computer, and show it to the user. It takes about half a minute.'," +
+            "'parameters':{'type':'object','properties':{'description':{'type':'string','description':'All that the picture shows, in English, 30 to 100 words: subject, setting, light, colors, and the kind of photo or the style. " +
+            "A short text to write in the picture goes between quotation marks, in its own language: only words that the user gave, never a placeholder.'},'format':{'type':'string','enum':['square','portrait','landscape']}," +
+            "'same_as_last':{'type':'boolean','description':'True to change something in the last picture of this discussion and keep the rest alike. Repeat its whole description, with the change.'}},'required':['description','format']}}}]";
+
+        void WirePictures()
+        {
+            pictureNote = Find<TextBlock>("PictureNote");
+            pictureButton = Find<Button>("PictureButton");
+            Find<FrameworkElement>("PictureSection").Visibility = Painter.Possible ? Visibility.Visible : Visibility.Collapsed;
+            pictureTimer.Tick += (s, e) => ShowPictures();
+            pictureButton.Click += (s, e) =>
+            {
+                if (pictureDownload != null) pictureDownload.Stop();
+                else if (Painter.Ready(picturePlace)) RemovePictures();
+                else if (Painter.Begun(picturePlace) || MessageBox.Show(window,
+                    Lang.T("Activer la création d’images ?\n\nVous demandez une photo, une illustration ou une affiche, et Perlia la crée. Il faut d’abord télécharger un modèle d’image, une seule fois : {0}, depuis Hugging Face. Il ira dans {1}.\n\n" +
+                           "Ensuite, tout se passe sur ce PC, sans Internet.\n\nCe modèle, Z-Image-Turbo, est de Tongyi-MAI, une équipe d’Alibaba (licence Apache 2.0).", ModelDownload.Size(Painter.Size), Place()),
+                    "Perlia", MessageBoxButton.OKCancel, MessageBoxImage.Information) == MessageBoxResult.OK) DownloadPictures();
+            };
+        }
+
+        string Place() { return picturePlace = Painter.Begun(picturePlace) ? picturePlace : Painter.Find(Folder(modelBox)); }
+
+        void RemovePictures()
+        {
+            if (answering != null) return;
+            if (MessageBox.Show(window, Lang.T("Supprimer le modèle d’image ? Il faudra le télécharger à nouveau pour créer des images. Celles de vos discussions restent."), "Perlia", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+            try { Painter.Remove(picturePlace); }
+            catch (IOException problem) { MessageBox.Show(window, problem.Message, "Perlia", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            catch (UnauthorizedAccessException problem) { MessageBox.Show(window, problem.Message, "Perlia", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            ShowPictures();
+            ReadAheadSoon();
+        }
+
+        async void DownloadPictures()
+        {
+            const uint Continuous = 0x80000000, SystemRequired = 1;
+            var started = pictureDownload = Painter.Download(Place());
+            pictureProblem = null;
+            SaveSettings();
+            pictureTimer.Start();
+            SetThreadExecutionState(Continuous | SystemRequired);  // the PC must not go to sleep meanwhile
+            ShowPictures();
+            try { await started.Run(); }
+            catch (OperationCanceledException) { }
+            catch (DownloadProblem stop) { pictureProblem = Lang.T("Le téléchargement s’est arrêté : {0}.", stop.Message); }
+            pictureDownload = null;
+            pictureTimer.Stop();
+            if (download == null) SetThreadExecutionState(Continuous);
+            if (closing) return;
+            picturesOn = true;
+            ShowPictures();
+            ShowBackstageSoon();
+            ReadAheadSoon();  // the rules have changed
+            if (!window.IsActive) FlashWindow(new System.Windows.Interop.WindowInteropHelper(window).Handle, true);
+        }
+
+        void ShowPictures()
+        {
+            var now = pictureDownload;
+            bool ready = now == null && Painter.Ready(picturePlace), begun = now == null && Painter.Begun(picturePlace);
+            pictureNote.Text = now != null ? Lang.T("Téléchargement du modèle : {0} %.", ((int)(100.0 * now.Done / now.Total)).ToString(Lang.Culture)) + (now.Trouble != null ? " " + Lang.T("Rien n’arrive pour l’instant : {0}. Perlia réessaie tout seul.", now.Trouble) : "")
+                             : pictureProblem != null ? pictureProblem
+                             : ready ? Lang.T("Prête. Demandez une photo, une illustration ou une affiche dans une discussion. Le modèle occupe {0} sur ce PC.", ModelDownload.Size(Painter.Size))
+                             : begun ? Lang.T("Téléchargement en pause. Il reprendra où il en était.")
+                                     : Lang.T("Demandez une photo, une illustration ou une affiche, et Perlia la crée en une demi-minute environ. Il faut télécharger une fois un modèle de {0}. Ensuite, tout se passe sur ce PC, sans Internet.", ModelDownload.Size(Painter.Size));
+            pictureButton.Content = now != null ? Lang.T("Arrêter") : ready ? Lang.T("Supprimer le modèle") : begun ? Lang.T("Reprendre") : Lang.T("Télécharger");
+            System.Windows.Automation.AutomationProperties.SetName(pictureButton, Lang.T("Création d’images") + " : " + pictureButton.Content);
+        }
+
+        void ClosePictures() { if (pictureDownload != null) pictureDownload.Stop(); }
+
+        // What the model is told about pictures.
+        string PictureRules(string folder)
+        {
+            return Paints ? Lang.T("Pour toute autre image, comme une photo, une illustration, un dessin d’art, une affiche ou un fond d’écran, appelle create_image dès qu’on te la demande, sans demander d’accord ni donner la description dans ta réponse. " +
+                                   "Une fois l’image créée, une phrase suffit. L’application la montre déjà : ne mets pas de lien, et ne dis pas que tu la vois. " +
+                                   "Tu ne peux pas retoucher une photo de l’utilisateur : dis-le si c’est demandé. Ne crée ni image sexuelle ni image d’une personne réelle.") +
+                                   (folder != null ? " " + Lang.T("L’image reste dans la discussion : elle n’est pas dans le dossier de travail.") : "")
+                 : Painter.Possible ? Lang.T("Si on te demande une photo ou une image réaliste, dis que la création d’images s’active dans Réglages, « Images », et propose un dessin en attendant. Sinon, n’en parle pas.")
+                                    : Lang.T("Si on te demande une photo ou une image réaliste, dis que tu ne sais pas en faire et propose un dessin. Sinon, n’en parle pas.");
+        }
+
+        // Asks the engine to leave this many MiB of the graphics card, or to take them back when zero.
+        async Task Lend(int size, CancellationToken cancel)
+        {
+            using (var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel))
+            {
+                limit.CancelAfter(60000);
+                try { using (await http.PostAsync("http://127.0.0.1:" + portBox.Text.Trim() + "/v1/memory", new StringContent("{\"lend_mib\":" + size + "}", Encoding.UTF8, "application/json"), limit.Token)) { } }
+                catch (HttpRequestException) { }  // there may be enough room all the same
+                catch (OperationCanceledException) { cancel.ThrowIfCancellationRequested(); }
+            }
+        }
+
+        static bool Painted(object step) { return Get(step, "image") is string; }
+
+        // Carries out a call of the model and returns what to tell it. The picture stays above the answer, and with the discussion.
+        async Task<string> Paint(Chat chat, object arguments, Panel trail, List<object> done, Action<string> wait, CancellationToken cancel)
+        {
+            var description = Cut(Regex.Replace(Get(arguments, "description") as string ?? "", @"\s+", " ").Trim(), 3000);
+            if (description.Length == 0) return Lang.T("Décris l’image à créer dans « description ».");
+            if (done.Count(Painted) >= MostPainted) return Lang.T("Appel refusé : {0} images par réponse, c’est le maximum. Réponds maintenant à l’utilisateur.", MostPainted);
+            var last = Equals(Get(arguments, "same_as_last"), true) ? chat.Messages.SelectMany(Work).Concat(done).LastOrDefault(Painted) : null;
+            var format = Get(arguments, "format") as string ?? Get(last, "format") as string ?? "square";
+            int seed = Get(last, "seed") as int? ?? new Random().Next(1, int.MaxValue), width, height;  // the same one gives a picture alike
+            Painter.Shape(format, out width, out height);
+
+            bool follow = chat == current && AtEnd();
+            var sketch = new Image { Stretch = Stretch.Uniform, Source = new DrawingImage(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, width, height)))) };
+            RenderOptions.SetBitmapScalingMode(sketch, BitmapScalingMode.HighQuality);
+            System.Windows.Automation.AutomationProperties.SetName(sketch, Lang.T("Image en cours de création"));
+            double scale = Math.Min(PictureWidth / width, PictureHeight / height);
+            var frame = new Border { Child = sketch, Width = scale * width, Height = scale * height, Clip = new RectangleGeometry(new Rect(0, 0, scale * width, scale * height), 8, 8) };
+            frame.SetResourceReference(Border.BackgroundProperty, "Code");
+            var fitted = Fitted(frame);
+            trail.Children.Add(fitted);
+            wait(Lang.T("L’image se prépare…"));
+            if (follow) chatScroll.ScrollToEnd();
+            Record(chat, "picture");
+            StopAhead();
+
+            byte[] bytes = null;
+            string failed = null;
+            var said = new StringBuilder();
+            var clock = Stopwatch.StartNew();
+            try
+            {
+                await Lend(Painter.Room, cancel);
+                bytes = await Task.Run(() => Painter.Paint(picturePlace, description, width, height, seed, (step, small) => window.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (bytes != null || cancel.IsCancellationRequested) return;
+                    wait(step >= Painter.Steps ? Lang.T("Dernière touche à l’image…") : Lang.T("Création de l’image : étape {0} sur {1}…", step + 1, Painter.Steps));
+                    var shown = small == null ? null : Bitmap(small);
+                    if (shown != null) sketch.Source = shown;
+                })), said, cancel));
+            }
+            catch (PaintProblem problem) { failed = problem.Message; }
+            catch (OperationCanceledException) { }
+            // Also after a stop: the next answer needs the whole card.
+            await Lend(0, CancellationToken.None);
+            trail.Children.Remove(fitted);
+            cancel.ThrowIfCancellationRequested();
+            if (failed != null)
+            {
+                Log("> " + failed);
+                foreach (var line in said.ToString().Split(new[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries).Reverse().Take(12).Reverse()) Log("  " + line);
+                AddStep(trail, Lang.T("L’image n’a pas pu être créée : {0}.", failed));
+                return Lang.T("Échec : {0}. N’insiste pas : dis-le à l’utilisateur.", failed);
+            }
+            var made = new Dictionary<string, object>
+            {
+                { "shown", Lang.T("Image créée : {0}", description) }, { "image", Keep(chat, bytes) }, { "description", description }, { "format", format }, { "seed", seed }, { "seconds", (int)Math.Round(clock.Elapsed.TotalSeconds) }
+            };
+            done.Add(made);
+            AddPicture(chat, trail, made);
+            if (follow) chatScroll.ScrollToEnd();
+            return Lang.T("L’image est créée, et l’application la montre à l’utilisateur. Dis-le en une phrase courte, sans lien.");
+        }
+
+        const double PictureWidth = 560, PictureHeight = 460;
+
+        // Smaller when the window is narrow.
+        static Viewbox Fitted(UIElement picture) { return new Viewbox { Child = picture, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 6) }; }
+
+        // A picture in the discussion, with what can be done with it.
+        void AddPicture(Chat chat, Panel trail, Dictionary<string, object> step)
+        {
+            var bytes = PhotoOf(chat, step);
+            var picture = Thumbnail(bytes, PictureWidth, PictureHeight, Lang.T("Voir l’image en grand"));
+            if (picture == null) { AddStep(trail, (string)step["shown"] + " " + Lang.T("(Cette image n’est plus sur ce PC.)")); return; }
+            var description = Get(step, "description") as string ?? "";
+            RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
+            System.Windows.Automation.AutomationProperties.SetName(picture, (string)step["shown"]);
+            picture.Cursor = Cursors.Hand;
+            Action see = () =>
+            {
+                try { Process.Start(new ProcessStartInfo(Path.Combine(Pictures(chat), (string)step["image"])) { UseShellExecute = true }); }
+                catch (System.ComponentModel.Win32Exception problem) { MessageBox.Show(window, problem.Message, "Perlia", MessageBoxButton.OK, MessageBoxImage.Warning); }
+            };
+            picture.MouseLeftButtonUp += (s, e) => see();
+            var place = new StackPanel { Margin = new Thickness(0, 0, 0, 6) };
+            place.Children.Add(Fitted(picture));
+            var actions = new WrapPanel { Margin = new Thickness(-9, 2, 0, 0) };
+            place.Children.Add(actions);
+            var save = new Button { Content = Lang.T("Enregistrer l’image"), Style = (Style)window.FindResource("Quiet") };
+            save.Click += (s, e) => Export(save, chat, ".png", () => bytes);
+            actions.Children.Add(save);
+            var copy = new Button { Content = Lang.T("Copier l’image"), Style = (Style)window.FindResource("Quiet") };
+            copy.Click += (s, e) => Copy(copy, () => Clipboard.SetImage(Bitmap(bytes)));
+            actions.Children.Add(copy);
+            AddAction(actions, Lang.T("Agrandir"), Lang.T("Voir l’image en grand")).Click += (s, e) => see();
+            var text = Hint(description);
+            text.Visibility = Visibility.Collapsed;
+            place.Children.Add(text);
+            var tell = AddAction(actions, Lang.T("Voir la description"), Lang.T("Voir la description donnée au modèle d’image"));
+            tell.Click += (s, e) =>
+            {
+                bool shown = text.Visibility == Visibility.Visible;
+                text.Visibility = shown ? Visibility.Collapsed : Visibility.Visible;
+                tell.Content = shown ? Lang.T("Voir la description") : Lang.T("Cacher la description");
+            };
+            trail.Children.Add(place);
+        }
+    }
+}

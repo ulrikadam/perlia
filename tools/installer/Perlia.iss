@@ -1,6 +1,6 @@
 ﻿; Installer of Perlia, made with Inno Setup 6.7 or later:
 ;   ISCC.exe [/DPcre2Dir=C:\pcre2] tools\installer\Perlia.iss    ->  build\Perlia-Setup-<version>.exe
-; It holds the window, the engine, the language adapter and the program of the dictation, not the models: Perlia downloads them.
+; It holds the window, the engine, the language adapter and the programs of the dictation and of the pictures, not the models: Perlia downloads them.
 ; It installs for the current user, without administrator rights.
 
 #define Root SourcePath + "..\.."
@@ -42,6 +42,30 @@
   #error the files of build\dictation are not the versions that were tested
 #endif
 
+; The pictures: sd-cli and its libraries from https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1348-d0c29f3,
+; sd-master-d0c29f3-bin-win-vulkan-x64.zip (SHA-256 06d604b19a07f164b5c4add6883971ec88cd15652060090178422fcd8984d0d2), with the same runtime
+#if GetSHA256OfFile(Build + "\pictures\ggml-base.dll") != "a139b1ca2107fa479a55d16b323e84f6713aad428594719df13d282aa8104fab" || \
+    GetSHA256OfFile(Build + "\pictures\ggml-cpu-alderlake.dll") != "0c4d3071afaf79681f72736ec52da9ae37201da17e1d973e51eb4429e1ed687d" || \
+    GetSHA256OfFile(Build + "\pictures\ggml-cpu-cannonlake.dll") != "d4a5ae09bb669c89f50c3945696ab6fdb15882cb96bc6fe04f164134293a3991" || \
+    GetSHA256OfFile(Build + "\pictures\ggml-cpu-cascadelake.dll") != "3c4958accdf9fff398229c8649234d2b0d44ace00d2d290e70315b2c7bc582ff" || \
+    GetSHA256OfFile(Build + "\pictures\ggml-cpu-haswell.dll") != "15fe0e63b28ff8a6b79305c1ed3e20eccdf6ca782c78a6501a00d2e77ae2c928" || \
+    GetSHA256OfFile(Build + "\pictures\ggml-cpu-icelake.dll") != "6e22e32e4c64f0c6035bc908157c081d528dd3b66ed5d9d9a123267c2a1b21c9" || \
+    GetSHA256OfFile(Build + "\pictures\ggml-cpu-sandybridge.dll") != "a363e0d652a24c57ffdc8c4f83bad43508d5c4c1880940106f6ed8eb54c1d34d" || \
+    GetSHA256OfFile(Build + "\pictures\ggml-cpu-skylakex.dll") != "707560597a79af4a59d79f7a6829f2e2357e7cf0f6dde510275907dcc43441a6" || \
+    GetSHA256OfFile(Build + "\pictures\ggml-cpu-sse42.dll") != "e5f014c534a5d484870a6f5b80ab983fb199ee3c8a3c939621ceb140acd94482" || \
+    GetSHA256OfFile(Build + "\pictures\ggml-cpu-x64.dll") != "7e31e2c1440e50bfba631fdbce6c739c83f6c7920ac04ae6b2fd177a1220cca4" || \
+    GetSHA256OfFile(Build + "\pictures\ggml-vulkan.dll") != "b6c183093e4ceb85e3a7bbd18ed246100a03171e74dfc5ef41c115cffc151186" || \
+    GetSHA256OfFile(Build + "\pictures\ggml.dll") != "edd79a81cca9bcdbb93c3329d1d56b630372b4765b0efe9665efab5fe49e4d3c" || \
+    GetSHA256OfFile(Build + "\pictures\msvcp140.dll") != "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9" || \
+    GetSHA256OfFile(Build + "\pictures\msvcp140_codecvt_ids.dll") != "f2069a52880ec885ee7f0511186100eb7fada0411a2b4948fafea7735b878a18" || \
+    GetSHA256OfFile(Build + "\pictures\sd-cli.exe") != "c312130d108002f47adc1cdac342c280a5597903707f612c62d8dfe9fd7be075" || \
+    GetSHA256OfFile(Build + "\pictures\stable-diffusion.dll") != "47439104015b728af092593be819d307d45f686c9dfc63292ad6ce93dff5dcba" || \
+    GetSHA256OfFile(Build + "\pictures\vcomp140.dll") != "55aba23cdcd6484fbb06f4155b8ca75adfce7a881f10afd0c49457165e677164" || \
+    GetSHA256OfFile(Build + "\pictures\vcruntime140.dll") != "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066" || \
+    GetSHA256OfFile(Build + "\pictures\vcruntime140_1.dll") != "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f"
+  #error the files of build\pictures are not the versions that were tested
+#endif
+
 [Setup]
 AppId={{38405AEE-AF42-4F86-AD65-9D37B69E47AC}
 AppName=Perlia
@@ -73,11 +97,16 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [CustomMessages]
-en.Kept=Perlia has been removed. Two things stay on this PC, in case you come back:%n%n- the model (44 GB): %1%n- your discussions, your settings and the dictation model, if you used it: %2%n%nDelete these folders yourself if you no longer need them.
-fr.Kept=Perlia est désinstallé. Deux choses restent sur ce PC, au cas où vous reviendriez :%n%n- le modèle (44 Go) : %1%n- vos discussions, vos réglages et le modèle de dictée, si vous l’avez utilisé : %2%n%nSupprimez ces dossiers vous-même si vous n’en avez plus besoin.
-nl.Kept=Perlia is verwijderd. Twee dingen blijven op deze pc staan, voor het geval je terugkomt:%n%n- het model (44 GB): %1%n- je gesprekken, je instellingen en het dicteermodel, als je het hebt gebruikt: %2%n%nVerwijder deze mappen zelf als je ze niet meer nodig hebt.
-de.Kept=Perlia wurde entfernt. Zwei Dinge bleiben auf diesem PC, falls Sie zurückkommen:%n%n- das Modell (44 GB): %1%n- Ihre Chats, Ihre Einstellungen und das Diktiermodell, falls Sie es verwendet haben: %2%n%nLöschen Sie diese Ordner selbst, wenn Sie sie nicht mehr brauchen.
-es.Kept=Perlia se ha desinstalado. Dos cosas se quedan en este PC, por si vuelves:%n%n- el modelo (44 GB): %1%n- tus conversaciones, tus ajustes y el modelo de dictado, si lo has usado: %2%n%nBorra estas carpetas si ya no las necesitas.
+en.Kept=Perlia has been removed. This stays on this PC, in case you come back:%n%n- the model (44 GB): %1%n- your discussions, your settings and the dictation model, if you used it: %2%n%nDelete these folders yourself if you no longer need them.
+fr.Kept=Perlia est désinstallé. Ceci reste sur ce PC, au cas où vous reviendriez :%n%n- le modèle (44 Go) : %1%n- vos discussions, vos réglages et le modèle de dictée, si vous l’avez utilisé : %2%n%nSupprimez ces dossiers vous-même si vous n’en avez plus besoin.
+nl.Kept=Perlia is verwijderd. Dit blijft op deze pc staan, voor het geval je terugkomt:%n%n- het model (44 GB): %1%n- je gesprekken, je instellingen en het dicteermodel, als je het hebt gebruikt: %2%n%nVerwijder deze mappen zelf als je ze niet meer nodig hebt.
+de.Kept=Perlia wurde entfernt. Dies bleibt auf diesem PC, falls Sie zurückkommen:%n%n- das Modell (44 GB): %1%n- Ihre Chats, Ihre Einstellungen und das Diktiermodell, falls Sie es verwendet haben: %2%n%nLöschen Sie diese Ordner selbst, wenn Sie sie nicht mehr brauchen.
+es.Kept=Perlia se ha desinstalado. Esto se queda en este PC, por si vuelves:%n%n- el modelo (44 GB): %1%n- tus conversaciones, tus ajustes y el modelo de dictado, si lo has usado: %2%n%nBorra estas carpetas si ya no las necesitas.
+en.KeptPictures=- the image model (6 GB): %1
+fr.KeptPictures=- le modèle d’image (6 Go) : %1
+nl.KeptPictures=- het beeldmodel (6 GB): %1
+de.KeptPictures=- das Bildmodell (6 GB): %1
+es.KeptPictures=- el modelo de imagen (6 GB): %1
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked; Check: not OldIcon
@@ -91,6 +120,9 @@ Source: "{#Build}\{#Adapter}\adapter_model.safetensors"; DestDir: "{app}\{#Adapt
 Source: "{#Build}\{#Adapter}\adapter_config.json"; DestDir: "{app}\{#Adapter}"; Flags: ignoreversion
 Source: "{#Build}\dictation\*.exe"; DestDir: "{app}\dictation"; Flags: ignoreversion
 Source: "{#Build}\dictation\*.dll"; DestDir: "{app}\dictation"; Flags: ignoreversion
+Source: "{#Build}\pictures\*.exe"; DestDir: "{app}\pictures"; Flags: ignoreversion
+Source: "{#Build}\pictures\*.dll"; DestDir: "{app}\pictures"; Flags: ignoreversion
+Source: "{#Root}\tools\installer\LICENSE-stable-diffusion.cpp.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Root}\tools\installer\LICENSE-whisper.cpp.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Root}\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "{#Root}\NOTICE"; DestDir: "{app}"; DestName: "NOTICE.txt"; Flags: ignoreversion
@@ -133,7 +165,7 @@ end;
 // The model is only named, never deleted: its folder may hold other files.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  Data, Model: String;
+  Data, Model, Pictures: String;
   Lines: TArrayOfString;
   I: Integer;
 begin
@@ -143,7 +175,9 @@ begin
   if UninstallSilent then Exit;
   if LoadStringsFromFile(Data + '\launcher.ini', Lines) then
     for I := 0 to GetArrayLength(Lines) - 1 do
-      if Pos('model=', Lines[I]) = 1 then Model := Copy(Lines[I], 7, Length(Lines[I]));
+      if Pos('model=', Lines[I]) = 1 then Model := Copy(Lines[I], 7, Length(Lines[I]))
+      else if Pos('pictureplace=', Lines[I]) = 1 then Pictures := Copy(Lines[I], 14, Length(Lines[I]));
+  if (Pictures <> '') and DirExists(Pictures) then Pictures := #13#10 + FmtMessage(CustomMessage('KeptPictures'), [Pictures]) else Pictures := '';
   if (Model <> '') and DirExists(Model) then
-    MsgBox(FmtMessage(CustomMessage('Kept'), [Model, Data]), mbInformation, MB_OK);
+    MsgBox(FmtMessage(CustomMessage('Kept'), [Model + Pictures, Data]), mbInformation, MB_OK);
 end;
