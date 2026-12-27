@@ -68,7 +68,7 @@ One row per file or directory; public headers mirror `src/` under `include/exten
 | `tools/installer/Perlia.iss` | Inno Setup script of `build/Perlia-Setup-<version>.exe`; the version is the `AssemblyVersion` in `Launcher.cs`. Perlia updates itself from the file of this name in the latest GitHub release (`tools/launcher/Update.cs`) |
 | `.github/workflows/` | `ci-linux.yml` (CUDA 12.8/13.1 + tool/env self-tests), `ci-windows.yml`, `release.yml` (tag-triggered draft Linux tarballs) |
 | `scripts/` | `check_env_docs.py` (enforces `docs/ENV.md` parity with `EXTENSA_*` reads), `check_launcher_lang.py` (enforces `tools/launcher/Languages.txt` parity with the texts of the window, written in French through `Lang.T`) |
-| `docs/` | `STABILITY.md`, `ENV.md`, `HISTORY.md`, `SM61_DP4A_REPORT.md` (plus root `CONTRIBUTING.md`, `SECURITY.md`) |
+| `docs/` | `STABILITY.md`, `WINDOWS.md`, `ENV.md`, `HISTORY.md`, `SM61_DP4A_REPORT.md` (plus root `CONTRIBUTING.md`, `SECURITY.md`) |
 
 ## Verification & PR Hygiene
 - Keep changes portable across `sm_61`, `sm_75`, `sm_86`, `sm_89`, `sm_120a`, Linux (`--asan --ubsan`), and Windows MSVC.

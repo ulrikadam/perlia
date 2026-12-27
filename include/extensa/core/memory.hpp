@@ -209,6 +209,13 @@ public:
     // (enable=false) across the host arena to cut 4 KB TLB misses on multi-GB CPU MoE expert arenas.
     bool apply_cpu_thp(bool enable) const;
     void release();
+    // Dynamically release trailing contiguous registration slabs (keeping [0, pinned_bytes_)
+    // contiguous) to return OS lock-page quota. Data remains valid in pageable RAM.
+    // Never releases below min_keep_pinned_bytes. Returns bytes actually unpinned.
+    uint64_t release_trailing_pinned_slabs(uint64_t want_release_bytes, uint64_t min_keep_pinned_bytes);
+    // Re-pin trailing slabs from pinned_bytes_ up to target_pin_bytes (THP slab-managed arenas only).
+    // Stops cleanly at the first cudaHostRegister failure (e.g. lock-page quota reached).
+    uint64_t restore_trailing_pinned_slabs(uint64_t target_pin_bytes);
 
     uint8_t* host_base() const { return host_base_; }
     uint8_t* dev_base() const { return dev_base_; }
@@ -256,6 +263,7 @@ private:
     uint64_t capacity_{0};
     uint64_t pinned_bytes_{0};
     uint64_t slab_bytes_{0};
+    uint64_t initial_slab_bytes_{0};
     uint64_t pre_fault_mem_avail_{0};
     std::vector<RegisteredSlab> registered_slabs_;
     bool pinned_{false};
@@ -290,7 +298,11 @@ void cuda_stream_destroy(void* stream);
 bool cuda_stream_sync(void* stream, std::string& err);
 // Consume allocation OOM so optional staging buffers cannot poison the next launch.
 bool cuda_alloc_pinned_small(void*& out_host, uint64_t bytes, std::string& err, bool* out_oom = nullptr);
-bool cuda_alloc_pinned_mapped(void*& out_host, void*& out_dev, uint64_t bytes, std::string& err);
+bool cuda_alloc_pinned_mapped(void*& out_host,
+                              void*& out_dev,
+                              uint64_t bytes,
+                              std::string& err,
+                              bool* out_oom = nullptr);
 void cuda_free_pinned_small(void* host_ptr);
 bool cuda_event_create(void*& out_event, std::string& err);
 bool cuda_event_create_disable_timing(void*& out_event, std::string& err);

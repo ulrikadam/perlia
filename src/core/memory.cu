@@ -812,6 +812,7 @@ bool PinnedArena::init(uint64_t capacity_bytes,
                 }
                 if (pinned_bytes_ > 0) {
                     slab_bytes_ = uniform_slabs ? plan.slab_bytes : 0ull;
+                    initial_slab_bytes_ = plan.slab_bytes;
                     registered_ = true;
                     pinned_ = (pinned_bytes_ >= aligned_cap);
                 }
@@ -1027,6 +1028,7 @@ bool PinnedArena::finalize_thp_pin(bool gpu_mapped,
     }
     if (pinned_bytes_ > 0) {
         slab_bytes_ = uniform_slabs ? plan.slab_bytes : 0ull;
+        initial_slab_bytes_ = plan.slab_bytes;
         registered_ = true;
         pinned_ = (pinned_bytes_ >= capacity_);
     }
@@ -1203,11 +1205,96 @@ void PinnedArena::release() {
     capacity_ = 0;
     pinned_bytes_ = 0;
     slab_bytes_ = 0;
+    initial_slab_bytes_ = 0;
     pre_fault_mem_avail_ = 0;
     registered_slabs_.clear();
     pinned_ = false;
     registered_ = false;
     file_backed_ = false;
+}
+
+uint64_t PinnedArena::release_trailing_pinned_slabs(uint64_t want_release_bytes,
+                                                    uint64_t min_keep_pinned_bytes) {
+    if (host_base_ == nullptr || file_backed_ || registered_slabs_.empty() || want_release_bytes == 0) {
+        return 0;
+    }
+    uint64_t released = 0;
+    bool synced = false;
+    while (released < want_release_bytes && !registered_slabs_.empty()) {
+        const auto s = registered_slabs_.back();
+        // Only release a contiguous suffix so [0, pinned_bytes_) stays a contiguous pinned prefix.
+        if (s.offset + s.bytes != pinned_bytes_) break;
+        if (s.offset < min_keep_pinned_bytes) break;
+        if (!synced) {
+            // Quiesce ALL streams (including cudaStreamNonBlocking engine/DMA streams) before unpinning.
+            const cudaError_t sync_st = cudaDeviceSynchronize();
+            if (sync_st != cudaSuccess) {
+                (void) cudaGetLastError();
+                break;
+            }
+            synced = true;
+        }
+        const cudaError_t unreg_st = cudaHostUnregister(host_base_ + s.offset);
+        if (unreg_st != cudaSuccess) {
+            (void) cudaGetLastError();
+            break;
+        }
+        registered_slabs_.pop_back();
+        pinned_bytes_ = s.offset;
+        released += s.bytes;
+    }
+    if (released > 0) {
+        slab_bytes_ = 0;  // use generic slab-boundary scan in copy_h2d/copy_h2d_async
+        dev_base_ = nullptr;
+        pinned_ = (pinned_bytes_ >= capacity_ && pinned_bytes_ > 0);
+        if (registered_slabs_.empty()) {
+            // All slabs unpinned: host_base_ came from compat::aligned_alloc_bytes, not cudaHostAlloc.
+            registered_ = false;
+        }
+    }
+    return released;
+}
+
+uint64_t PinnedArena::restore_trailing_pinned_slabs(uint64_t target_pin_bytes) {
+    if (host_base_ == nullptr || file_backed_ || pinned_ || !registered_ || registered_slabs_.empty()) {
+        return 0;
+    }
+    constexpr uint64_t kThp = 2ull << 20;
+    const uint64_t target = std::min(target_pin_bytes, capacity_) & ~(kThp - 1ull);
+    if (target <= pinned_bytes_) return 0;
+    const auto last = registered_slabs_.back();
+    if (last.offset + last.bytes != pinned_bytes_) return 0;
+
+    // Quiesce ALL streams (including cudaStreamNonBlocking engine/DMA streams) before re-registering slabs.
+    if (cudaDeviceSynchronize() != cudaSuccess) {
+        (void) cudaGetLastError();
+        return 0;
+    }
+    const uint64_t step_slab =
+        (initial_slab_bytes_ >= kThp) ? (initial_slab_bytes_ & ~(kThp - 1ull)) : (512ull << 20);
+    const uint64_t est_new = ((target - pinned_bytes_) + step_slab - 1ull) / step_slab;
+    registered_slabs_.reserve(registered_slabs_.size() + static_cast<size_t>(est_new));
+    uint64_t restored = 0;
+    uint64_t off = pinned_bytes_;
+    while (off < target) {
+        const uint64_t len = std::min<uint64_t>(step_slab, target - off) & ~(kThp - 1ull);
+        if (len < kThp) break;
+        if (cudaHostRegister(host_base_ + off, len, cudaHostRegisterDefault) != cudaSuccess) {
+            (void) cudaGetLastError();
+            break;
+        }
+        registered_slabs_.push_back(RegisteredSlab{off, len});
+        off += len;
+        pinned_bytes_ = off;
+        restored += len;
+    }
+    if (restored > 0) {
+        slab_bytes_ = 0;
+        dev_base_ = nullptr;
+        registered_ = true;
+        pinned_ = (pinned_bytes_ >= capacity_);
+    }
+    return restored;
 }
 
 bool cuda_copy_h2d(void* dst_dev, const void* src_host, uint64_t bytes, std::string& err) {
@@ -1306,13 +1393,22 @@ bool cuda_alloc_pinned_small(void*& out_host, uint64_t bytes, std::string& err, 
     return check_cuda(status, "cudaHostAlloc(small)", err);
 }
 
-bool cuda_alloc_pinned_mapped(void*& out_host, void*& out_dev, uint64_t bytes, std::string& err) {
+bool cuda_alloc_pinned_mapped(void*& out_host, void*& out_dev, uint64_t bytes, std::string& err, bool* out_oom) {
     out_host = nullptr;
     out_dev = nullptr;
-    if (!check_cuda(cudaHostAlloc(&out_host, bytes, cudaHostAllocMapped), "cudaHostAlloc(mapped)", err)) return false;
+    if (out_oom) *out_oom = false;
+    const auto status = cudaHostAlloc(&out_host, bytes, cudaHostAllocMapped);
+    const bool oom = status == cudaErrorMemoryAllocation;
+    if (out_oom) *out_oom = oom;
+    if (oom) (void) cudaGetLastError();
+    if (!check_cuda(status, "cudaHostAlloc(mapped)", err)) {
+        out_host = nullptr;
+        return false;
+    }
     if (!check_cuda(cudaHostGetDevicePointer(&out_dev, out_host, 0), "cudaHostGetDevicePointer", err)) {
         cudaFreeHost(out_host);
         out_host = nullptr;
+        out_dev = nullptr;
         return false;
     }
     return true;
