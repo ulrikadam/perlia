@@ -56,6 +56,15 @@ Only if you turn it on. The words searched for appear above the answer, and each
   <img src="../assets/perlia-web-en-light.png" alt="An answer from Perlia about the next total solar eclipse, with numbered sources" width="100%">
 </picture>
 
+### Ask it for a drawing
+
+A logo, an icon, a diagram or a simple illustration: the model draws it, and Perlia shows it in the answer. You can save it as an image or as SVG, a format that stays sharp at any size. There is nothing more to download. The model cannot make photos or realistic images.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/perlia-drawing-en-dark.png">
+  <img src="../assets/perlia-drawing-en-light.png" alt="A bakery logo drawn by the model in the answer, with the buttons to save it" width="100%">
+</picture>
+
 ### And also
 
 | Feature | In short |

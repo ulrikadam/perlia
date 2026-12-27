@@ -56,6 +56,15 @@ Seulement si vous l’activez. Les mots cherchés s’affichent au-dessus de la 
   <img src="../assets/perlia-web-fr-light.png" alt="Une réponse de Perlia sur la prochaine éclipse totale de Soleil, avec ses sources numérotées" width="100%">
 </picture>
 
+### Lui demander un dessin
+
+Un logo, une icône, un schéma ou une illustration simple : le modèle le dessine, et Perlia le montre dans la réponse. Vous l’enregistrez en image ou en SVG, un format qui reste net à toutes les tailles. Il n’y a rien de plus à télécharger. Le modèle ne sait pas faire de photos ni d’images réalistes.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/perlia-dessin-fr-dark.png">
+  <img src="../assets/perlia-dessin-fr-light.png" alt="Un logo de boulangerie dessiné par le modèle dans la réponse, avec les boutons pour l’enregistrer" width="100%">
+</picture>
+
 ### Et aussi
 
 | Fonction | En bref |
