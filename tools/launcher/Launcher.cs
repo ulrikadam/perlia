@@ -30,7 +30,7 @@ using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("Perlia")]
 [assembly: AssemblyProduct("Perlia")]
-[assembly: AssemblyVersion("0.7.0.0")]  // also the version of the installer
+[assembly: AssemblyVersion("0.8.0.0")]  // also the version of the installer
 
     // A group of processes that Windows ends with this program, or when the group is closed.
     sealed class Job : IDisposable
@@ -3126,7 +3126,10 @@ namespace Perlia
         {
             var document = new FlowDocument { PagePadding = new Thickness(0), FontFamily = window.FontFamily, FontSize = 15, LineHeight = 23 };
             document.SetResourceReference(FlowDocument.ForegroundProperty, "Ink");
-            panel.Children.Add(new RichTextBox { Document = document, IsDocumentEnabled = true });
+            // To undo, WPF would write down each emoji that a new drawing of the answer replaces, and fail.
+            var box = new RichTextBox { Document = document, IsDocumentEnabled = true, IsUndoEnabled = false };
+            Emoji.CopyFrom(box);
+            panel.Children.Add(box);
             return document;
         }
 
@@ -3197,7 +3200,7 @@ namespace Perlia
             panel.Children.Add(actions);
         }
 
-        // Saves an answer where the user chooses, then offers to open it.
+        // Saves an answer, or a drawing in it, where the user chooses, then offers to open it.
         async void Export(Button button, Chat chat, string kind, Func<byte[]> write)
         {
             var name = Regex.Replace(chat.Title.Trim().TrimEnd('…'), @"[\x00-\x1F""<>|:*?/\\]+", " ").Trim(' ', '.');
@@ -3205,7 +3208,7 @@ namespace Perlia
             {
                 FileName = name.Length == 0 ? Lang.T("Réponse") : name.Length > 80 ? name.Substring(0, 80).Trim() : name,
                 DefaultExt = kind,
-                Filter = (kind == ".docx" ? Lang.T("Document Word") : Lang.T("Classeur Excel")) + "|*" + kind
+                Filter = (kind == ".docx" ? Lang.T("Document Word") : kind == ".xlsx" ? Lang.T("Classeur Excel") : kind == ".png" ? Lang.T("Image PNG") : Lang.T("Dessin SVG")) + "|*" + kind
             };
             if (chat.Folder != null && Directory.Exists(chat.Folder)) dialog.InitialDirectory = chat.Folder;
             if (dialog.ShowDialog(window) != true) return;
@@ -3273,7 +3276,7 @@ namespace Perlia
         // disk, and uses it again as long as they are the same.
         static string Rules(bool web, string folder, Extras extras)
         {
-            return Lang.T("L’application note la date et l’heure de chaque question, celles de ce PC (UTC{0}). Elles sont exactes : la dernière note donne le moment présent. Si on te demande le jour ou l’heure, donne-les en une phrase, sans dire d’où ils viennent. Sinon, n’en parle que si c’est utile.", DateTime.Now.ToString("zzz", Invariant)) + " " + Honesty +
+            return Lang.T("L’application note la date et l’heure de chaque question, celles de ce PC (UTC{0}). Elles sont exactes : la dernière note donne le moment présent. Si on te demande le jour ou l’heure, donne-les en une phrase, sans dire d’où ils viennent. Sinon, n’en parle que si c’est utile.", DateTime.Now.ToString("zzz", Invariant)) + " " + Honesty + " " + DrawingRules +
                 (folder != null ? " " + WorkRules(folder) : "") + (web ? (folder != null ? "\n\n" : " ") + WebRules() : "") + string.Concat(extras.Rules.Select(rule => "\n\n" + rule)) +
                 " " + Lang.T("Réponds dans la langue de la question.");
         }
@@ -3288,6 +3291,19 @@ namespace Perlia
             Lang.T("Dans un texte destiné à servir vraiment, comme un site, une annonce ou un CV, n’invente ni avis, ni chiffres, ni expérience, ni garanties, ni coordonnées : " +
             "mets un emplacement à compléter, par exemple « [avis d’un vrai client] ». Signale alors dans ta réponse ce qu’il faut compléter et ce qui ne marche pas encore, comme un formulaire qui n’envoie rien. " +
             "Pour toute autre demande, réponds normalement, sans remarque de ce genre.");
+            }
+        }
+
+        // Asked for more details, or left to think for long, the model writes so much that the drawing is cut before its end.
+        static string DrawingRules
+        {
+            get
+            {
+                return
+            Lang.T("Si l’utilisateur veut un dessin, un logo, une icône ou un schéma, écris-le en SVG dans un seul bloc de code « svg » : l’application le montre en image. " +
+            "Fais un dessin plat et net, sans long raisonnement : viewBox 0 0 800 600, un fond, quelques dégradés, des formes simples et bien placées, 60 éléments au plus, sans commentaire ni animation, avec des textes qui tiennent dans leur cadre. " +
+            "N’y écris que les mots utiles, sans slogan ni emplacement à compléter. Ajoute une phrase au plus. " +
+            "Si on te demande une photo ou une image réaliste, dis que tu ne sais pas en faire et propose un dessin. Sinon, n’en parle pas.");
             }
         }
 
@@ -3950,7 +3966,7 @@ namespace Perlia
         {
             bool follow = chat == current && AtEnd();
             document.Blocks.Clear();
-            document.Blocks.AddRange(Markdown(text, web ? chat.Sources : null, done));
+            document.Blocks.AddRange(Markdown(chat, text, web ? chat.Sources : null, done));
             if (follow) chatScroll.ScrollToEnd();
         }
 
@@ -3969,7 +3985,7 @@ namespace Perlia
 
         // The subset of Markdown that the model uses most: headings, lists, tables, bold, italics, code.
         // Numbers in brackets become links when the answer may cite sources.
-        static List<Block> Markdown(string text, List<Source> sources, bool done)
+        List<Block> Markdown(Chat chat, string text, List<Source> sources, bool done)
         {
             var blocks = new List<Block>();
             var lines = text.Replace("\r", "").Split('\n');
@@ -3984,7 +4000,15 @@ namespace Perlia
                     var end = new Regex(@"^\s*" + marks[0] + "{" + marks.Length + @",}\s*$");
                     var code = new List<string>();
                     for (i++; i < lines.Length && !end.IsMatch(lines[i]); i++) code.Add(margin.Replace(lines[i], ""));
-                    blocks.Add(CodeBlock(fence.Groups[3].Value, code, done));
+                    var language = fence.Groups[3].Value;
+                    blocks.Add(Drawing.Starts(language, code) ? DrawingBlock(chat, language, code, done) : CodeBlock(language, code, done));
+                    continue;
+                }
+                if (Regex.IsMatch(line, @"^\s*<svg[\s>]"))  // a drawing outside a block of code
+                {
+                    var code = new List<string> { line };
+                    while (lines[i].IndexOf("</svg>", StringComparison.OrdinalIgnoreCase) < 0 && i + 1 < lines.Length) code.Add(lines[++i]);
+                    blocks.Add(DrawingBlock(chat, "svg", code, done));
                     continue;
                 }
                 if (line.Length == 0) continue;
@@ -4043,7 +4067,7 @@ namespace Perlia
             foreach (var line in lines)
             {
                 if (code.Inlines.Count > 0) code.Inlines.Add(new LineBreak());
-                code.Inlines.Add(new Run(line));
+                code.Inlines.AddRange(Emoji.Pieces(line));
             }
             var block = new Section { Padding = new Thickness(14, 5, 14, 11), Margin = new Thickness(0, 6, 0, 12) };
             block.SetResourceReference(TextElement.BackgroundProperty, "Code");
@@ -4090,12 +4114,19 @@ namespace Perlia
                 else if (part.Length > 2 && part[0] == '`' && part[part.Length - 1] == '`')
                 {
                     int marks = part.Length - part.TrimStart('`').Length;
-                    var code = new Run(part.Substring(marks, part.Length - 2 * marks).Trim()) { FontFamily = new FontFamily("Consolas") };
-                    code.SetResourceReference(TextElement.BackgroundProperty, "Code");
-                    yield return code;
+                    foreach (var code in Emoji.Pieces(part.Substring(marks, part.Length - 2 * marks).Trim()))
+                    {
+                        code.FontFamily = new FontFamily("Consolas");
+                        code.SetResourceReference(TextElement.BackgroundProperty, "Code");
+                        yield return code;
+                    }
                 }
                 else if (part.Length > 2 && part[0] == '*' && part[1] != '*' && part[part.Length - 1] == '*')
-                    yield return new Run(part.Substring(1, part.Length - 2)) { FontStyle = FontStyles.Italic };
+                    foreach (var slanted in Emoji.Pieces(part.Substring(1, part.Length - 2)))
+                    {
+                        slanted.FontStyle = FontStyles.Italic;
+                        yield return slanted;
+                    }
                 else if (sources != null && Regex.IsMatch(part, "^" + Citation + "$"))
                     foreach (Match number in Regex.Matches(part, @"\d+"))
                     {
@@ -4111,7 +4142,7 @@ namespace Perlia
                     var source = sources == null ? null : sources.FirstOrDefault(s => Web.Key(s.Url) == Web.Key(url));
                     yield return source != null ? Link(new Run(label), source) : new Run(label + " (" + url + ")");
                 }
-                else yield return new Run(part);
+                else foreach (var piece in Emoji.Pieces(part)) yield return piece;
             }
         }
 
@@ -4194,6 +4225,7 @@ namespace Perlia
                 ChooseLanguage();  // the settings may have just arrived
                 ServicePointManager.Expect100Continue = false;
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;  // not the default for a program built with this compiler
+                Emoji.Everywhere();
                 launcher = new Launcher();
                 new Application().Run(launcher.window);
             }

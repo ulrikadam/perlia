@@ -56,7 +56,8 @@ namespace Perlia
         public static byte[] Write(string markdown, IEnumerable<KeyValuePair<string, string>> sources = null)
         {
             var lists = new Lists();
-            var body = Node("body", Blocks(markdown, lists));
+            var pictures = new List<byte[]>();
+            var body = Node("body", Blocks(markdown, lists, pictures));
             bool metric = RegionInfo.CurrentRegion.IsMetric;
             using (var file = new MemoryStream())
             {
@@ -65,6 +66,12 @@ namespace Perlia
                     var main = Office.Add(package, "/word/document.xml", Types + "document.main+xml");
                     package.CreateRelationship(main.Uri, TargetMode.Internal, Office.Relations + "/officeDocument", "rId1");
                     Office.Sign(package);
+                    for (int i = 0; i < pictures.Count; i++)
+                    {
+                        var picture = Office.Add(package, "/word/media/image" + (i + 1) + ".png", "image/png");
+                        using (var stream = picture.GetStream()) stream.Write(pictures[i], 0, pictures[i].Length);
+                        main.CreateRelationship(picture.Uri, TargetMode.Internal, Office.Relations + "/image", "picture" + (i + 1));
+                    }
                     foreach (var source in sources ?? new KeyValuePair<string, string>[0])
                     {
                         var link = main.CreateRelationship(new Uri(source.Value), TargetMode.External, Office.Relations + "/hyperlink");
@@ -89,10 +96,27 @@ namespace Perlia
 
         const string Item = @"^(\s*)([-*+•]|\d{1,4}[.)])\s+(.*)$", Heading = @"^\s{0,3}(#{1,6})\s+(.*?)\s*#*$";
 
+        // A paragraph with a PNG picture, no larger than the page.
+        static XElement Picture(byte[] png, int number)
+        {
+            const string Place = "http://schemas.openxmlformats.org/drawingml/2006/";
+            XNamespace word = Place + "wordprocessingDrawing", art = Place + "main", picture = Place + "picture";
+            double width = png[18] << 8 | png[19], height = png[22] << 8 | png[23], scale = Math.Min(5040000 / width, 5760000 / height);  // 14 by 16 cm, 360,000 units each
+            object[] size = { new XAttribute("cx", (long)(width * scale)), new XAttribute("cy", (long)(height * scale)) };
+            var name = new[] { new XAttribute("id", number), new XAttribute("name", Lang.T("Dessin") + " " + number) };
+            return Node("p", Node("r", Node("drawing", new XElement(word + "inline", new XElement(word + "extent", size), new XElement(word + "docPr", name),
+                new XElement(art + "graphic", new XElement(art + "graphicData", new XAttribute("uri", picture.NamespaceName),
+                    new XElement(picture + "pic",
+                        new XElement(picture + "nvPicPr", new XElement(picture + "cNvPr", name), new XElement(picture + "cNvPicPr")),
+                        new XElement(picture + "blipFill", new XElement(art + "blip", new XAttribute((XNamespace)Office.Relations + "embed", "picture" + number)), new XElement(art + "stretch", new XElement(art + "fillRect"))),
+                        new XElement(picture + "spPr", new XElement(art + "xfrm", new XElement(art + "off", new XAttribute("x", 0), new XAttribute("y", 0)), new XElement(art + "ext", size)),
+                            new XElement(art + "prstGeom", new XAttribute("prst", "rect"), new XElement(art + "avLst"))))))))));
+        }
+
         static bool Barred(string line) { return Regex.IsMatch(line, @"^\s*\|.*[^\\\s].*\|.*\|\s*$"); }
 
         // The same subset of Markdown as the window shows (Launcher.Markdown), and a little more.
-        static IEnumerable<XElement> Blocks(string markdown, Lists lists)
+        static IEnumerable<XElement> Blocks(string markdown, Lists lists, List<byte[]> pictures)
         {
             var lines = markdown.Replace("\r", "").Split('\n');
             var margins = new List<int>();  // of the open lists, from the left
@@ -119,7 +143,14 @@ namespace Perlia
                     var code = new List<string>();
                     for (i++; i < lines.Length && !end.IsMatch(lines[i]); i++) code.Add(Regex.Replace(lines[i], @"^\s{0," + margin + "}", ""));
                     while (code.Count > 0 && code.Last().Trim().Length == 0) code.RemoveAt(code.Count - 1);
-                    yield return Node("p", Node("pPr", Value("pStyle", "Code")), Lines(code, new Look { Code = true }, true));
+                    var drawn = Drawing.Starts(Regex.Match(line, @"^\s*[`~]+\s*(\S*)").Groups[1].Value, code) ? Drawing.In(code) : null;
+                    var drawing = drawn == null ? null : Drawing.Of(drawn).Result;
+                    if (drawing != null)
+                    {
+                        pictures.Add(drawing.Picture);
+                        yield return Picture(drawing.Picture, pictures.Count);
+                    }
+                    else yield return Node("p", Node("pPr", Value("pStyle", "Code")), Lines(code, new Look { Code = true }, true));
                 }
                 else if (table)
                 {
@@ -185,7 +216,7 @@ namespace Perlia
             {
                 if (!first) yield return Node("r", Node("br"));
                 first = false;
-                if (exact) { if (line.Length > 0) yield return Run(line, look); }
+                if (exact) foreach (var run in Run(line, look)) yield return run;
                 else foreach (var run in Runs(line, look)) yield return run;
             }
         }
@@ -209,15 +240,29 @@ namespace Perlia
                 else if ((m = Regex.Match(part, "^(`+)(.+)\\1$")).Success)
                 {
                     inner.Code = true;
-                    yield return Run(m.Groups[2].Value.Trim(), inner);
+                    foreach (var run in Run(m.Groups[2].Value.Trim(), inner)) yield return run;
                 }
-                else if ((m = Regex.Match(part, @"^\[([^\[\]]+)\]\((.+)\)$")).Success) yield return Run(m.Groups[1].Value == m.Groups[2].Value ? m.Groups[1].Value : m.Groups[1].Value + " (" + m.Groups[2].Value + ")", look);
+                else if ((m = Regex.Match(part, @"^\[([^\[\]]+)\]\((.+)\)$")).Success)
+                    foreach (var run in Run(m.Groups[1].Value == m.Groups[2].Value ? m.Groups[1].Value : m.Groups[1].Value + " (" + m.Groups[2].Value + ")", look)) yield return run;
                 else if (part[0] == '<' && Regex.IsMatch(part, @"^<br\s*/?>$", RegexOptions.IgnoreCase)) yield return Node("r", Node("br"));
-                else yield return Run(Regex.Replace(part, @"\\([*_`~#|\[\]])", "$1"), look);
+                else foreach (var run in Run(Regex.Replace(part, @"\\([*_`~#|\[\]])", "$1"), look)) yield return run;
             }
         }
 
-        static XElement Run(string text, Look look)
+        // Word shows emoji in color with their own font.
+        static IEnumerable<XElement> Run(string text, Look look)
+        {
+            int start = 0;
+            foreach (Match m in Emoji.Of(text))
+            {
+                if (m.Index > start) yield return Plain(text.Substring(start, m.Index - start), look);
+                yield return Node("r", Node("rPr", Node("rFonts", With("ascii", "Segoe UI Emoji"), With("hAnsi", "Segoe UI Emoji"), With("eastAsia", "Segoe UI Emoji"), With("cs", "Segoe UI Emoji"))), Words(m.Value));
+                start = m.Index + m.Length;
+            }
+            if (start < text.Length) yield return Plain(text.Substring(start), look);
+        }
+
+        static XElement Plain(string text, Look look)
         {
             var how = Node("rPr", look.Code ? Node("rFonts", With("ascii", "Consolas"), With("hAnsi", "Consolas"), With("cs", "Consolas")) : null, look.Bold ? Node("b") : null, look.Italic ? Node("i") : null, look.Struck ? Node("strike") : null,
                 look.Code ? Node("noProof") : null, look.Code ? Value("sz", 20) : null);

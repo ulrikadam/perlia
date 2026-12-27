@@ -419,7 +419,7 @@ namespace Perlia
             var card = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(18, 12, 18, 14), Margin = new Thickness(0, 10, 0, 6) };
             card.SetResourceReference(Border.BackgroundProperty, "Panel");
             var content = new StackPanel();
-            AddAnswer(content).Blocks.AddRange(Markdown(summary, chat.Sources, true));
+            AddAnswer(content).Blocks.AddRange(Markdown(chat, summary, chat.Sources, true));
             card.Child = content;
             place.Children.Add(card);
         }

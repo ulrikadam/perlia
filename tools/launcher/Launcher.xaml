@@ -1179,6 +1179,17 @@
           </StackPanel>
         </Border>
 
+        <TextBlock Text="Faire un dessin" Style="{StaticResource SectionTitle}"/>
+        <Border Style="{StaticResource Card}" Padding="22,18">
+          <StackPanel>
+            <TextBlock Text="Comment faire" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Demandez un logo, une icône ou une illustration simple. Le modèle la dessine avec des formes, et Perlia la montre en image. « Enregistrer l’image » en fait un fichier PNG. « Enregistrer en SVG » en fait un fichier qu’un logiciel de dessin peut modifier."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Limites" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Le modèle ne sait pas faire de photo ni d’image réaliste. Relisez les schémas avant de vous en servir : il peut se tromper."/>
+          </StackPanel>
+        </Border>
+
         <TextBlock Text="Parler et écouter" Style="{StaticResource SectionTitle}"/>
         <Border Style="{StaticResource Card}" Padding="22,18">
           <StackPanel>

@@ -148,12 +148,24 @@ namespace Perlia
         // Null if there is no browser to try it with, or if it does not start.
         public static async Task<Trial> Run(string root, string file, CancellationToken cancel)
         {
-            var browser = Browser();
-            if (browser == null) return null;
-            var profile = Path.Combine(Path.GetTempPath(), "perlia-page-" + Guid.NewGuid().ToString("N"));
             var trial = new Trial(root, file);
+            try { if (!await Browse(trial.remote, trial.Note, trial.Use, cancel).ConfigureAwait(false)) return null; }
+            catch (TimeoutException) { trial.errors.Add(Lang.T("la page ne répond plus : une boucle sans fin, sans doute")); }
+            trial.Tell();
+            return trial;
+        }
+
+        // Opens a hidden browser for as long as this use of it takes. False if there is none, or if it does not start.
+        // Throws a TimeoutException if its page stops answering.
+        internal static async Task<bool> Browse(Remote remote, Action<string, object> note, Func<Task> use, CancellationToken cancel)
+        {
+            var browser = Browser();
+            if (browser == null) return false;
+            // One stays behind when Perlia is closed at the wrong moment.
+            foreach (var old in new DirectoryInfo(Path.GetTempPath()).EnumerateDirectories("perlia-page-*").Where(d => d.CreationTimeUtc < DateTime.UtcNow.AddHours(-1)).ToList()) { var gone = Discard(old.FullName); }
+            var profile = Path.Combine(Path.GetTempPath(), "perlia-page-" + Guid.NewGuid().ToString("N"));
             using (var job = new Job())  // ends the browser and all its processes
-            using (trial.remote)
+            using (remote)
             {
                 Process process = null;
                 try
@@ -168,17 +180,17 @@ namespace Perlia
                         " --disable-gpu --enable-unsafe-swiftshader --mute-audio --hide-scrollbars about:blank") { UseShellExecute = false, CreateNoWindow = true });
                     job.Add(process);
                     var address = await Address(profile, process, cancel).ConfigureAwait(false);
-                    if (address == null) return null;
-                    trial.remote.Happened = trial.Note;
-                    await trial.remote.Open(address, cancel).ConfigureAwait(false);
-                    using (cancel.Register(trial.remote.Dispose)) await trial.Use().ConfigureAwait(false);
+                    if (address == null) return false;
+                    remote.Happened = note;
+                    await remote.Open(address, cancel).ConfigureAwait(false);
+                    using (cancel.Register(remote.Dispose)) await use().ConfigureAwait(false);
+                    return true;
                 }
                 catch (Exception e)
                 {
                     cancel.ThrowIfCancellationRequested();
-                    if (e is TimeoutException) trial.errors.Add(Lang.T("la page ne répond plus : une boucle sans fin, sans doute"));
-                    else if (e is WebSocketException || e is OperationCanceledException || e is ObjectDisposedException || e is IOException || e is System.ComponentModel.Win32Exception || e is UnauthorizedAccessException || e is InvalidOperationException) return null;
-                    else throw;
+                    if (e is WebSocketException || e is OperationCanceledException || e is ObjectDisposedException || e is IOException || e is System.ComponentModel.Win32Exception || e is UnauthorizedAccessException || e is InvalidOperationException) return false;
+                    throw;
                 }
                 finally
                 {
@@ -187,11 +199,19 @@ namespace Perlia
                         try { process.Kill(); process.WaitForExit(3000); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
                         process.Dispose();
                     }
+                    var cleaning = Discard(profile);
                 }
             }
-            var cleaning = Discard(profile);
-            trial.Tell();
-            return trial;
+        }
+
+        // Takes hold of the page that the browser opens with.
+        internal static async Task Attach(Remote remote)
+        {
+            var targets = Launcher.Get(await remote.Do("Target.getTargets").ConfigureAwait(false), "targetInfos") as IList ?? new object[0];
+            var page = targets.Cast<object>().FirstOrDefault(t => Launcher.Get(t, "type") as string == "page");
+            if (page == null) throw new IOException();
+            await remote.Do("Target.setAutoAttach", With("autoAttach", true, "waitForDebuggerOnStart", true, "flatten", true, "filter", new[] { With("type", "page") })).ConfigureAwait(false);
+            remote.Session = Launcher.Get(await remote.Do("Target.attachToTarget", With("targetId", Launcher.Get(page, "targetId"), "flatten", true)).ConfigureAwait(false), "sessionId") as string;
         }
 
         // The browser writes its address in its profile once it listens.
@@ -230,7 +250,7 @@ namespace Perlia
         const string NoWindow = "(()=>{const said=console.debug.bind(console),none=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>'':none,set:()=>true,apply:()=>none});window.open=()=>{said('" + Mark + "');return none}})()";
         static string Window { get { return Lang.T("La page a voulu ouvrir une autre fenêtre, ce que cet essai ne suit pas"); } }
 
-        static Dictionary<string, object> With(params object[] pairs)
+        internal static Dictionary<string, object> With(params object[] pairs)
         {
             var map = new Dictionary<string, object>();
             for (int i = 0; i < pairs.Length; i += 2) map[(string)pairs[i]] = pairs[i + 1];
@@ -311,15 +331,11 @@ namespace Perlia
             return Launcher.Get(Launcher.Get(await remote.Do("Runtime.evaluate", With("expression", code, "returnByValue", true, "awaitPromise", true)).ConfigureAwait(false), "result"), "value");
         }
 
-        static string Quote(string text) { return new JavaScriptSerializer().Serialize(text); }
+        internal static string Quote(string text) { return new JavaScriptSerializer().Serialize(text); }
 
         async Task Use()
         {
-            var targets = Launcher.Get(await remote.Do("Target.getTargets").ConfigureAwait(false), "targetInfos") as IList ?? new object[0];
-            var page = targets.Cast<object>().FirstOrDefault(t => Launcher.Get(t, "type") as string == "page");
-            if (page == null) throw new IOException();
-            await remote.Do("Target.setAutoAttach", With("autoAttach", true, "waitForDebuggerOnStart", true, "flatten", true, "filter", new[] { With("type", "page") })).ConfigureAwait(false);
-            remote.Session = Launcher.Get(await remote.Do("Target.attachToTarget", With("targetId", Launcher.Get(page, "targetId"), "flatten", true)).ConfigureAwait(false), "sessionId") as string;
+            await Attach(remote).ConfigureAwait(false);
             await remote.Do("Page.enable").ConfigureAwait(false);
             await remote.Do("Runtime.enable").ConfigureAwait(false);
             await remote.Do("Fetch.enable", With("patterns", new[] { With("urlPattern", "*") })).ConfigureAwait(false);

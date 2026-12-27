@@ -109,6 +109,7 @@ namespace Perlia
             text = Regex.Replace(text, @"(?<=\w)_+(?=\w)", " ");  // file names
             text = Regex.Replace(text, @"\$\$?|\\[()\[\]]", m => m.Value == "$" && Regex.IsMatch(text, @"\$\s?\d|\d\s?\$") ? "$" : "");
             text = Regex.Replace(text, @"\s*(?:→|⇒|➜|->|=>)\s*", ", ");
+            text = Emoji.Without(text);
             text = Regex.Replace(text, @"[\uD800-\uDFFF\uFE0F\u200D\u2600-\u27BF\u2B00-\u2BFF\u25A0-\u25FF]", "");
             // "1 570,50" would be read as two numbers, unlike a phone number.
             text = Regex.Replace(text, @"(?<![\d.,]|\d[ \u00A0\u202F])[1-9]\d{0,2}(?:[ \u00A0\u202F]\d{3})+(?![ \u00A0\u202F]?\d)", m => Regex.Replace(m.Value, @"\D", ""));
