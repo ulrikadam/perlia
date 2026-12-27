@@ -82,6 +82,7 @@ Une photo, une illustration, une affiche : Perlia la crée sur votre carte grap
 | ⚡ **Attendre moins** | Pendant que vous écrivez votre question, Perlia démarre le moteur et lit déjà la discussion et les documents joints. La réponse commence donc plus tôt. |
 | 🛡️ **Choisir quand il demande** | En mode automatique, le modèle cherche et lit sans attendre. Il demande toujours votre accord avant de changer un fichier, et une fois par discussion avant une recherche si elle contient vos données. |
 | 🔎 **Retrouver une discussion** | Elles sont enregistrées. On peut les rouvrir, y chercher un mot, corriger une question ou refaire une réponse. |
+| 📌 **Le garder sous la main** | Si vous le voulez, Perlia s’ouvre avec Windows et reste près de l’horloge quand vous fermez sa fenêtre. Il n’occupe la carte graphique que s’il sert, puis la libère après un délai que vous choisissez. |
 | 🌍 **Dans votre langue** | Français, anglais, néerlandais, allemand et espagnol. Thème clair ou sombre. |
 | 🔄 **Rester à jour** | Quand une nouvelle version paraît, un bouton l’installe et rouvre la fenêtre. Rien ne s’installe sans votre clic. |
 

@@ -981,6 +981,28 @@
             </DockPanel>
             <Border Style="{StaticResource Rule}"/>
             <DockPanel Style="{StaticResource Row}">
+              <ToggleButton x:Name="StartupSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Margin="28,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Lancer Perlia avec Windows"/>
+              <StackPanel>
+                <TextBlock Text="Lancer Perlia avec Windows" Style="{StaticResource Name}"/>
+                <TextBlock Text="Il attend près de l’horloge, sans ouvrir sa fenêtre ni occuper la carte graphique." Style="{StaticResource Hint}"/>
+                <TextBlock x:Name="StartupNote" Style="{StaticResource Hint}" Foreground="{DynamicResource Warn}" Margin="0,6,0,0" Visibility="Collapsed"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
+              <ToggleButton x:Name="TraySwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Margin="28,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Garder Perlia près de l’horloge"/>
+              <StackPanel>
+                <Grid HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock x:Name="TrayTitle" Text="Garder Perlia près de l’horloge" Style="{StaticResource Name}"/>
+                  <ToggleButton x:Name="TrayMore" Grid.Column="1" Style="{StaticResource More}" ToolTip="En savoir plus" AutomationProperties.LabeledBy="{Binding ElementName=TrayTitle}"/>
+                </Grid>
+                <TextBlock Text="Fermer la fenêtre ne le quitte plus. Un clic sur son icône le rouvre, un clic droit permet de le quitter." Style="{StaticResource Hint}"/>
+                <TextBlock Text="Le moteur continue : il libère la carte graphique après le délai de « Mise en veille », et les autres logiciels peuvent s’en servir. Si vous ne voyez pas l’icône, cliquez sur la petite flèche près de l’horloge." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=TrayMore, Converter={StaticResource Shown}}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
               <Grid Style="{StaticResource Control}"><ComboBox x:Name="UpdatesBox" AutomationProperties.Name="Recherche de mises à jour"/></Grid>
               <StackPanel>
                 <Grid HorizontalAlignment="Left">
@@ -1264,7 +1286,7 @@
             <TextBlock Grid.Row="3" Text="4" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>
             <TextBlock Grid.Row="3" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10" Text="Vos discussions restent dans la liste à gauche. Les trois points à côté d’un titre permettent de le changer ou de supprimer la discussion."/>
             <TextBlock Grid.Row="4" Text="5" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>
-            <TextBlock Grid.Row="4" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Text="Fermez la fenêtre quand vous avez fini. Le moteur s’arrête et libère la carte graphique."/>
+            <TextBlock Grid.Row="4" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Text="Fermez la fenêtre quand vous avez fini. Le moteur s’arrête et libère la carte graphique. Pour garder Perlia sous la main, voyez Réglages, « Général »."/>
           </Grid>
         </Border>
 

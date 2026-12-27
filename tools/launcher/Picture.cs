@@ -263,7 +263,7 @@ namespace Perlia
             ShowPictures();
             ShowBackstageSoon();
             ReadAheadSoon();  // the rules have changed
-            if (!window.IsActive) FlashWindow(new System.Windows.Interop.WindowInteropHelper(window).Handle, true);
+            CallUser(pictureProblem ?? Lang.T("Le modèle d’image est téléchargé."));
         }
 
         void ShowPictures()

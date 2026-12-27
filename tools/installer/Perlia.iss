@@ -142,6 +142,7 @@ Filename: "{app}\Perlia.exe"; Flags: nowait; Check: Updating
 // the window takes over its discussions and settings when it first opens.
 const
   Old = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{8C1B0C1E-3B0A-4D0B-9C67-6D1F4E2A7B55}_is1';
+  Startup = 'Software\Microsoft\Windows\CurrentVersion\Run';
 
 function OldIcon: Boolean;
 begin
@@ -165,12 +166,14 @@ end;
 // The model is only named, never deleted: its folder may hold other files.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  Data, Model, Pictures: String;
+  Data, Model, Pictures, Command: String;
   Lines: TArrayOfString;
   I: Integer;
 begin
   if CurUninstallStep <> usPostUninstall then Exit;
   Data := ExpandConstant('{localappdata}\perlia');
+  if RegQueryStringValue(HKCU, Startup, 'Perlia', Command) and (Pos(ExpandConstant('{app}\'), Command) > 0) then
+    RegDeleteValue(HKCU, Startup, 'Perlia');  // it no longer opens with Windows (tools/launcher/Tray.cs)
   DelTree(Data + '\rules', True, True, True);  // what the engine has read of its instructions: of no use to another program
   if UninstallSilent then Exit;
   if LoadStringsFromFile(Data + '\launcher.ini', Lines) then

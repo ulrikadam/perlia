@@ -557,6 +557,36 @@ nl De zon of de maan, linksboven, doet hetzelfde.
 de Die Sonne oder der Mond oben links bewirkt dasselbe.
 es El sol o la luna, arriba a la izquierda, hace lo mismo.
 
+fr Lancer Perlia avec Windows
+en Start Perlia with Windows
+nl Perlia met Windows starten
+de Perlia mit Windows starten
+es Iniciar Perlia con Windows
+
+fr Il attend près de l’horloge, sans ouvrir sa fenêtre ni occuper la carte graphique.
+en It waits near the clock, without opening its window or using the graphics card.
+nl Het wacht bij de klok, zonder zijn venster te openen of de grafische kaart te gebruiken.
+de Es wartet neben der Uhr, ohne sein Fenster zu öffnen oder die Grafikkarte zu belegen.
+es Espera junto al reloj, sin abrir su ventana ni ocupar la tarjeta gráfica.
+
+fr Garder Perlia près de l’horloge
+en Keep Perlia near the clock
+nl Perlia bij de klok houden
+de Perlia neben der Uhr behalten
+es Mantener Perlia junto al reloj
+
+fr Fermer la fenêtre ne le quitte plus. Un clic sur son icône le rouvre, un clic droit permet de le quitter.
+en Closing the window no longer quits it. Click its icon to open it again, right-click it to quit.
+nl Het venster sluiten sluit het niet meer af. Klik op het pictogram om het weer te openen, klik er met de rechtermuisknop op om het af te sluiten.
+de Das Schließen des Fensters beendet es nicht mehr. Ein Klick auf das Symbol öffnet es wieder, mit einem Rechtsklick können Sie es beenden.
+es Cerrar la ventana ya no lo cierra. Un clic en su icono vuelve a abrirlo y con un clic derecho puedes salir.
+
+fr Le moteur continue : il libère la carte graphique après le délai de « Mise en veille », et les autres logiciels peuvent s’en servir. Si vous ne voyez pas l’icône, cliquez sur la petite flèche près de l’horloge.
+en The engine goes on: it releases the graphics card after the delay of “Sleep”, and other programs can use it. If you do not see the icon, click the small arrow near the clock.
+nl De engine blijft werken: hij geeft de grafische kaart vrij na de tijd van ‘Slaapstand’, en andere programma’s kunnen hem gebruiken. Zie je het pictogram niet, klik dan op het pijltje bij de klok.
+de Die Engine läuft weiter: Sie gibt die Grafikkarte nach der Zeit von „Ruhezustand“ frei, und andere Programme können sie nutzen. Wenn Sie das Symbol nicht sehen, klicken Sie auf den kleinen Pfeil neben der Uhr.
+es El motor sigue en marcha: libera la tarjeta gráfica tras el tiempo de «Reposo», y otros programas pueden usarlo. Si no ves el icono, haz clic en la flechita junto al reloj.
+
 fr En savoir plus
 en Learn more
 nl Meer weten
@@ -5069,6 +5099,74 @@ nl Afbeeldingen
 de Bilder
 es Imágenes
 
+# ---- Tray.cs ----
+
+fr Windows a refusé ce changement.
+en Windows refused this change.
+nl Windows heeft deze wijziging geweigerd.
+de Windows hat diese Änderung abgelehnt.
+es Windows ha rechazado este cambio.
+
+fr Windows a désactivé ce lancement. Réactivez Perlia dans les paramètres de Windows : Applications, puis Démarrage.
+en Windows has turned this off. Turn Perlia on again in the Windows settings: Apps, then Startup.
+nl Windows heeft dit uitgeschakeld. Zet Perlia weer aan in de instellingen van Windows: Apps en dan Opstarten.
+de Windows hat diesen Start deaktiviert. Aktivieren Sie Perlia wieder in den Windows-Einstellungen: Apps, dann Autostart.
+es Windows ha desactivado este inicio. Vuelve a activar Perlia en la configuración de Windows: Aplicaciones y luego Inicio.
+
+fr Perlia : {0}
+en Perlia: {0}
+nl Perlia: {0}
+de Perlia: {0}
+es Perlia: {0}
+
+fr Ouvrir Perlia
+en Open Perlia
+nl Perlia openen
+de Perlia öffnen
+es Abrir Perlia
+
+fr Quitter Perlia
+en Quit Perlia
+nl Perlia afsluiten
+de Perlia beenden
+es Salir de Perlia
+
+fr Perlia reste ici, près de l’horloge. Cliquez sur son icône pour le rouvrir. Un clic droit permet de le quitter.
+en Perlia stays here, near the clock. Click its icon to open it again. Right-click it to quit.
+nl Perlia blijft hier, bij de klok. Klik op het pictogram om het weer te openen. Klik er met de rechtermuisknop op om het af te sluiten.
+de Perlia bleibt hier, neben der Uhr. Klicken Sie auf das Symbol, um es wieder zu öffnen. Mit einem Rechtsklick können Sie es beenden.
+es Perlia se queda aquí, junto al reloj. Haz clic en su icono para volver a abrirlo. Con un clic derecho puedes salir.
+
+fr Le modèle est téléchargé.
+en The model has been downloaded.
+nl Het model is gedownload.
+de Das Modell ist heruntergeladen.
+es El modelo se ha descargado.
+
+fr Le modèle attend votre accord.
+en The model is waiting for your approval.
+nl Het model wacht op je toestemming.
+de Das Modell wartet auf Ihre Zustimmung.
+es El modelo espera tu aprobación.
+
+fr Votre réponse est prête.
+en Your answer is ready.
+nl Je antwoord is klaar.
+de Ihre Antwort ist fertig.
+es Tu respuesta está lista.
+
+fr La réponse s’est arrêtée.
+en The answer has stopped.
+nl Het antwoord is gestopt.
+de Die Antwort wurde abgebrochen.
+es La respuesta se ha detenido.
+
+fr Le modèle d’image est téléchargé.
+en The image model has been downloaded.
+nl Het beeldmodel is gedownload.
+de Das Bildmodell ist heruntergeladen.
+es El modelo de imagen se ha descargado.
+
 # ---- Launcher.xaml ----
 
 fr Renommer ou supprimer
@@ -5611,11 +5709,11 @@ nl Je gesprekken blijven in de lijst links staan. Met de drie puntjes naast een 
 de Ihre Chats bleiben in der Liste links. Mit den drei Punkten neben einem Titel können Sie ihn ändern oder den Chat löschen.
 es Tus conversaciones se quedan en la lista de la izquierda. Los tres puntos junto a un título permiten cambiarlo o eliminar la conversación.
 
-fr Fermez la fenêtre quand vous avez fini. Le moteur s’arrête et libère la carte graphique.
-en Close the window when you have finished. The engine stops and releases the graphics card.
-nl Sluit het venster als je klaar bent. De engine stopt en geeft de grafische kaart vrij.
-de Schließen Sie das Fenster, wenn Sie fertig sind. Die Engine wird beendet und gibt die Grafikkarte frei.
-es Cierra la ventana cuando termines. El motor se detiene y libera la tarjeta gráfica.
+fr Fermez la fenêtre quand vous avez fini. Le moteur s’arrête et libère la carte graphique. Pour garder Perlia sous la main, voyez Réglages, « Général ».
+en Close the window when you have finished. The engine stops and releases the graphics card. To keep Perlia at hand, see Settings, “General”.
+nl Sluit het venster als je klaar bent. De engine stopt en geeft de grafische kaart vrij. Wil je Perlia bij de hand houden, kijk dan bij Instellingen, ‘Algemeen’.
+de Schließen Sie das Fenster, wenn Sie fertig sind. Die Engine wird beendet und gibt die Grafikkarte frei. Wenn Sie Perlia griffbereit halten möchten, sehen Sie unter Einstellungen, „Allgemein“ nach.
+es Cierra la ventana cuando termines. El motor se detiene y libera la tarjeta gráfica. Para tener Perlia a mano, mira en Ajustes, «General».
 
 fr Que signifie l’état du moteur ?
 en What does the state of the engine mean?

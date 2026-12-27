@@ -82,6 +82,7 @@ A photo, an illustration, a poster: Perlia creates it on your graphics card, in 
 | ⚡ **Wait less** | While you type your question, Perlia starts the engine and already reads the chat and the attached documents, so the answer starts sooner. |
 | 🛡️ **Choose when it asks** | In automatic mode, the model searches and reads without waiting. It always asks for your approval before changing a file, and once per chat before a search if the chat contains your data. |
 | 🔎 **Find a chat again** | Chats are saved. You can reopen them, search them for a word, correct a question or redo an answer. |
+| 📌 **Keep it at hand** | If you like, Perlia opens with Windows and stays near the clock when you close its window. It uses the graphics card only when needed, then releases it after a delay you choose. |
 | 🌍 **In your language** | English, French, Dutch, German and Spanish. Light or dark theme. |
 | 🔄 **Stay up to date** | When a new version comes out, one button installs it and reopens the window. Nothing is installed without your click. |
 

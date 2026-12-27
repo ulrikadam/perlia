@@ -531,6 +531,7 @@ namespace Perlia
             portBox.TextChanged += (s, e) => showAddress();
             contextBox.SelectionChanged += (s, e) => showAddress();
             temperatureSlider.Value = 1;  // so that loading 0 also raises the event
+            WireTray();
             LoadSettings();
             ApplyTheme();
 
@@ -737,6 +738,7 @@ namespace Perlia
             };
             window.Closing += (s, e) =>
             {
+                if (Stays()) { e.Cancel = true; window.Dispatcher.BeginInvoke(new Action(HideWindow)); return; }  // not from here: the window is still closing
                 SaveSettings();
                 if (download != null) download.Stop();
                 CloseVoice();
@@ -868,6 +870,8 @@ namespace Perlia
             picturePlace = get("pictureplace", "");
             if (!Painter.Ready(picturePlace) && !Painter.Begun(picturePlace)) picturePlace = Painter.Find(model);  // from an earlier installation, perhaps
             ShowPictures();
+            trayTold = get("traytold", "") == "yes";
+            traySwitch.IsChecked = get("tray", "") == "on";
             skillsOff.UnionWith(get("skillsoff", "").Split(',').Where(n => n.Length > 0));
         }
 
@@ -886,7 +890,8 @@ namespace Perlia
                     "skillsoff=" + string.Join(",", skillsOff), "language=" + Value(languageBox), "updates=" + Value(updatesBox),
                     "pictures=" + (picturesOn ? "on" : "off"), "pictureplace=" + picturePlace,
                     "aloud=" + Value(aloudBox), "voice=" + Value(voiceBox), "speed=" + Value(speedBox),
-                    "backstage=" + (backstageOpen ? "on" : "off"), "folded=" + FoldedSections
+                    "backstage=" + (backstageOpen ? "on" : "off"), "folded=" + FoldedSections,
+                    "tray=" + (traySwitch.IsChecked == true ? "on" : "off"), "traytold=" + (trayTold ? "yes" : "no")
                 });
             }
             catch (IOException) { }
@@ -1148,7 +1153,7 @@ namespace Perlia
             SaveSettings();
             LookForModel();
             SetState(state == State.Failed ? State.Stopped : state);
-            if (!window.IsActive && !closing) FlashWindow(new System.Windows.Interop.WindowInteropHelper(window).Handle, true);
+            CallUser(modelProblem ?? Lang.T("Le modèle est téléchargé."));
         }
 
         // The page that takes the place of the examples while the model is missing.
@@ -1255,6 +1260,7 @@ namespace Perlia
             string[] names = { Lang.T("Arrêté"), Lang.T("Chargement…"), Lang.T("Prêt"), Lang.T("En veille"), Lang.T("Arrêt en cours…"), Lang.T("Le moteur s’est arrêté") };
             string[] colors = { "Off", "Warn", "Good", "Sleep", "Warn", "Bad" };
             stateText.Text = names[(int)next];
+            ShowTray();
             stateDot.SetResourceReference(Shape.FillProperty, colors[(int)next]);
             switch (next)
             {
@@ -2294,7 +2300,7 @@ namespace Perlia
                 chat.Panel.UpdateLayout();
                 buttons.BringIntoView();
             }
-            if (!window.IsActive) FlashWindow(new System.Windows.Interop.WindowInteropHelper(window).Handle, true);
+            CallUser(Lang.T("Le modèle attend votre accord."));
             try
             {
                 using (cancel.Register(() => window.Dispatcher.BeginInvoke(new Action(() => reply.TrySetCanceled())))) return await reply.Task;
@@ -3917,6 +3923,7 @@ namespace Perlia
             StopAhead();  // the engine has read other things since
             if (inputBox.Text.Length > 0) ReadAheadSoon();
             chat.Row.Tag = null;
+            if (hidden && !cancel.IsCancellationRequested) CallUser(error == null ? Lang.T("Votre réponse est prête.") : Lang.T("La réponse s’est arrêtée."));
 
             bool atEnd = chat == current && AtEnd();
             string note = null, unsaved = null;
@@ -4233,15 +4240,20 @@ namespace Perlia
         }
 
         [STAThread]
-        static void Main()
+        static void Main(string[] arguments)
         {
+            bool quietly = arguments.Contains(Startup.Quietly);
             ChooseLanguage();
             AppDomain.CurrentDomain.UnhandledException += OnCrash;
             Launcher launcher;
             bool first;
             using (new Mutex(true, "Perlia", out first))
             {
-                if (!first) { Say(Lang.T("Perlia est déjà ouvert."), MessageBoxImage.Information); return; }
+                if (!first)
+                {
+                    if (!quietly && !CallOther()) Say(Lang.T("Perlia est déjà ouvert."), MessageBoxImage.Information);
+                    return;
+                }
                 Mutex old;
                 foreach (var name in OldNames)
                     if (Mutex.TryOpenExisting(name, out old))
@@ -4262,7 +4274,7 @@ namespace Perlia
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;  // not the default for a program built with this compiler
                 Emoji.Everywhere();
                 launcher = new Launcher();
-                new Application().Run(launcher.window);
+                Run(launcher, quietly);
             }
             if (launcher.install != null && !Update.Install(launcher.install))
             {
