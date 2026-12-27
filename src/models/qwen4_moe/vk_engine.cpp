@@ -252,7 +252,8 @@ bool VkEngine::prefill_cached(const std::vector<int32_t>& prompt, uint32_t& cach
     Snapshot* best = nullptr;
     for (auto& s : snapshots_) {
         if (!usable(s.tokens, !s.logits.empty())) continue;
-        if (s.tokens.size() == sys_prefix_hint) s.used = ++tick_;  // shared by the whole conversation
+        // Shared by the whole conversation, or where the next question may go on from.
+        if (s.tokens.size() == sys_prefix_hint || std::ranges::find(hints, s.tokens.size()) != hints.end()) s.used = ++tick_;
         if (!best || s.tokens.size() > best->tokens.size()) best = &s;
     }
     bool live = usable(history_, logits_valid_);

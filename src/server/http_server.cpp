@@ -663,6 +663,15 @@ void compute_prefix_hints_from_boundaries(const std::vector<tokenizer::ChatMessa
                 extra_ckpt_hints.push_back(pos);
             }
         }
+        // After tool calls, the next question leaves out their results and goes on from before the last user message.
+        size_t asked = msgs.size() - 1u;
+        while (asked > leading_sys && msgs[asked].role != "user") --asked;
+        if (asked > leading_sys && asked + 1u < msgs.size() && tools_offset + asked - 1u < turn_boundaries.size()) {
+            const uint32_t pos = turn_boundaries[tools_offset + asked - 1u];
+            if (pos > sys_prefix_hint + 64u && pos < prompt_len && seen.insert(pos).second) {
+                extra_ckpt_hints.push_back(pos);
+            }
+        }
     }
     std::sort(extra_ckpt_hints.begin(), extra_ckpt_hints.end());
 }
