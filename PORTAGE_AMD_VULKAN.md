@@ -263,6 +263,8 @@ Le cache d’experts est vide à chaque lancement, d’où des réponses courtes
 | Un octet changé dans le fichier ou dans une page, fichier coupé, autre compilation | Tout est relu, réponse identique, fichier refait |
 | Budget de 100 Mio et trois consignes, dossier déjà pris, dossier impossible à créer | Limite respectée, ou cache désactivé avec un message ; réponse identique |
 | Question avec une image après relecture | Réponse identique |
+| Une page tenue un instant par un autre programme (antivirus, sauvegarde) | Jusqu’à la 0.10.0, les consignes gardées étaient effacées. Depuis la reprise de la correction d’Extensa ([fbd53a1](https://github.com/dialectmaterial/extensa/commit/fbd53a1)), tout est relu cette fois-là, réponse identique, et les fichiers resservent au démarrage suivant |
+| 25 pages de 4 Mio déjà en mémoire de Windows, relues par quatre fils au lieu d’un | 37 ms au lieu de 78 |
 
 **Dossiers avec accents.** Jusqu’à la version 0.6.0 comprise, `extensa.exe` ne trouvait pas un modèle ou un correctif des langues rangé dans un dossier dont le nom a un accent : il lisait ses arguments en UTF-8, puis ouvrait les fichiers avec la page de codes de Windows. [extensa.manifest](src/extensa.manifest) lui fait utiliser UTF-8 partout (Windows 10 version 1903 ou plus récent). Essayé avec un modèle, un correctif et un cache dans des dossiers accentués, puis avec Perlia installée dans un tel dossier : la 0.6.0 ne charge pas le modèle, la 0.7.0 répond.
 
