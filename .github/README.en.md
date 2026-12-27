@@ -69,6 +69,10 @@ A logo, an icon, a diagram or a simple illustration: the model draws it, and Per
 
 A photo, an illustration, a poster: Perlia creates it on your graphics card, in 25 to 30 seconds on an RX 7800 XT. You watch it take shape, then you save it. Say “the same one, but in the snow”, and it makes it again. A second model does this, Z-Image-Turbo: it takes 6.2 GB, and is only downloaded if you turn on the creation of pictures in Settings. A short text comes out well in the picture, a long one almost never. The file says that it comes from an AI.
 
+<img src="../assets/perlia-images.jpg" alt="Five pictures created by Perlia: a lighthouse at sunset, the same one in the snow, a poster for a grape harvest festival, a fox in watercolor and a rowing boat on a mountain lake" width="100%">
+
+Five pictures that Perlia created during the tests, asked for in French: a lighthouse at sunset, “the same one, but with snow and a storm”, a village poster, a fox in watercolor and a rowing boat early in the morning.
+
 ### And also
 
 | Feature | In short |

@@ -69,6 +69,10 @@ Un logo, une icône, un schéma ou une illustration simple : le modèle le dessi
 
 Une photo, une illustration, une affiche : Perlia la crée sur votre carte graphique, en 25 à 30 secondes sur une RX 7800 XT. Vous la voyez se former, puis vous l’enregistrez. Dites « la même, mais sous la neige », et il la refait. Un second modèle s’en charge, Z-Image-Turbo : il pèse 6,2 Go et ne se télécharge que si vous activez la création d’images dans Réglages. Un texte court s’écrit bien dans l’image, un long texte presque jamais. Le fichier dit qu’il vient d’une IA.
 
+<img src="../assets/perlia-images.jpg" alt="Cinq images créées par Perlia : un phare au coucher du soleil, le même sous la neige, une affiche de fête des vendanges, un renard à l’aquarelle et une barque sur un lac de montagne" width="100%">
+
+Cinq images créées par Perlia pendant les essais : un phare au coucher du soleil, « la même, mais avec de la neige et une tempête », une affiche de village, un renard à l’aquarelle et une barque au petit matin.
+
 ### Et aussi
 
 | Fonction | En bref |
