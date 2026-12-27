@@ -1,6 +1,6 @@
 // The folder that the user lets the model work in. The model reads it freely. What it wants to change is first
 // prepared as a Change, which the window shows to the user, and done only after they agree. No change deletes
-// or runs a file, and no path leads out of the folder.
+// or runs a file, and no path leads out of the folder. Trial.cs tries the web pages written here, in a closed browser.
 using System;
 using System.Collections;
 using System.Collections.Generic;

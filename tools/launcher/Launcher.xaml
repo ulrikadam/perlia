@@ -949,6 +949,22 @@
                 <TextBlock Text="Le modèle peut résumer le début d’une longue discussion pour libérer sa mémoire. Un résumé perd des détails, mais vous pouvez le relire, le corriger ou l’annuler." Style="{StaticResource Hint}"/>
               </StackPanel>
             </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="TrialBox" AutomationProperties.Name="Essai des pages web"/></Grid>
+              <StackPanel>
+                <TextBlock Text="Essai des pages web" Style="{StaticResource Name}"/>
+                <TextBlock Text="Quand le modèle écrit une page web dans votre dossier, Perlia l’ouvre dans un navigateur caché, clique sur ses boutons, essaie ses touches, et lui dit ce qui ne va pas. La page n’a alors ni Internet, ni vos comptes, ni vos autres fichiers." Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="AheadBox" AutomationProperties.Name="Lecture à l’avance"/></Grid>
+              <StackPanel>
+                <TextBlock Text="Lecture à l’avance" Style="{StaticResource Name}"/>
+                <TextBlock Text="Le moteur démarre, puis lit ses consignes, la discussion et les documents joints pendant que vous écrivez : la réponse arrive plus vite. Votre question n’est lue qu’une fois envoyée." Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
           </StackPanel>
         </Border>
 
@@ -1199,7 +1215,7 @@
             <TextBlock Style="{StaticResource Hint}" Text="Le modèle peut créer un document Word (.docx) ou un classeur Excel (.xlsx) avec ses formules. Dans un fichier que vous avez fait vous-même, il change un passage ou des cellules, et garde le reste et la mise en forme. Fermez d’abord le fichier dans Word ou Excel. Il ne voit ni les images, ni les graphiques qu’un tel fichier contient."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Limites" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Le modèle ne sort pas du dossier choisi. Il ne peut ni supprimer un fichier, ni lancer un programme. Il lit les PDF, mais n’en écrit pas. Les dossiers de Windows, des programmes ou de tout votre compte sont refusés : choisissez un dossier précis. Gardez une copie de ce qui compte."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Le modèle ne sort pas du dossier choisi. Il ne peut ni supprimer un fichier, ni lancer un programme. Seules les pages web qu’il écrit sont essayées, à part et sans Internet (voir Réglages). Il lit les PDF, mais n’en écrit pas. Les dossiers de Windows, des programmes ou de tout votre compte sont refusés : choisissez un dossier précis. Gardez une copie de ce qui compte."/>
           </StackPanel>
         </Border>
 

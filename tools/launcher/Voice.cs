@@ -767,6 +767,7 @@ namespace Perlia
             sendSaid = false;
             writingCancel = new CancellationTokenSource();
             recorder = new Recorder();
+            ReadAheadSoon();
             voiceTimer.Start();
             Task.Run(() => Dictation.Warm(VoiceFolder));
         }

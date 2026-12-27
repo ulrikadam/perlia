@@ -30,7 +30,7 @@ using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("Perlia")]
 [assembly: AssemblyProduct("Perlia")]
-[assembly: AssemblyVersion("0.5.0.0")]  // also the version of the installer
+[assembly: AssemblyVersion("0.6.0.0")]  // also the version of the installer
 
     // A group of processes that Windows ends with this program, or when the group is closed.
     sealed class Job : IDisposable
@@ -327,7 +327,7 @@ namespace Perlia
         readonly Ellipse stateDot;
         readonly TextBlock stateText, stateDetail, temperatureText, engineHint;
         readonly Button powerButton, browseButton, draftButton, copyButton, sendButton;
-        readonly ComboBox effortBox, consentBox, lengthBox, compactBox, contextBox, sleepBox, languageBox;
+        readonly ComboBox effortBox, consentBox, lengthBox, compactBox, trialBox, aheadBox, contextBox, sleepBox, languageBox;
         readonly Slider temperatureSlider;
         readonly TextBox modelBox, draftBox, slotsBox, portBox, addressBox, inputBox, logBox, searchBox;
         readonly TextBlock temperatureHint, welcomeHint, placeholder, searchPlaceholder, listHint, composerHint, filesNote;
@@ -408,6 +408,8 @@ namespace Perlia
             consentBox = Find<ComboBox>("ConsentBox");
             lengthBox = Find<ComboBox>("LengthBox");
             compactBox = Find<ComboBox>("CompactBox");
+            trialBox = Find<ComboBox>("TrialBox");
+            aheadBox = Find<ComboBox>("AheadBox");
             contextBox = Find<ComboBox>("ContextBox");
             sleepBox = Find<ComboBox>("SleepBox");
             languageBox = Find<ComboBox>("LanguageBox");
@@ -487,6 +489,8 @@ namespace Perlia
             consentBox.Items.Add(new Choice(Lang.T("Accord demandé"), "ask", Lang.T("Demande avant de se servir d’une connexion ou de changer un fichier.")));
             consentBox.Items.Add(new Choice(Lang.T("Mode automatique"), "auto", Lang.T("Lit et cherche sans demander. Demande encore avant un changement.")));
             Fill(compactBox, Lang.T("Proposer un résumé"), "ask", Lang.T("Résumer sans demander"), "on");
+            Fill(trialBox, Lang.T("Après chaque changement"), "on", Lang.T("Jamais"), "off");
+            Fill(aheadBox, Lang.T("Pendant que j’écris"), "on", Lang.T("Jamais"), "off");
             Fill(lengthBox, Lang.T("Courte (500 tokens)"), "500", Lang.T("Normale (2 000 tokens)"), "2000", Lang.T("Longue (4 000 tokens)"), "4000",
                  Lang.T("Très longue (8 000 tokens)"), "8000");
             Fill(contextBox, Lang.T("Courte (8 000 tokens)"), "8192", Lang.T("Normale (32 000 tokens)"), "32768",
@@ -600,14 +604,15 @@ namespace Perlia
             webButton.Checked += (s, e) =>
             {
                 Refresh();
+                ReadAheadSoon();
                 if (webAccepted) return;
                 webButton.IsChecked = false;
                 window.Dispatcher.BeginInvoke(new Action(() => webButton.IsChecked = webAccepted = AcceptWeb()));
             };
-            webButton.Unchecked += (s, e) => Refresh();
+            webButton.Unchecked += (s, e) => { Refresh(); ReadAheadSoon(); };
             languageBox.SelectionChanged += (s, e) => ShowLanguage();
             Find<Button>("LanguageButton").Click += (s, e) => { reopen = true; window.Close(); };
-            effortBox.SelectionChanged += (s, e) => Refresh();
+            effortBox.SelectionChanged += (s, e) => { Refresh(); ReadAheadSoon(); };
             effortBox.DropDownClosed += (s, e) => inputBox.Focus();
             consentBox.SelectionChanged += (s, e) =>
             {
@@ -692,7 +697,7 @@ namespace Perlia
             };
             lengthBox.SelectionChanged += (s, e) => Refresh();
             contextBox.SelectionChanged += (s, e) => { if (contextBox.SelectedItem != null) ShowServers(); };  // says which connections have too many tools
-            inputBox.TextChanged += (s, e) => { if (inputBox.Text.Length == 0) saidQuestion = false; Refresh(); };
+            inputBox.TextChanged += (s, e) => { if (inputBox.Text.Length == 0) saidQuestion = false; Refresh(); ReadAheadSoon(); };
             inputBox.PreviewKeyDown += (s, e) =>
             {
                 if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control)
@@ -817,6 +822,8 @@ namespace Perlia
             Select(consentBox, autoAccepted ? get("consent", "") : "", "ask");
             Select(lengthBox, get("length", ""), "2000");
             Select(compactBox, get("compact", ""), "ask");
+            Select(trialBox, get("trial", ""), "on");
+            Select(aheadBox, get("ahead", ""), "on");
             Select(contextBox, get("context", ""), "32768");
             Select(sleepBox, get("sleep", ""), "600");
             Select(languageBox, Lang.Code, "en");
@@ -851,7 +858,7 @@ namespace Perlia
                 Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath));
                 File.WriteAllLines(SettingsPath, new[]
                 {
-                    "effort=" + Value(effortBox), "length=" + Value(lengthBox), "compact=" + Value(compactBox), "context=" + Value(contextBox),
+                    "effort=" + Value(effortBox), "length=" + Value(lengthBox), "compact=" + Value(compactBox), "trial=" + Value(trialBox), "ahead=" + Value(aheadBox), "context=" + Value(contextBox),
                     "sleep=" + Value(sleepBox), "temperature=" + temperatureSlider.Value.ToString("0.0", Invariant),
                     "model=" + modelBox.Text.Trim(), "dflash=" + draftBox.Text.Trim(), "slots=" + slotsBox.Text.Trim(), "port=" + portBox.Text.Trim(),
                     "theme=" + (dark ? "dark" : "light"), "web=" + (webButton.IsChecked == true ? "on" : "off"), "webaccepted=" + (webAccepted ? "yes" : "no"),
@@ -1216,7 +1223,10 @@ namespace Perlia
 
         void SetState(State next)
         {
+            bool loaded = state == State.Loading && next == State.Ready;
             state = next;
+            if (next != State.Ready) StopAhead();  // the engine forgets what it has read
+            if (loaded) ReadAheadSoon();
             string[] names = { Lang.T("Arrêté"), Lang.T("Chargement…"), Lang.T("Prêt"), Lang.T("En veille"), Lang.T("Arrêt en cours…"), Lang.T("Le moteur s’est arrêté") };
             string[] colors = { "Off", "Warn", "Good", "Sleep", "Warn", "Bad" };
             stateText.Text = names[(int)next];
@@ -1252,7 +1262,7 @@ namespace Perlia
             sendButton.IsEnabled = here || (answering == null && !lacking && state != State.Stopping && ready && (files || Dictating || inputBox.Text.Trim().Length > 0));
             chatScroll.Tag = answering != null || state == State.Stopping ? "busy" : null;  // no other answer can start: see the styles
             welcome.Visibility = current.Panel.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            welcomeHint.Text = Lang.T("Écrivez ci-dessous, déposez un document, ou partez d’un exemple.{0}", on ? "" : Lang.T(" Le moteur démarrera avec votre question."));
+            welcomeHint.Text = Lang.T("Écrivez ci-dessous, déposez un document, ou partez d’un exemple.{0}", on ? "" : Value(aheadBox) == "on" && !halted ? Lang.T(" Le moteur démarrera dès que vous écrirez.") : Lang.T(" Le moteur démarrera avec votre question."));
             placeholder.Text = answering != null && !here ? asking ? Lang.T("Une autre discussion attend votre accord") : Lang.T("Une réponse s’écrit dans une autre discussion")
                              : lacking ? Lang.T("Le modèle doit d’abord être téléchargé")
                              : files ? current.Files.All(f => f.Scan.Image != null) ? Lang.T("Posez une question, ou envoyez pour une description") : Lang.T("Posez une question, ou envoyez pour un résumé") : Lang.T("Posez votre question");
@@ -1329,6 +1339,7 @@ namespace Perlia
                 Fail(Lang.T("Le port {0} est déjà utilisé. Perlia tourne peut-être déjà dans une autre fenêtre.", port));
                 return;
             }
+            halted = false;
             SaveSettings();
             var languages = LanguageFix();
             // Effort and temperature are only defaults for other programs. The chat sends its own.
@@ -1351,6 +1362,7 @@ namespace Perlia
 
         async void StopEngine()
         {
+            halted = true;
             if (answering != null) answering.Cancel();
             SetState(State.Stopping);
             await engine.Stop();  // OnExit() reports the result
@@ -1385,7 +1397,7 @@ namespace Perlia
             else if ((m = Regex.Match(line, @"req=(\S+) .*gen=(\d+) \(([\d.]+) tok/s")).Success)
             {
                 // A request of this window is only a part of its answer, which has its own figures. The others come from other programs.
-                if (!asked.Remove(m.Groups[1].Value)) ShowSpeed(m.Groups[2].Value, double.Parse(m.Groups[3].Value, Invariant));
+                if (!asked.Remove(m.Groups[1].Value) && m.Groups[2].Value != "1") ShowSpeed(m.Groups[2].Value, double.Parse(m.Groups[3].Value, Invariant));
             }
             else if (line.Contains("error")) problem = line;
             if ((m = Regex.Match(line, @"dflash2=([\d.]+)/r")).Success) lastSpeculation = double.Parse(m.Groups[1].Value, Invariant).ToString("0.0", Lang.Culture);
@@ -1468,6 +1480,7 @@ namespace Perlia
                 var work = (Get(saved, "work") as IList ?? new object[0]).Cast<object>().Where(w => Get(w, "shown") is string).ToList();
                 if (work.Count > 0) message["work"] = work;
                 if (Get(saved, "figures") != null) message["figures"] = Get(saved, "figures");
+                if (Get(saved, "time") is string) message["time"] = Get(saved, "time");
                 if (Get(saved, "summary") is string) message["summary"] = Get(saved, "summary");
                 if (Equals(Get(saved, "keeps"), true)) message["keeps"] = true;
                 var versions = (Get(saved, "versions") as IList ?? new object[0]).Cast<object>().Select(ReadMessages).Where(v => v.Count > 0).ToList();
@@ -1693,6 +1706,7 @@ namespace Perlia
                 inputBox.Text = chat.Draft;
                 inputBox.CaretIndex = inputBox.Text.Length;
                 chatScroll.ScrollToEnd();
+                ReadAheadSoon();
             }
             Refresh();
         }
@@ -1789,14 +1803,15 @@ namespace Perlia
 
         static IEnumerable<object> Files(Dictionary<string, object> message) { return (Get(message, "files") as IList ?? new object[0]).Cast<object>(); }
 
-        // Keeps a picture with the discussion, and returns its name there.
-        string Keep(Chat chat, Photo photo)
+        // Keeps a picture with the discussion, on the disk too if "write", and returns its name there.
+        string Keep(Chat chat, Photo photo, bool write = true)
         {
             string name;
             using (var hash = System.Security.Cryptography.SHA256.Create())
                 name = BitConverter.ToString(hash.ComputeHash(photo.Bytes), 0, 12).Replace("-", "").ToLowerInvariant() + (photo.Bytes[0] == 0x89 ? ".png" : ".jpg");
-            if (chat.Id == null) chat.Id = NewId();
             chat.Photos[name] = photo.Bytes;
+            if (!write) return name;
+            if (chat.Id == null) chat.Id = NewId();
             try
             {
                 Directory.CreateDirectory(Pictures(chat));
@@ -1922,6 +1937,7 @@ namespace Perlia
                 if (chat == current && problems.Count > 0) filesProblem = string.Join("\n", problems);
                 Refresh();
             }
+            ReadAheadSoon();
         }
 
         static int Tokens(Dictionary<string, object> message)
@@ -1990,7 +2006,7 @@ namespace Perlia
                     else detail = file.Words > 1 ? Lang.T("{0} mots", file.Words.ToString("N0", Lang.Culture)) : Lang.T("{0} mot", file.Words);
                     var remove = new Button { Content = "\uE711", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 10, Style = (Style)window.FindResource("Quiet"), Padding = new Thickness(6), Margin = new Thickness(6, 0, -5, 0) };
                     System.Windows.Automation.AutomationProperties.SetName(remove, Lang.T("Retirer {0}", file.Name));
-                    remove.Click += (s, e) => { file.Cancel.Cancel(); files.Remove(file); filesProblem = ""; Refresh(); inputBox.Focus(); };
+                    remove.Click += (s, e) => { file.Cancel.Cancel(); files.Remove(file); filesProblem = ""; Refresh(); ReadAheadSoon(); inputBox.Focus(); };
                     var picture = file.Text == null ? null : file.Scan.Image ?? file.Scan.Photos.OrderBy(p => p.Page).FirstOrDefault();
                     var label = FileLabel(file.Name, detail, remove, picture == null ? null : picture.Bytes);
                     file.Detail = file.Text == null ? (TextBlock)((StackPanel)label.Child).Children[2] : null;
@@ -2065,6 +2081,7 @@ namespace Perlia
         {
             current.Folder = folder;
             current.Trusted.Remove("out");  // given for what the discussion held until now
+            ReadAheadSoon();
             filesProblem = "";
             // A new discussion is saved with its first answer.
             if (current.Row == null || current == answeringChat) return;
@@ -2425,6 +2442,36 @@ namespace Perlia
             }
             work.Clear();
             return results;
+        }
+
+        const int MostTrials = 6;  // in one answer
+
+        // Opens the pages that these changes touched. Returns what the model must know of it, and adds their pictures to what it sees.
+        async Task<string> TryPages(Workspace work, IEnumerable<string> paths, HashSet<string> tried, HashSet<string> faulty, Panel trail, List<object> steps, List<object> seen, bool picture, Action<string> wait, CancellationToken cancel)
+        {
+            var told = new StringBuilder();
+            foreach (var each in (await Task.Run(() => Trial.Touched(work.Root, paths))).Take(2))
+            {
+                var page = each;
+                var name = page.Substring(work.Root.TrimEnd('\\').Length + 1).Replace('\\', '/');
+                wait(Lang.T("Essai de la page {0}…", Quoted(name)));
+                var trial = await Task.Run(() => Trial.Run(work.Root, page, cancel));
+                if (trial == null) break;  // no browser: the page is as good as before
+                if (trial.Whole && trial.Faulty) faulty.Add(page);
+                var step = new Dictionary<string, object> { { "shown", Lang.T("Page essayée : {0}", name) + " (" + (trial.Whole && trial.Faulty ? Lang.T("à corriger") : trial.Clean ? Lang.T("aucune erreur") : Lang.T("il manque encore des fichiers")) + ")" } };
+                steps.Add(step);
+                AddWork(null, trail, step);
+                told.Append("\n\n").Append(Lang.T("L’application a ouvert {0} dans un navigateur caché, sans Internet, et s’en est servie quelques secondes :", Quoted(name))).Append('\n').Append(trial.Report).Append("\n\n");
+                if (!trial.Whole) told.Append(Lang.T("Écris les fichiers qui manquent, ou corrige leur adresse : la page sera essayée de nouveau."));
+                else if (!trial.Faulty) told.Append(trial.Clean ? "" : Lang.T("Corrige l’adresse des fichiers introuvables, ou dis à l’utilisateur lesquels ajouter.") + " ").Append(Lang.T("Compare ces mesures avec ce que la page doit faire. Si tout convient, ne change rien et réponds à la demande de l’utilisateur en lui présentant la page : il n’a pas vu cet essai, que l’application a fait seule. Ne dis essayé que ce qui figure ici."));
+                else told.Append(Lang.T("Explique chaque ligne « Erreur » et « Étrange » par le code qui la cause. Si ce n’est pas voulu, corrige-la avec edit_file : tous les défauts dans la même étape, sans rien changer d’autre. " +
+                    "Compare aussi les autres mesures avec ce que la page doit faire. Ne dis essayé que ce qui figure ici."));
+                if (!trial.Whole || trial.Picture == null || !picture || !tried.Add(page)) continue;
+                seen.Add(Part(Lang.T("Image prise par l’application pendant cet essai, et non par l’utilisateur : le haut de {0}.", Quoted(name))));
+                seen.Add(Part(trial.Picture));
+                picture = false;
+            }
+            return told.ToString();
         }
 
         // ---- Extensions ----
@@ -2809,10 +2856,10 @@ namespace Perlia
             ShowServers();
         }
 
-        // Opens the connections before a question. The answer does without those that fail.
+        // Opens the connections before a question. The answer does without those that fail. Without a trail, says nothing of them.
         async Task<List<McpServer>> Link(Panel trail, List<object> steps, CancellationToken cancel)
         {
-            var wanted = Linked.ToList();
+            var wanted = Linked.Where(s => trail != null || s.Problem == null).ToList();
             // One that failed before is not worth a long wait at each question
             var openings = wanted.Select(s => s.Open(s.Problem == null ? 45 : 15, cancel)).ToList();
             var ready = new List<McpServer>();
@@ -2827,6 +2874,7 @@ namespace Perlia
                     problem = Lang.T("la connexion a été interrompue");
                 }
                 if (problem == null) { ready.Add(wanted[i]); continue; }
+                if (trail == null) continue;
                 var shown = Lang.T("Connexion « {0} » indisponible : {1}", wanted[i].Target.Name, problem) + (wanted[i].Challenge != null ? Lang.T(". Le bouton « Se connecter » est dans la page Extensions.") : "");
                 AddStep(trail, shown);
                 steps.Add(new Dictionary<string, object> { { "shown", shown } });
@@ -2892,6 +2940,7 @@ namespace Perlia
                 int weight = Weight(server);
                 if (weight > room)
                 {
+                    if (trail == null) continue;
                     var shown = Lang.T("Connexion « {0} » laissée de côté : ses outils prennent trop de place. Dans Extensions, gardez seulement ceux qu’il vous faut, ou augmentez la mémoire de la discussion dans Réglages.", server.Target.Name);
                     AddStep(trail, shown);
                     steps.Add(new Dictionary<string, object> { { "shown", shown } });
@@ -3209,7 +3258,9 @@ namespace Perlia
         // Both are part of the prompt. The date only changes once a day, so that the engine can reuse what it has read.
         static string Rules(bool web, string folder, Extras extras)
         {
-            return Lang.T("Nous sommes le {0}.", DateTime.Now.ToString("D", Lang.Culture)) + " " + Honesty +
+            var now = DateTime.Now;
+            return Lang.T("Nous sommes le {0}.", now.ToString("D", Lang.Culture)) + " " +
+                Lang.T("L’application note l’heure de chaque question, celle de ce PC (UTC{0}). Elle est exacte : si on te demande l’heure, donne-la en une phrase, sans dire d’où elle vient. Sinon, n’en parle que si c’est utile.", now.ToString("zzz", Invariant)) + " " + Honesty +
                 (folder != null ? " " + WorkRules(folder) : "") + (web ? (folder != null ? "\n\n" : " ") + WebRules() : "") + string.Concat(extras.Rules.Select(rule => "\n\n" + rule)) +
                 " " + Lang.T("Réponds dans la langue de la question.");
         }
@@ -3316,6 +3367,8 @@ namespace Perlia
             return messages;
         }
 
+        const string TimeFormat = "yyyy-MM-dd'T'HH:mm";
+
         // Adds a message of the discussion for the engine. Of earlier searches, only the list of pages is repeated.
         void Tell(List<object> messages, Chat chat, Dictionary<string, object> message, bool web)
         {
@@ -3331,6 +3384,11 @@ namespace Perlia
                 }
             }
             TellFiles(messages, chat, message);
+            // The time is in a message of its own, or else the model may translate or correct it with the question. It must stay the
+            // same in the next requests: the engine starts again from what it has read.
+            DateTime time;
+            if (DateTime.TryParseExact(Get(message, "time") as string, TimeFormat, Invariant, DateTimeStyles.None, out time))
+                messages.Add(Message("user", Lang.T("(Note de l’application : question envoyée le {0}.)", time.ToString("g", Lang.Culture))));
             messages.Add(Message((string)message["role"], (string)message["content"]));
             // Not as calls: with their contents left out, the model would take them as an example and write empty files.
             var work = Work(message).Select(step => (string)step["shown"] + (step.ContainsKey("undone") ? Lang.T(" (annulé ensuite par l’utilisateur)") : "")).ToList();
@@ -3480,7 +3538,7 @@ namespace Perlia
             {
                 Content = new StringContent(json.Serialize(request), Encoding.UTF8, "application/json")
             };
-            var measured = meter;
+            var measured = meter ?? new Figures();  // reading ahead belongs to no answer
             measured.Enter(state == State.Asleep ? Phase.Starting : Phase.Reading);
             using (var response = await http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancel))
             using (var stream = await response.Content.ReadAsStreamAsync())
@@ -3530,6 +3588,25 @@ namespace Perlia
             }
         }
 
+        // What a question keeps of its documents. "keep" writes their pictures with the discussion.
+        List<object> Attachments(Chat chat, Document[] files, bool keep)
+        {
+            var shares = Shares(chat);
+            return files.Select(f =>
+            {
+                var shown = f.Scan.Photos.Take(f.Shown).OrderBy(p => p.Page).ToList();
+                var sent = new Dictionary<string, object> { { "name", f.Name }, { "text", Documents.About(f.Scan, shown.Select(p => p.Page).ToList()) + Documents.Start(f.Text, shares[f]) } };
+                if (shown.Count > 0) sent["pages"] = shown.Select(p => (object)new Dictionary<string, object> { { "page", p.Page + 1 }, { "image", Keep(chat, p, keep) }, { "size", p.Tokens } }).ToList();
+                if (f.Scan.Image != null)
+                {
+                    sent["image"] = Keep(chat, f.Scan.Image, keep);
+                    sent["size"] = f.Scan.Image.Tokens;
+                }
+                if (shares[f] < f.Tokens) sent["part"] = Math.Max(1, (int)(100L * shares[f] / f.Tokens));
+                return (object)sent;
+            }).ToList();
+        }
+
         async void Send()
         {
             var chat = current;
@@ -3544,23 +3621,7 @@ namespace Perlia
             if (question.Length == 0 && photos) question = files.Length > 1 ? Lang.T("Décris ces images.") : Lang.T("Décris cette image.");
             else if (question.Length == 0) question = files.Length > 1 ? Lang.T("Résume ces documents : {0}", string.Join(", ", files.Select(f => f.Name))) : Lang.T("Résume le document {0}", files[0].Name);
             var message = Message("user", question);
-            if (files.Length > 0)
-            {
-                var shares = Shares(chat);
-                message["files"] = files.Select(f =>
-                {
-                    var shown = f.Scan.Photos.Take(f.Shown).OrderBy(p => p.Page).ToList();
-                    var sent = new Dictionary<string, object> { { "name", f.Name }, { "text", Documents.About(f.Scan, shown.Select(p => p.Page).ToList()) + Documents.Start(f.Text, shares[f]) } };
-                    if (shown.Count > 0) sent["pages"] = shown.Select(p => (object)new Dictionary<string, object> { { "page", p.Page + 1 }, { "image", Keep(chat, p) }, { "size", p.Tokens } }).ToList();
-                    if (f.Scan.Image != null)
-                    {
-                        sent["image"] = Keep(chat, f.Scan.Image);
-                        sent["size"] = f.Scan.Image.Tokens;
-                    }
-                    if (shares[f] < f.Tokens) sent["part"] = Math.Max(1, (int)(100L * shares[f] / f.Tokens));
-                    return (object)sent;
-                }).ToList();
-            }
+            if (files.Length > 0) message["files"] = Attachments(chat, files, true);
             chat.Files.Clear();
             filesProblem = "";
             bool said = saidQuestion;
@@ -3582,9 +3643,8 @@ namespace Perlia
             following = Value(aloudBox) == "always" || said && Value(aloudBox) == "said";
             var panel = chat.Panel;
             bool web = webButton.IsChecked == true;
-            // Without any reasoning the model forgets that it has tools.
             var folder = chat.Folder;
-            var effort = (web || folder != null || Extended) && Value(effortBox) == "off" ? "low" : Value(effortBox);
+            var effort = Effort(web, folder);
             var replaced = chat.Messages.GetRange(at, chat.Messages.Count - at);
             chat.Messages.RemoveRange(at, replaced.Count);
             if (replaced.Count > 0) ShowMessages(chat);
@@ -3592,6 +3652,7 @@ namespace Perlia
             var question = message == null ? null : (string)message["content"];
             if (message != null) chat.Messages.Add(message);
             chat.Updated = DateTime.Now;
+            chat.Messages.Last()["time"] = chat.Updated.ToString(TimeFormat, Invariant);
             answeringChat = chat;
             var cancel = answering = new CancellationTokenSource();
             var measured = meter = new Figures();
@@ -3661,29 +3722,40 @@ namespace Perlia
                 var extras = Gather(ready, trail, done, ToolRoom);
                 var rules = Rules(web, folder, extras);
                 var messages = History(chat, rules, web);
-                var tools = new List<object>();
-                if (web) tools.AddRange(((IList)json.DeserializeObject(WebTools)).Cast<object>());
-                if (work != null) tools.AddRange(((IList)json.DeserializeObject(FolderTools)).Cast<object>());
-                tools.AddRange(extras.Tools);
+                var tools = Tools(web, folder, extras);
                 chat.Sent = new Sent { Rules = rules, Tools = tools, Effort = effort, Web = web };
                 extraTokens = extras.Tools.Count > 0 ? Weigh(extras.Tools) + extras.Rules.Sum(rule => rule.Length) / 3 : 0;
                 bool busy = work != null || extras.Calls.Count > 0;
                 int most = busy ? FolderRounds : Rounds;
                 int length = Longest(busy);
+                int trials = 0;
+                var tried = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // pages the model has seen
+                var faulty = new HashSet<string>(StringComparer.OrdinalIgnoreCase);  // those that the last change left with a defect
                 int room = Math.Min(busy ? context * 2 : context * 6 / 5, (context - length - 1700 - extraTokens - Seen(chat).Sum()) * 5 / 2);
                 for (int round = 0; ; round++)
                 {
-                    var request = new Dictionary<string, object>
+                    var request = Request(messages, tools, effort, length);
+                    if (round == 0 && ahead != null)
                     {
-                        { "messages", messages }, { "stream", true }, { "max_tokens", length },
-                        { "temperature", Math.Round(temperatureSlider.Value, 1) },
-                        { "reasoning_effort", effort }
-                    };
-                    if (tools.Count > 0) request["tools"] = tools;
+                        measured.Enter(state == State.Asleep ? Phase.Starting : Phase.Reading);
+                        wait(await CatchUp(request, wait, cancel.Token) ? Lang.T("Lecture de la question…") : reading);
+                    }
                     double guess = round == 0 ? Filling(chat).Take(3).Sum() : 0;
                     await Ask(request, reply, progress, cancel.Token);
                     if (guess > 0 && measured.Read + measured.Reused > 0) chat.Scale = Math.Max(0.4, Math.Min(2, (measured.Read + measured.Reused) / guess));
-                    if (reply.Error != null || reply.Finish != "tool_calls" || reply.Calls.Count == 0) break;
+                    if (reply.Error != null || reply.Finish != "tool_calls" || reply.Calls.Count == 0)
+                    {
+                        // The model sometimes tells of a correction that it did not make. Asked once, it makes it.
+                        if (faulty.Count == 0 || reply.Error != null || reply.Finish != "stop" || reply.Text.Length == 0 || round >= most - 1) break;
+                        faulty.Clear();
+                        messages.Add(new Dictionary<string, object> { { "role", "assistant" }, { "content", reply.Text.ToString() } });
+                        messages.Add(new Dictionary<string, object> { { "role", "user" }, { "content", Lang.T("Aucun outil n’a été appelé depuis cet essai : la page n’a donc pas changé. " +
+                            "Si tu as annoncé une correction, fais-la maintenant avec edit_file. Sinon, redonne ta réponse à l’utilisateur, sans annoncer de changement ni parler de ce message.") } });
+                        reply = new Reply();
+                        readPieces = 0;
+                        wait(Lang.T("Suite du travail…"));
+                        continue;
+                    }
                     measured.Enter(Phase.Using);
                     // Taking the tools away here would not do: the model would write its next call as plain text.
                     var asked = reply;
@@ -3738,10 +3810,22 @@ namespace Perlia
                     if (changes.Count > 0)
                     {
                         wait(Lang.T("En attente de votre accord…"));
+                        int earlier = done.Count;
                         var settled = await Settle(work, changes.Values.ToList(), chat, trail, done, cancel.Token);
                         if (done.Any(step => Get(step, "kind") is string)) SaveUnfinished(chat, at, replaced, done);
                         int next = 0;
                         foreach (var i in changes.Keys.ToList()) results[i] = settled[next++];
+                        var written = done.Skip(earlier).Where(step => Get(step, "kind") is string && (string)Get(step, "kind") != "move").Select(step => (string)Get(step, "path")).ToList();
+                        if (written.Count > 0) faulty.Clear();
+                        if (written.Count > 0 && Value(trialBox) == "on" && trials < MostTrials && round < most - 1)
+                        {
+                            int before = seen.Count;
+                            var told = await TryPages(work, written, tried, faulty, trail, done, seen, pictures > 0 && room > LookCost * 2, wait, cancel.Token);
+                            if (told.Length > 0) trials++;
+                            if (seen.Count > before) { pictures--; room -= LookCost; }
+                            results[changes.Keys.Last()] += told;
+                            room -= told.Length;
+                        }
                     }
                     room -= asked.Calls.Sum(c => c.Arguments.Length);
                     if (round == most - 1) results[results.Length - 1] += Lang.T("\n\nC’était la dernière étape possible. Rédige maintenant ta réponse avec ce que tu as, sans appeler d’outil.");
@@ -3766,6 +3850,8 @@ namespace Perlia
             }
             answering = null;
             answeringChat = null;
+            StopAhead();  // the engine has read other things since
+            if (inputBox.Text.Length > 0) ReadAheadSoon();
             chat.Row.Tag = null;
 
             bool atEnd = chat == current && AtEnd();

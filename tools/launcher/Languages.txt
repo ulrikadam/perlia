@@ -2207,6 +2207,18 @@ nl Zoeken op het web inschakelen?\n\nWanneer een vraag erom vraagt, kiest het mo
 de Websuche einschalten?\n\nWenn eine Frage es erfordert, wählt das Modell Wörter für die Suche und Seiten zum Lesen aus. Diese Wörter und Adressen gehen über das Internet an Parallel (parallel.ai), einen kostenlosen amerikanischen Dienst ohne Konto. Parallel kann sie behalten und zur Verbesserung seiner Modelle nutzen.\n\nDer Rest Ihrer Chats verlässt diesen PC nicht, und jede Suche wird über der Antwort angezeigt. Vermeiden Sie trotzdem private Informationen in einem Chat mit eingeschalteter Websuche.\n\nWenn Sie fortfahren, akzeptieren Sie die Bedingungen von Parallel: parallel.ai/customer-terms und parallel.ai/privacy-policy.
 es ¿Activar la búsqueda web?\n\nCuando una pregunta lo requiere, el modelo elige palabras que buscar y páginas que leer. Esas palabras y direcciones van por Internet a Parallel (parallel.ai), un servicio estadounidense gratuito y sin cuenta. Parallel puede conservarlas y usarlas para mejorar sus modelos.\n\nEl resto de tus conversaciones no sale de este PC, y cada búsqueda se muestra encima de la respuesta. Aun así, evita la información privada en una conversación con la búsqueda activada.\n\nAl continuar, aceptas las condiciones de Parallel: parallel.ai/customer-terms y parallel.ai/privacy-policy.
 
+fr L’application note l’heure de chaque question, celle de ce PC (UTC{0}). Elle est exacte : si on te demande l’heure, donne-la en une phrase, sans dire d’où elle vient. Sinon, n’en parle que si c’est utile.
+en The application notes the time of each question, that of this PC (UTC{0}). It is exact: if you are asked for the time, give it in one sentence, without saying where it comes from. Otherwise, only mention it if it is useful.
+nl De toepassing noteert het tijdstip van elke vraag, dat van deze pc (UTC{0}). Het klopt precies: als er naar de tijd wordt gevraagd, geef die dan in één zin, zonder te zeggen waar die vandaan komt. Noem het tijdstip anders alleen als het nuttig is.
+de Die Anwendung vermerkt die Uhrzeit jeder Frage, die dieses PCs (UTC{0}). Sie ist genau: Wenn man dich nach der Uhrzeit fragt, nenne sie in einem Satz, ohne zu sagen, woher sie kommt. Erwähne sie sonst nur, wenn es nützlich ist.
+es La aplicación anota la hora de cada pregunta, la de este PC (UTC{0}). Es exacta: si te preguntan la hora, dila en una frase, sin decir de dónde viene. Si no, menciónala solo si es útil.
+
+fr (Note de l’application : question envoyée le {0}.)
+en (Note from the application: question sent on {0}.)
+nl (Opmerking van de toepassing: vraag verstuurd op {0}.)
+de (Hinweis der Anwendung: Frage gesendet am {0}.)
+es (Nota de la aplicación: pregunta enviada el {0}.)
+
 fr Nous sommes le {0}.
 en Today is {0}.
 nl Vandaag is het {0}.
@@ -2830,6 +2842,84 @@ en Open {0}
 nl {0} openen
 de {0} öffnen
 es Abrir {0}
+
+fr Après chaque changement
+en After each change
+nl Na elke wijziging
+de Nach jeder Änderung
+es Después de cada cambio
+
+fr Essai de la page {0}…
+en Trying the page {0}…
+nl Pagina {0} wordt uitgeprobeerd…
+de Seite {0} wird ausprobiert…
+es Probando la página {0}…
+
+fr Page essayée : {0}
+en Page tried: {0}
+nl Pagina uitgeprobeerd: {0}
+de Seite ausprobiert: {0}
+es Página probada: {0}
+
+fr il manque encore des fichiers
+en some files are still missing
+nl er ontbreken nog bestanden
+de es fehlen noch Dateien
+es aún faltan archivos
+
+fr aucune erreur
+en no error
+nl geen fout
+de kein Fehler
+es ningún error
+
+fr à corriger
+en to be fixed
+nl te verbeteren
+de zu korrigieren
+es por corregir
+
+fr L’application a ouvert {0} dans un navigateur caché, sans Internet, et s’en est servie quelques secondes :
+en The application opened {0} in a hidden browser, without Internet, and used it for a few seconds:
+nl De toepassing heeft {0} geopend in een verborgen browser, zonder internet, en de pagina enkele seconden gebruikt:
+de Die Anwendung hat {0} in einem verborgenen Browser ohne Internet geöffnet und einige Sekunden lang benutzt:
+es La aplicación abrió {0} en un navegador oculto, sin Internet, y la usó unos segundos:
+
+fr Écris les fichiers qui manquent, ou corrige leur adresse : la page sera essayée de nouveau.
+en Write the missing files, or correct their address: the page will be tried again.
+nl Schrijf de ontbrekende bestanden of verbeter hun adres: de pagina wordt dan opnieuw uitgeprobeerd.
+de Schreibe die fehlenden Dateien oder korrigiere ihre Adresse: Die Seite wird dann erneut ausprobiert.
+es Escribe los archivos que faltan o corrige su dirección: la página se probará de nuevo.
+
+fr Corrige l’adresse des fichiers introuvables, ou dis à l’utilisateur lesquels ajouter.
+en Correct the address of the files that were not found, or tell the user which ones to add.
+nl Verbeter het adres van de bestanden die niet gevonden zijn, of zeg de gebruiker welke hij moet toevoegen.
+de Korrigiere die Adresse der nicht gefundenen Dateien oder sage dem Benutzer, welche er hinzufügen soll.
+es Corrige la dirección de los archivos no encontrados o di al usuario cuáles debe añadir.
+
+fr Compare ces mesures avec ce que la page doit faire. Si tout convient, ne change rien et réponds à la demande de l’utilisateur en lui présentant la page : il n’a pas vu cet essai, que l’application a fait seule. Ne dis essayé que ce qui figure ici.
+en Compare these measurements with what the page must do. If everything is right, change nothing and answer the user’s request by presenting the page: the user has not seen this trial, which the application did on its own. Only say that something was tried if it appears here.
+nl Vergelijk deze metingen met wat de pagina moet doen. Als alles klopt, wijzig dan niets en beantwoord het verzoek van de gebruiker door de pagina voor te stellen: de gebruiker heeft deze proef niet gezien, de toepassing deed die zelf. Zeg alleen dat iets is uitgeprobeerd als het hier staat.
+de Vergleiche diese Messungen mit dem, was die Seite tun soll. Wenn alles stimmt, ändere nichts und beantworte die Anfrage des Benutzers, indem du ihm die Seite vorstellst: Er hat diesen Versuch nicht gesehen, die Anwendung hat ihn selbst gemacht. Bezeichne nur das als ausprobiert, was hier steht.
+es Compara estas medidas con lo que la página debe hacer. Si todo está bien, no cambies nada y responde a la petición del usuario presentándole la página: no ha visto esta prueba, que la aplicación hizo sola. Di que algo se probó solo si figura aquí.
+
+fr Explique chaque ligne « Erreur » et « Étrange » par le code qui la cause. Si ce n’est pas voulu, corrige-la avec edit_file : tous les défauts dans la même étape, sans rien changer d’autre. Compare aussi les autres mesures avec ce que la page doit faire. Ne dis essayé que ce qui figure ici.
+en Explain each line marked “Error” or “Odd” by the code that causes it. If it is not intended, fix it with edit_file: all the defects in the same step, without changing anything else. Also compare the other measurements with what the page must do. Only say that something was tried if it appears here.
+nl Verklaar elke regel met “Fout” of “Vreemd” aan de hand van de code die deze veroorzaakt. Als het niet de bedoeling is, verbeter het dan met edit_file: alle fouten in dezelfde stap, zonder iets anders te wijzigen. Vergelijk ook de andere metingen met wat de pagina moet doen. Zeg alleen dat iets is uitgeprobeerd als het hier staat.
+de Erkläre jede Zeile mit „Fehler“ oder „Seltsam“ durch den Code, der sie verursacht. Wenn es nicht beabsichtigt ist, behebe es mit edit_file: alle Mängel im selben Schritt, ohne etwas anderes zu ändern. Vergleiche auch die übrigen Messungen mit dem, was die Seite tun soll. Bezeichne nur das als ausprobiert, was hier steht.
+es Explica cada línea «Error» o «Extraño» por el código que la causa. Si no es lo que se quería, corrígela con edit_file: todos los defectos en el mismo paso, sin cambiar nada más. Compara también las demás medidas con lo que la página debe hacer. Di que algo se probó solo si figura aquí.
+
+fr Image prise par l’application pendant cet essai, et non par l’utilisateur : le haut de {0}.
+en Picture taken by the application during this trial, not by the user: the top of {0}.
+nl Afbeelding die de toepassing tijdens deze proef heeft gemaakt, niet de gebruiker: de bovenkant van {0}.
+de Bild, das die Anwendung bei diesem Versuch aufgenommen hat, nicht der Benutzer: der obere Teil von {0}.
+es Imagen tomada por la aplicación durante esta prueba, no por el usuario: la parte superior de {0}.
+
+fr Aucun outil n’a été appelé depuis cet essai : la page n’a donc pas changé. Si tu as annoncé une correction, fais-la maintenant avec edit_file. Sinon, redonne ta réponse à l’utilisateur, sans annoncer de changement ni parler de ce message.
+en No tool was called since this trial, so the page has not changed. If you announced a correction, make it now with edit_file. Otherwise, give your answer to the user again, without announcing a change or mentioning this message.
+nl Sinds deze proef is geen tool aangeroepen: de pagina is dus niet gewijzigd. Als je een verbetering hebt aangekondigd, voer die dan nu uit met edit_file. Geef anders je antwoord opnieuw aan de gebruiker, zonder een wijziging aan te kondigen of dit bericht te noemen.
+de Seit diesem Versuch wurde kein Werkzeug aufgerufen: Die Seite hat sich also nicht geändert. Wenn du eine Korrektur angekündigt hast, nimm sie jetzt mit edit_file vor. Gib sonst dem Benutzer deine Antwort noch einmal, ohne eine Änderung anzukündigen oder diese Nachricht zu erwähnen.
+es No se ha llamado a ninguna herramienta desde esta prueba: la página no ha cambiado. Si anunciaste una corrección, hazla ahora con edit_file. Si no, vuelve a dar tu respuesta al usuario, sin anunciar cambios ni mencionar este mensaje.
 
 # ---- Mcp.cs ----
 
@@ -4499,6 +4589,152 @@ nl old_text komt meerdere keren voor. Voeg de woorden ernaast toe, in dezelfde a
 de old_text kommt mehrmals vor. Füge die Wörter daneben im selben Absatz hinzu, um eine einzige Stelle zu bezeichnen
 es old_text aparece varias veces. Añade las palabras vecinas, en el mismo párrafo, para señalar un solo pasaje
 
+# ---- Trial.cs ----
+
+fr la page ne répond plus : une boucle sans fin, sans doute
+en the page no longer responds: probably an endless loop
+nl de pagina reageert niet meer: waarschijnlijk een eindeloze lus
+de die Seite reagiert nicht mehr: wahrscheinlich eine Endlosschleife
+es la página ya no responde: probablemente un bucle sin fin
+
+fr La page a voulu ouvrir une autre fenêtre, ce que cet essai ne suit pas
+en The page tried to open another window, which this trial does not follow
+nl De pagina wilde een ander venster openen, wat deze proef niet volgt
+de Die Seite wollte ein weiteres Fenster öffnen, dem dieser Versuch nicht folgt
+es La página quiso abrir otra ventana, lo que esta prueba no sigue
+
+fr La page a affiché un message : « {0} »
+en The page showed a message: “{0}”
+nl De pagina toonde een bericht: “{0}”
+de Die Seite zeigte eine Meldung: „{0}“
+es La página mostró un mensaje: «{0}»
+
+fr , ligne {0}
+en , line {0}
+nl , regel {0}
+de , Zeile {0}
+es , línea {0}
+
+fr Un lien mène à « #{0} », qui n’existe pas dans la page
+en A link leads to “#{0}”, which does not exist in the page
+nl Een link leidt naar “#{0}”, dat niet op de pagina bestaat
+de Ein Link führt zu „#{0}“, das es auf der Seite nicht gibt
+es Un enlace lleva a «#{0}», que no existe en la página
+
+fr Sur un téléphone de {0} pixels de large, la page en demande {1} : elle déborde
+en On a phone {0} pixels wide, the page needs {1}: it overflows
+nl Op een telefoon van {0} pixels breed heeft de pagina er {1} nodig: ze loopt over de rand
+de Auf einem {0} Pixel breiten Telefon braucht die Seite {1}: Sie ragt über den Rand
+es En un teléfono de {0} píxeles de ancho, la página necesita {1}: se desborda
+
+fr rien ne change
+en nothing changes
+nl er verandert niets
+de nichts ändert sich
+es nada cambia
+
+fr tant que {0} est maintenue, {1} avance toujours au même rythme ({2}) : rien ne l’arrête
+en while {0} is held, {1} keeps moving at the same pace ({2}): nothing stops it
+nl zolang {0} ingedrukt blijft, verandert {1} steeds in hetzelfde tempo ({2}): niets houdt het tegen
+de solange {0} gedrückt ist, verändert sich {1} immer im gleichen Tempo ({2}): Nichts hält es auf
+es mientras se mantiene {0}, {1} avanza siempre al mismo ritmo ({2}): nada lo detiene
+
+fr l’affichage change
+en the display changes
+nl de weergave verandert
+de die Anzeige ändert sich
+es la pantalla cambia
+
+fr la page se recharge
+en the page reloads
+nl de pagina wordt opnieuw geladen
+de die Seite lädt neu
+es la página se recarga
+
+fr Formulaire rempli et envoyé avec « {0} » : {1}
+en Form filled in and sent with “{0}”: {1}
+nl Formulier ingevuld en verzonden met “{0}”: {1}
+de Formular ausgefüllt und mit „{0}“ abgeschickt: {1}
+es Formulario rellenado y enviado con «{0}»: {1}
+
+fr Touches mélangées pendant trois secondes : {0}
+en Keys mixed for three seconds: {0}
+nl Toetsen door elkaar gedurende drie seconden: {0}
+de Tasten drei Sekunden lang gemischt: {0}
+es Teclas mezcladas durante tres segundos: {0}
+
+fr Clic sur « {0} » : {1}
+en Click on “{0}”: {1}
+nl Klik op “{0}”: {1}
+de Klick auf „{0}“: {1}
+es Clic en «{0}»: {1}
+
+fr Touche {0} maintenue, une mesure par seconde : {1}
+en Key {0} held, one measurement per second: {1}
+nl Toets {0} ingedrukt gehouden, één meting per seconde: {1}
+de Taste {0} gehalten, eine Messung pro Sekunde: {1}
+es Tecla {0} mantenida, una medida por segundo: {1}
+
+fr le même toucher à gauche, répété, fait aller {0} dans un sens puis dans l’autre ({1})
+en the same tap on the left, repeated, moves {0} one way and then the other ({1})
+nl dezelfde tik links, herhaald, laat {0} eerst de ene en dan de andere kant op gaan ({1})
+de dasselbe Tippen links bewegt {0} beim Wiederholen erst in die eine, dann in die andere Richtung ({1})
+es el mismo toque a la izquierda, repetido, mueve {0} en un sentido y luego en el otro ({1})
+
+fr le même toucher à droite, répété, fait aller {0} dans un sens puis dans l’autre ({1})
+en the same tap on the right, repeated, moves {0} one way and then the other ({1})
+nl dezelfde tik rechts, herhaald, laat {0} eerst de ene en dan de andere kant op gaan ({1})
+de dasselbe Tippen rechts bewegt {0} beim Wiederholen erst in die eine, dann in die andere Richtung ({1})
+es el mismo toque a la derecha, repetido, mueve {0} en un sentido y luego en el otro ({1})
+
+fr Quatre touchers à gauche du dessin : {0}
+en Four taps on the left of the drawing: {0}
+nl Vier tikken links op de tekening: {0}
+de Viermal links auf die Zeichnung getippt: {0}
+es Cuatro toques a la izquierda del dibujo: {0}
+
+fr Quatre touchers à droite du dessin : {0}
+en Four taps on the right of the drawing: {0}
+nl Vier tikken rechts op de tekening: {0}
+de Viermal rechts auf die Zeichnung getippt: {0}
+es Cuatro toques a la derecha del dibujo: {0}
+
+fr Aucune erreur
+en No error
+nl Geen fout
+de Kein Fehler
+es Ningún error
+
+fr Erreur : {0}
+en Error: {0}
+nl Fout: {0}
+de Fehler: {0}
+es Error: {0}
+
+fr Fichiers introuvables dans le dossier : {0}
+en Files not found in the folder: {0}
+nl Bestanden niet gevonden in de map: {0}
+de Dateien im Ordner nicht gefunden: {0}
+es Archivos no encontrados en la carpeta: {0}
+
+fr Fichiers hors du dossier, refusés : {0}
+en Files outside the folder, refused: {0}
+nl Bestanden buiten de map, geweigerd: {0}
+de Dateien außerhalb des Ordners, abgelehnt: {0}
+es Archivos fuera de la carpeta, rechazados: {0}
+
+fr Non chargé, car cet essai est sans Internet : {0}. Une erreur qui en vient n’est pas un défaut
+en Not loaded, because this trial has no Internet: {0}. An error that comes from it is not a defect
+nl Niet geladen, omdat deze proef geen internet heeft: {0}. Een fout die daardoor komt, is geen gebrek
+de Nicht geladen, weil dieser Versuch ohne Internet läuft: {0}. Ein Fehler, der daher kommt, ist kein Mangel
+es No cargado, porque esta prueba es sin Internet: {0}. Un error que venga de ahí no es un defecto
+
+fr Étrange : {0}
+en Odd: {0}
+nl Vreemd: {0}
+de Seltsam: {0}
+es Extraño: {0}
+
 # ---- Launcher.xaml ----
 
 fr Renommer ou supprimer
@@ -5179,11 +5415,11 @@ nl Elke uitgevoerde wijziging kan vanuit het gesprek ongedaan worden gemaakt, be
 de Jede ausgeführte Änderung kann im Chat rückgängig gemacht werden, außer wenn sich die Datei seitdem geändert hat. Die vorherige Version wird mit dem Chat auf diesem PC gespeichert, ohne Verschlüsselung. Sie wird gelöscht, wenn Sie den Chat löschen.
 es Cada cambio hecho se puede deshacer desde la conversación, salvo si el archivo ha cambiado desde entonces. La versión anterior se guarda con la conversación, en este PC y sin cifrar. Se borra cuando eliminas la conversación.
 
-fr Le modèle ne sort pas du dossier choisi. Il ne peut ni supprimer un fichier, ni lancer un programme. Il lit les PDF, mais n’en écrit pas. Les dossiers de Windows, des programmes ou de tout votre compte sont refusés : choisissez un dossier précis. Gardez une copie de ce qui compte.
-en The model does not leave the chosen folder. It cannot delete a file or run a program. It reads PDF files, but does not write any. The folders of Windows, of programs or of your whole account are refused: choose a specific folder. Keep a copy of what matters.
-nl Het model komt niet buiten de gekozen map. Het kan geen bestand verwijderen en geen programma starten. Het leest pdf’s, maar schrijft er geen. De mappen van Windows, van programma’s of van je hele account worden geweigerd: kies een precieze map. Bewaar een kopie van wat belangrijk is.
-de Das Modell verlässt den gewählten Ordner nicht. Es kann weder eine Datei löschen noch ein Programm starten. Es liest PDF-Dateien, schreibt aber keine. Die Ordner von Windows, von Programmen oder Ihres ganzen Kontos werden abgelehnt: Wählen Sie einen genauen Ordner. Behalten Sie eine Kopie von allem, was wichtig ist.
-es El modelo no sale de la carpeta elegida. No puede eliminar un archivo ni ejecutar un programa. Lee los PDF, pero no los escribe. Las carpetas de Windows, de los programas o de toda tu cuenta se rechazan: elige una carpeta precisa. Guarda una copia de lo que importa.
+fr Le modèle ne sort pas du dossier choisi. Il ne peut ni supprimer un fichier, ni lancer un programme. Seules les pages web qu’il écrit sont essayées, à part et sans Internet (voir Réglages). Il lit les PDF, mais n’en écrit pas. Les dossiers de Windows, des programmes ou de tout votre compte sont refusés : choisissez un dossier précis. Gardez une copie de ce qui compte.
+en The model does not leave the chosen folder. It cannot delete a file or run a program. Only the web pages it writes are tried, separately and without Internet (see Settings). It reads PDF files, but does not write any. The folders of Windows, of programs or of your whole account are refused: choose a specific folder. Keep a copy of what matters.
+nl Het model komt niet buiten de gekozen map. Het kan geen bestand verwijderen en geen programma starten. Alleen de webpagina’s die het schrijft worden uitgeprobeerd, apart en zonder internet (zie Instellingen). Het leest pdf’s, maar schrijft er geen. De mappen van Windows, van programma’s of van je hele account worden geweigerd: kies een precieze map. Bewaar een kopie van wat belangrijk is.
+de Das Modell verlässt den gewählten Ordner nicht. Es kann weder eine Datei löschen noch ein Programm starten. Nur die Webseiten, die es schreibt, werden ausprobiert, getrennt und ohne Internet (siehe Einstellungen). Es liest PDF-Dateien, schreibt aber keine. Die Ordner von Windows, von Programmen oder Ihres ganzen Kontos werden abgelehnt: Wählen Sie einen genauen Ordner. Behalten Sie eine Kopie von allem, was wichtig ist.
+es El modelo no sale de la carpeta elegida. No puede eliminar un archivo ni ejecutar un programa. Solo se prueban las páginas web que escribe, aparte y sin Internet (ver Ajustes). Lee los PDF, pero no los escribe. Las carpetas de Windows, de los programas o de toda tu cuenta se rechazan: elige una carpeta precisa. Guarda una copia de lo que importa.
 
 fr Ajouter des extensions
 en Add extensions
@@ -6090,3 +6326,51 @@ en The microphone only listens during dictation. The sound stays in the memory o
 nl De microfoon luistert alleen tijdens het dicteren. Het geluid blijft in het geheugen van de pc zolang het wordt uitgeschreven. Het wordt niet opgeslagen en niet verstuurd.
 de Das Mikrofon hört nur während des Diktats zu. Der Ton bleibt im Arbeitsspeicher des PCs, solange er geschrieben wird. Er wird weder gespeichert noch gesendet.
 es El micrófono solo escucha durante el dictado. El sonido permanece en la memoria del PC mientras se escribe. No se graba ni se envía.
+
+fr Lecture à l’avance
+en Reading ahead
+nl Vooruit lezen
+de Vorauslesen
+es Lectura anticipada
+
+fr Le moteur démarre, puis lit ses consignes, la discussion et les documents joints pendant que vous écrivez : la réponse arrive plus vite. Votre question n’est lue qu’une fois envoyée.
+en The engine starts, then reads its instructions, the chat and the attached documents while you write: the answer comes sooner. Your question is only read once it is sent.
+nl De engine start en leest dan de instructies, het gesprek en de bijgevoegde documenten terwijl je schrijft: het antwoord komt sneller. Je vraag wordt pas gelezen als je die verstuurt.
+de Die Engine startet und liest dann ihre Anweisungen, den Chat und die angehängten Dokumente, während Sie schreiben: Die Antwort kommt schneller. Ihre Frage wird erst nach dem Senden gelesen.
+es El motor se inicia y luego lee sus instrucciones, la conversación y los documentos adjuntos mientras escribes: la respuesta llega antes. Tu pregunta solo se lee una vez enviada.
+
+fr Pendant que j’écris
+en While I write
+nl Terwijl ik schrijf
+de Während ich schreibe
+es Mientras escribo
+
+fr  Le moteur démarrera dès que vous écrirez.
+en  The engine will start as soon as you write.
+nl  De engine start zodra je schrijft.
+de  Die Engine startet, sobald Sie schreiben.
+es  El motor se iniciará en cuanto escribas.
+
+fr {0}\nLecture à l’avance…
+en {0}\nReading ahead…
+nl {0}\nVooruit lezen…
+de {0}\nLiest voraus…
+es {0}\nLectura anticipada…
+
+fr Fin de la lecture…
+en Finishing reading…
+nl Lezen wordt afgerond…
+de Lesen wird abgeschlossen…
+es Terminando la lectura…
+
+fr Essai des pages web
+en Trying web pages
+nl Webpagina’s uitproberen
+de Webseiten ausprobieren
+es Prueba de las páginas web
+
+fr Quand le modèle écrit une page web dans votre dossier, Perlia l’ouvre dans un navigateur caché, clique sur ses boutons, essaie ses touches, et lui dit ce qui ne va pas. La page n’a alors ni Internet, ni vos comptes, ni vos autres fichiers.
+en When the model writes a web page in your folder, Perlia opens it in a hidden browser, clicks its buttons, tries its keys, and tells the model what goes wrong. The page then has no Internet, none of your accounts and none of your other files.
+nl Als het model een webpagina in je map schrijft, opent Perlia die in een verborgen browser, klikt op de knoppen, probeert de toetsen en vertelt het model wat er misgaat. De pagina heeft dan geen internet, geen accounts van jou en geen andere bestanden van jou.
+de Wenn das Modell eine Webseite in Ihren Ordner schreibt, öffnet Perlia sie in einem verborgenen Browser, klickt auf ihre Schaltflächen, probiert ihre Tasten aus und sagt dem Modell, was nicht stimmt. Die Seite hat dabei weder Internet noch Zugriff auf Ihre Konten oder Ihre anderen Dateien.
+es Cuando el modelo escribe una página web en tu carpeta, Perlia la abre en un navegador oculto, hace clic en sus botones, prueba sus teclas y le dice lo que no va bien. La página no tiene entonces ni Internet, ni tus cuentas, ni tus otros archivos.

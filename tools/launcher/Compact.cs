@@ -122,6 +122,7 @@ namespace Perlia
             int from = Summarized(chat) + 1;
             bool keeps = from > 0 && Keeps(chat.Messages[from - 1]), left = AtEnd();
             int before = Seen(chat).Sum();
+            StopAhead();
             compacting = answeringChat = chat;
             var cancel = answering = new CancellationTokenSource();
             var measured = meter = new Figures();
