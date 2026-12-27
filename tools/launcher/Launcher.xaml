@@ -532,6 +532,53 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <!-- A subject of the settings. -->
+    <Style x:Key="Topic" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="Settings"/>
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="0,0,4,4"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Box" Background="Transparent" CornerRadius="7" Padding="11,7,13,8">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,1,8,0"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Box" Property="Background" Value="{DynamicResource Raised}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- Shows the rest of an explanation. -->
+    <Style x:Key="More" TargetType="ToggleButton">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="3,-2,0,-6"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border Background="Transparent" Padding="6,6,6,5">
+              <TextBlock Text="&#xE946;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter Property="Foreground" Value="{DynamicResource Accent}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <BooleanToVisibilityConverter x:Key="Shown"/>
   </Window.Resources>
 
@@ -885,12 +932,33 @@
       </StackPanel>
     </ScrollViewer>
 
-    <ScrollViewer x:Name="SettingsPage" Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
-      <StackPanel MaxWidth="820" Margin="28,26,28,32">
+    <!-- One subject at a time, chosen at the top. -->
+    <DockPanel x:Name="SettingsPage" Grid.Column="1" Visibility="Collapsed">
+      <StackPanel DockPanel.Dock="Top" MaxWidth="820" Margin="28,26,28,0">
         <TextBlock Text="Réglages" Style="{StaticResource PageTitle}"/>
         <TextBlock Text="Les valeurs de départ conviennent dans la plupart des cas. Vos choix sont conservés." Style="{StaticResource Hint}" Margin="0,4,0,0"/>
-
-        <Border Style="{StaticResource Card}">
+        <WrapPanel x:Name="SettingsTabs" Margin="0,14,0,0">
+            <RadioButton x:Name="GeneralTab" Content="Général" Tag="&#xE713;" Style="{StaticResource Topic}" IsChecked="True"/>
+            <RadioButton x:Name="AnswersTab" Content="Réponses" Tag="&#xE8BD;" Style="{StaticResource Topic}"/>
+            <RadioButton x:Name="VoiceTab" Content="Voix" Tag="&#xE767;" Style="{StaticResource Topic}"/>
+            <RadioButton x:Name="PicturesTab" Content="Images" Tag="&#xEB9F;" Style="{StaticResource Topic}"/>
+            <RadioButton x:Name="EngineTab" Content="Moteur" Tag="&#xE950;" Style="{StaticResource Topic}"/>
+            <RadioButton x:Name="ProgramsTab" Content="Autres logiciels" Tag="&#xE71B;" Style="{StaticResource Topic}"/>
+        </WrapPanel>
+      </StackPanel>
+      <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel MaxWidth="820">
+        <!-- The scroll bar takes its 12 pixels from the margin, so that the subjects stay in line with their titles. -->
+        <StackPanel.Style>
+          <Style TargetType="StackPanel">
+            <Setter Property="Margin" Value="28,8,28,32"/>
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding ComputedVerticalScrollBarVisibility, ElementName=SettingsScroll}" Value="Visible"><Setter Property="Margin" Value="28,8,16,32"/></DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </StackPanel.Style>
+        <StackPanel Visibility="{Binding IsChecked, ElementName=GeneralTab, Converter={StaticResource Shown}}">
+          <Border Style="{StaticResource Card}">
           <StackPanel>
             <DockPanel Style="{StaticResource Row}">
               <Grid Style="{StaticResource Control}"><ComboBox x:Name="LanguageBox" AutomationProperties.Name="Langue"/></Grid>
@@ -905,10 +973,23 @@
             </DockPanel>
             <Border Style="{StaticResource Rule}"/>
             <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="ThemeBox" AutomationProperties.Name="Apparence"/></Grid>
+              <StackPanel>
+                <TextBlock Text="Apparence" Style="{StaticResource Name}"/>
+                <TextBlock Text="Le soleil ou la lune, en haut à gauche, fait la même chose." Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
               <Grid Style="{StaticResource Control}"><ComboBox x:Name="UpdatesBox" AutomationProperties.Name="Recherche de mises à jour"/></Grid>
               <StackPanel>
-                <TextBlock Text="Recherche de mises à jour" Style="{StaticResource Name}"/>
-                <TextBlock Text="Perlia demande à GitHub s’il existe une nouvelle version. Comme tout site, GitHub voit alors l’adresse Internet de ce PC, mais rien de vos discussions. La nouvelle version ne s’installe que si vous le demandez." Style="{StaticResource Hint}"/>
+                <Grid HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock x:Name="UpdatesTitle" Text="Recherche de mises à jour" Style="{StaticResource Name}"/>
+                  <ToggleButton x:Name="UpdatesMore" Grid.Column="1" Style="{StaticResource More}" ToolTip="En savoir plus" AutomationProperties.LabeledBy="{Binding ElementName=UpdatesTitle}"/>
+                </Grid>
+                <TextBlock Text="Perlia demande à GitHub s’il existe une nouvelle version. Elle ne s’installe que si vous le demandez." Style="{StaticResource Hint}"/>
+                <TextBlock Text="Comme tout site, GitHub voit alors l’adresse Internet de ce PC, mais rien de vos discussions." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=UpdatesMore, Converter={StaticResource Shown}}"/>
               </StackPanel>
             </DockPanel>
             <DockPanel Margin="0,0,0,16">
@@ -916,11 +997,11 @@
               <TextBlock x:Name="UpdateNote" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
             </DockPanel>
           </StackPanel>
-        </Border>
-
-        <TextBlock Text="Réponses" Style="{StaticResource SectionTitle}" Margin="0,24,0,0"/>
-        <TextBlock Text="Pris en compte dès la prochaine question." Style="{StaticResource Hint}"/>
-        <Border Style="{StaticResource Card}">
+          </Border>
+        </StackPanel>
+        <StackPanel Visibility="{Binding IsChecked, ElementName=AnswersTab, Converter={StaticResource Shown}}">
+          <TextBlock Text="Pris en compte dès la prochaine question." Style="{StaticResource Hint}"/>
+          <Border Style="{StaticResource Card}">
           <StackPanel>
             <DockPanel Style="{StaticResource Row}">
               <DockPanel Style="{StaticResource Control}">
@@ -937,40 +1018,60 @@
             <DockPanel Style="{StaticResource Row}">
               <Grid Style="{StaticResource Control}"><ComboBox x:Name="LengthBox" AutomationProperties.Name="Longueur maximale"/></Grid>
               <StackPanel>
-                <TextBlock Text="Longueur maximale" Style="{StaticResource Name}"/>
-                <TextBlock Text="La réponse s’arrête à cette limite. La réflexion compte dedans. Un token est un petit morceau de mot." Style="{StaticResource Hint}"/>
-              </StackPanel>
-            </DockPanel>
-            <Border Style="{StaticResource Rule}"/>
-            <DockPanel Style="{StaticResource Row}">
-              <Grid Style="{StaticResource Control}"><ComboBox x:Name="CompactBox" AutomationProperties.Name="Discussion presque pleine"/></Grid>
-              <StackPanel>
-                <TextBlock Text="Discussion presque pleine" Style="{StaticResource Name}"/>
-                <TextBlock Text="Le modèle peut résumer le début d’une longue discussion pour libérer sa mémoire. Un résumé perd des détails, mais vous pouvez le relire, le corriger ou l’annuler." Style="{StaticResource Hint}"/>
-              </StackPanel>
-            </DockPanel>
-            <Border Style="{StaticResource Rule}"/>
-            <DockPanel Style="{StaticResource Row}">
-              <Grid Style="{StaticResource Control}"><ComboBox x:Name="TrialBox" AutomationProperties.Name="Essai des pages web"/></Grid>
-              <StackPanel>
-                <TextBlock Text="Essai des pages web" Style="{StaticResource Name}"/>
-                <TextBlock Text="Quand le modèle écrit une page web dans votre dossier, Perlia l’ouvre dans un navigateur caché, clique sur ses boutons, essaie ses touches, et lui dit ce qui ne va pas. La page n’a alors ni Internet, ni vos comptes, ni vos autres fichiers." Style="{StaticResource Hint}"/>
+                <Grid HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock x:Name="LengthTitle" Text="Longueur maximale" Style="{StaticResource Name}"/>
+                  <ToggleButton x:Name="LengthMore" Grid.Column="1" Style="{StaticResource More}" ToolTip="En savoir plus" AutomationProperties.LabeledBy="{Binding ElementName=LengthTitle}"/>
+                </Grid>
+                <TextBlock Text="La réponse s’arrête à cette limite." Style="{StaticResource Hint}"/>
+                <TextBlock Text="La réflexion compte dedans. Un token est un petit morceau de mot." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=LengthMore, Converter={StaticResource Shown}}"/>
               </StackPanel>
             </DockPanel>
             <Border Style="{StaticResource Rule}"/>
             <DockPanel Style="{StaticResource Row}">
               <Grid Style="{StaticResource Control}"><ComboBox x:Name="AheadBox" AutomationProperties.Name="Lecture à l’avance"/></Grid>
               <StackPanel>
-                <TextBlock Text="Lecture à l’avance" Style="{StaticResource Name}"/>
-                <TextBlock Text="Le moteur démarre, puis lit ses consignes, la discussion et les documents joints pendant que vous écrivez : la réponse arrive plus vite. Votre question n’est lue qu’une fois envoyée." Style="{StaticResource Hint}"/>
+                <Grid HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock x:Name="AheadTitle" Text="Lecture à l’avance" Style="{StaticResource Name}"/>
+                  <ToggleButton x:Name="AheadMore" Grid.Column="1" Style="{StaticResource More}" ToolTip="En savoir plus" AutomationProperties.LabeledBy="{Binding ElementName=AheadTitle}"/>
+                </Grid>
+                <TextBlock Text="Le moteur se prépare pendant que vous écrivez : la réponse arrive plus vite." Style="{StaticResource Hint}"/>
+                <TextBlock Text="Il démarre, puis lit ses consignes, la discussion et les documents joints. Votre question n’est lue qu’une fois envoyée." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=AheadMore, Converter={StaticResource Shown}}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="CompactBox" AutomationProperties.Name="Discussion presque pleine"/></Grid>
+              <StackPanel>
+                <Grid HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock x:Name="CompactTitle" Text="Discussion presque pleine" Style="{StaticResource Name}"/>
+                  <ToggleButton x:Name="CompactMore" Grid.Column="1" Style="{StaticResource More}" ToolTip="En savoir plus" AutomationProperties.LabeledBy="{Binding ElementName=CompactTitle}"/>
+                </Grid>
+                <TextBlock Text="Le modèle peut résumer le début d’une longue discussion pour libérer sa mémoire." Style="{StaticResource Hint}"/>
+                <TextBlock Text="Un résumé perd des détails, mais vous pouvez le relire, le corriger ou l’annuler." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=CompactMore, Converter={StaticResource Shown}}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="TrialBox" AutomationProperties.Name="Essai des pages web"/></Grid>
+              <StackPanel>
+                <Grid HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock x:Name="TrialTitle" Text="Essai des pages web" Style="{StaticResource Name}"/>
+                  <ToggleButton x:Name="TrialMore" Grid.Column="1" Style="{StaticResource More}" ToolTip="En savoir plus" AutomationProperties.LabeledBy="{Binding ElementName=TrialTitle}"/>
+                </Grid>
+                <TextBlock Text="Quand le modèle écrit une page web dans votre dossier, Perlia l’essaie et lui dit ce qui ne va pas." Style="{StaticResource Hint}"/>
+                <TextBlock Text="Un navigateur caché l’ouvre, clique sur ses boutons et essaie ses touches. La page n’a alors ni Internet, ni vos comptes, ni vos autres fichiers." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=TrialMore, Converter={StaticResource Shown}}"/>
               </StackPanel>
             </DockPanel>
           </StackPanel>
-        </Border>
-
-        <TextBlock Text="Voix" Style="{StaticResource SectionTitle}"/>
-        <TextBlock Text="Tout se passe sur ce PC, sans Internet." Style="{StaticResource Hint}"/>
-        <Border Style="{StaticResource Card}">
+          </Border>
+        </StackPanel>
+        <StackPanel Visibility="{Binding IsChecked, ElementName=VoiceTab, Converter={StaticResource Shown}}">
+          <TextBlock Text="Tout se passe sur ce PC, sans Internet." Style="{StaticResource Hint}"/>
+          <Border Style="{StaticResource Card}">
           <StackPanel>
             <DockPanel Style="{StaticResource Row}">
               <Grid Style="{StaticResource Control}"><ComboBox x:Name="AloudBox" AutomationProperties.Name="Lire les réponses à voix haute"/></Grid>
@@ -1007,11 +1108,12 @@
               </DockPanel>
             </StackPanel>
           </StackPanel>
-        </Border>
-
-        <StackPanel x:Name="PictureSection">
-          <TextBlock Text="Images" Style="{StaticResource SectionTitle}"/>
+          </Border>
+        </StackPanel>
+        <StackPanel Visibility="{Binding IsChecked, ElementName=PicturesTab, Converter={StaticResource Shown}}">
+          <TextBlock Text="Tout se passe sur ce PC, sans Internet." Style="{StaticResource Hint}"/>
           <Border Style="{StaticResource Card}">
+          <StackPanel>
             <DockPanel Style="{StaticResource Row}">
               <Button x:Name="PictureButton" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center"/>
               <StackPanel>
@@ -1019,13 +1121,52 @@
                 <TextBlock x:Name="PictureNote" Style="{StaticResource Hint}"/>
               </StackPanel>
             </DockPanel>
+          </StackPanel>
           </Border>
         </StackPanel>
-
-        <TextBlock Text="Moteur" Style="{StaticResource SectionTitle}"/>
-        <TextBlock x:Name="EngineHint" Style="{StaticResource Hint}"/>
-        <Border Style="{StaticResource Card}">
-          <StackPanel x:Name="EngineSettings">
+        <StackPanel Visibility="{Binding IsChecked, ElementName=EngineTab, Converter={StaticResource Shown}}">
+          <TextBlock x:Name="EngineHint" Style="{StaticResource Hint}"/>
+          <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="SleepBox" AutomationProperties.Name="Mise en veille"/></Grid>
+              <StackPanel>
+                <Grid HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock x:Name="SleepTitle" Text="Mise en veille" Style="{StaticResource Name}"/>
+                  <ToggleButton x:Name="SleepMore" Grid.Column="1" Style="{StaticResource More}" ToolTip="En savoir plus" AutomationProperties.LabeledBy="{Binding ElementName=SleepTitle}"/>
+                </Grid>
+                <TextBlock Text="Libère la carte graphique quand vous ne posez plus de questions, par exemple pour jouer." Style="{StaticResource Hint}"/>
+                <TextBlock Text="La question suivante recharge le modèle, ce qui ajoute une dizaine de secondes." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=SleepMore, Converter={StaticResource Shown}}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="ContextBox" AutomationProperties.Name="Mémoire de la discussion"/></Grid>
+              <StackPanel>
+                <Grid HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock x:Name="ContextTitle" Text="Mémoire de la discussion" Style="{StaticResource Name}"/>
+                  <ToggleButton x:Name="ContextMore" Grid.Column="1" Style="{StaticResource More}" ToolTip="En savoir plus" AutomationProperties.LabeledBy="{Binding ElementName=ContextTitle}"/>
+                </Grid>
+                <TextBlock Text="Tout ce que le modèle garde en tête : vos questions, ses réponses et vos documents." Style="{StaticResource Hint}"/>
+                <TextBlock Text="L’augmenter prend de la mémoire graphique et peut ralentir les réponses." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=ContextMore, Converter={StaticResource Shown}}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="KeepBox" AutomationProperties.Name="Garder les consignes lues"/></Grid>
+              <StackPanel>
+                <Grid HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock x:Name="KeepTitle" Text="Garder les consignes lues" Style="{StaticResource Name}"/>
+                  <ToggleButton x:Name="KeepMore" Grid.Column="1" Style="{StaticResource More}" ToolTip="En savoir plus" AutomationProperties.LabeledBy="{Binding ElementName=KeepTitle}"/>
+                </Grid>
+                <TextBlock Text="La première réponse arrive plus vite après un démarrage ou une veille." Style="{StaticResource Hint}"/>
+                <TextBlock Text="Perlia garde sur le disque ce que le moteur a lu de ses consignes. Cela prend 512 Mo au plus, sans chiffrement, avec le nom du dossier ouvert, la liste des outils et les consignes des autres logiciels qui utilisent le moteur. Vos discussions n’y sont pas. « Jamais » efface tout." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=KeepMore, Converter={StaticResource Shown}}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
             <DockPanel Style="{StaticResource Row}">
               <DockPanel Style="{StaticResource Control}">
                 <Button x:Name="BrowseButton" DockPanel.Dock="Right" Content="Choisir" Margin="8,0,0,0"/>
@@ -1043,40 +1184,48 @@
                 <TextBox x:Name="DraftBox" AutomationProperties.Name="Accélération DFlash2"/>
               </DockPanel>
               <StackPanel>
-                <TextBlock Text="Accélération DFlash2" Style="{StaticResource Name}"/>
-                <TextBlock Text="Un petit modèle qui devine la suite. Les réponses restent les mêmes et arrivent environ 10 % plus vite, 20 % pour du code. Indiquez le dossier Qwen4-35B-A3B-Dflash2, ou laissez vide pour vous en passer." Style="{StaticResource Hint}"/>
-              </StackPanel>
-            </DockPanel>
-            <Border Style="{StaticResource Rule}"/>
-            <DockPanel Style="{StaticResource Row}">
-              <Grid Style="{StaticResource Control}"><ComboBox x:Name="ContextBox" AutomationProperties.Name="Mémoire de la discussion"/></Grid>
-              <StackPanel>
-                <TextBlock Text="Mémoire de la discussion" Style="{StaticResource Name}"/>
-                <TextBlock Text="Tout ce que le modèle garde en tête : vos questions, ses réponses et vos documents. L’augmenter prend de la mémoire graphique et peut ralentir les réponses." Style="{StaticResource Hint}"/>
-              </StackPanel>
-            </DockPanel>
-            <Border Style="{StaticResource Rule}"/>
-            <DockPanel Style="{StaticResource Row}">
-              <Grid Style="{StaticResource Control}"><ComboBox x:Name="SleepBox" AutomationProperties.Name="Mise en veille"/></Grid>
-              <StackPanel>
-                <TextBlock Text="Mise en veille" Style="{StaticResource Name}"/>
-                <TextBlock Text="Libère la carte graphique quand vous ne posez plus de questions, par exemple pour jouer. La question suivante recharge le modèle, ce qui ajoute une dizaine de secondes." Style="{StaticResource Hint}"/>
-              </StackPanel>
-            </DockPanel>
-            <Border Style="{StaticResource Rule}"/>
-            <DockPanel Style="{StaticResource Row}">
-              <Grid Style="{StaticResource Control}"><ComboBox x:Name="KeepBox" AutomationProperties.Name="Garder les consignes lues"/></Grid>
-              <StackPanel>
-                <TextBlock Text="Garder les consignes lues" Style="{StaticResource Name}"/>
-                <TextBlock Text="Perlia garde sur le disque ce que le moteur a lu de ses consignes. La première réponse arrive alors plus vite après un démarrage ou une veille. Cela prend 512 Mo au plus, sans chiffrement, avec le nom du dossier ouvert, la liste des outils et les consignes des autres logiciels qui utilisent le moteur. Vos discussions n’y sont pas. « Jamais » efface tout." Style="{StaticResource Hint}"/>
+                <Grid HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock x:Name="DraftTitle" Text="Accélération DFlash2" Style="{StaticResource Name}"/>
+                  <ToggleButton x:Name="DraftMore" Grid.Column="1" Style="{StaticResource More}" ToolTip="En savoir plus" AutomationProperties.LabeledBy="{Binding ElementName=DraftTitle}"/>
+                </Grid>
+                <TextBlock Text="Un petit modèle qui devine la suite. Les réponses arrivent environ 10 % plus vite, 20 % pour du code." Style="{StaticResource Hint}"/>
+                <TextBlock Text="Les réponses restent les mêmes. Indiquez le dossier Qwen4-35B-A3B-Dflash2, ou laissez vide pour vous en passer." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=DraftMore, Converter={StaticResource Shown}}"/>
               </StackPanel>
             </DockPanel>
             <Border Style="{StaticResource Rule}"/>
             <DockPanel Style="{StaticResource Row}">
               <Grid Style="{StaticResource Control}"><TextBox x:Name="SlotsBox" AutomationProperties.Name="Experts sur la carte graphique"/></Grid>
               <StackPanel>
-                <TextBlock Text="Experts sur la carte graphique" Style="{StaticResource Name}"/>
-                <TextBlock Text="Le modèle se compose de 10 240 petits experts. Plus il y en a sur la carte, plus il répond vite. Laissez vide pour un choix automatique. Si la mémoire graphique manque, essayez 4000. Les autres experts attendent en mémoire vive : le moteur prend ce qui est libre au démarrage et laisse 4 Go." Style="{StaticResource Hint}"/>
+                <Grid HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock x:Name="SlotsTitle" Text="Experts sur la carte graphique" Style="{StaticResource Name}"/>
+                  <ToggleButton x:Name="SlotsMore" Grid.Column="1" Style="{StaticResource More}" ToolTip="En savoir plus" AutomationProperties.LabeledBy="{Binding ElementName=SlotsTitle}"/>
+                </Grid>
+                <TextBlock Text="Plus il y en a, plus le modèle répond vite. Laissez vide pour un choix automatique." Style="{StaticResource Hint}"/>
+                <TextBlock Text="Le modèle se compose de 10 240 petits experts. Si la mémoire graphique manque, essayez 4000. Les autres experts attendent en mémoire vive : le moteur prend ce qui est libre au démarrage et laisse 4 Go." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=SlotsMore, Converter={StaticResource Shown}}"/>
+              </StackPanel>
+            </DockPanel>
+          </StackPanel>
+          </Border>
+        </StackPanel>
+        <StackPanel Visibility="{Binding IsChecked, ElementName=ProgramsTab, Converter={StaticResource Shown}}">
+          <TextBlock Text="D’autres logiciels de ce PC peuvent se servir du modèle." Style="{StaticResource Hint}"/>
+          <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel Style="{StaticResource Row}">
+              <DockPanel Style="{StaticResource Control}">
+                <Button x:Name="CopyButton" DockPanel.Dock="Right" Content="Copier" Margin="8,0,0,0"/>
+                <TextBox x:Name="AddressBox" IsReadOnly="True" AutomationProperties.Name="Adresse du moteur"/>
+              </DockPanel>
+              <StackPanel>
+                <Grid HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock x:Name="AddressTitle" Text="Adresse du moteur" Style="{StaticResource Name}"/>
+                  <ToggleButton x:Name="AddressMore" Grid.Column="1" Style="{StaticResource More}" ToolTip="En savoir plus" AutomationProperties.LabeledBy="{Binding ElementName=AddressTitle}"/>
+                </Grid>
+                <TextBlock Text="À donner à un logiciel compatible OpenAI, pendant que le moteur tourne." Style="{StaticResource Hint}"/>
+                <TextBlock Text="S’il demande une clé, écrivez n’importe quel texte. Pour Claude Code, suivez la page Aide." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=AddressMore, Converter={StaticResource Shown}}"/>
               </StackPanel>
             </DockPanel>
             <Border Style="{StaticResource Rule}"/>
@@ -1085,26 +1234,15 @@
               <StackPanel>
                 <TextBlock Text="Port" Style="{StaticResource Name}"/>
                 <TextBlock Text="Le numéro par lequel les logiciels joignent le moteur. Changez-le seulement s’il est déjà utilisé." Style="{StaticResource Hint}"/>
+                <TextBlock x:Name="PortNote" Style="{StaticResource Hint}" Foreground="{DynamicResource Warn}" Margin="0,6,0,0" Visibility="Collapsed"/>
               </StackPanel>
             </DockPanel>
           </StackPanel>
-        </Border>
-
-        <TextBlock Text="Autres logiciels" Style="{StaticResource SectionTitle}"/>
-        <Border Style="{StaticResource Card}">
-          <DockPanel Style="{StaticResource Row}">
-            <DockPanel Style="{StaticResource Control}">
-              <Button x:Name="CopyButton" DockPanel.Dock="Right" Content="Copier" Margin="8,0,0,0"/>
-              <TextBox x:Name="AddressBox" IsReadOnly="True" AutomationProperties.Name="Adresse du moteur"/>
-            </DockPanel>
-            <StackPanel>
-              <TextBlock Text="Adresse du moteur" Style="{StaticResource Name}"/>
-              <TextBlock Text="À donner à un logiciel compatible OpenAI, sur ce PC, pendant que le moteur tourne. S’il demande une clé, écrivez n’importe quel texte. Pour Claude Code, suivez la page Aide." Style="{StaticResource Hint}"/>
-            </StackPanel>
-          </DockPanel>
-        </Border>
+          </Border>
+        </StackPanel>
       </StackPanel>
-    </ScrollViewer>
+      </ScrollViewer>
+    </DockPanel>
 
     <ScrollViewer x:Name="HelpPage" Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
       <StackPanel MaxWidth="820" Margin="28,26,28,32">

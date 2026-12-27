@@ -217,7 +217,7 @@ namespace Perlia
         {
             pictureNote = Find<TextBlock>("PictureNote");
             pictureButton = Find<Button>("PictureButton");
-            Find<FrameworkElement>("PictureSection").Visibility = Painter.Possible ? Visibility.Visible : Visibility.Collapsed;
+            Find<FrameworkElement>("PicturesTab").Visibility = Painter.Possible ? Visibility.Visible : Visibility.Collapsed;
             pictureTimer.Tick += (s, e) => ShowPictures();
             pictureButton.Click += (s, e) =>
             {

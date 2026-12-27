@@ -327,16 +327,17 @@ namespace Perlia
 
         readonly Window window;
         readonly Ellipse stateDot;
-        readonly TextBlock stateText, stateDetail, temperatureText, engineHint;
+        readonly TextBlock stateText, stateDetail, temperatureText, engineHint, portNote;
         readonly Button powerButton, browseButton, draftButton, copyButton, sendButton;
-        readonly ComboBox effortBox, consentBox, lengthBox, compactBox, trialBox, aheadBox, contextBox, sleepBox, keepBox, languageBox;
+        readonly ComboBox effortBox, consentBox, lengthBox, compactBox, trialBox, aheadBox, contextBox, sleepBox, keepBox, languageBox, themeBox;
         readonly Slider temperatureSlider;
         readonly TextBox modelBox, draftBox, slotsBox, portBox, addressBox, inputBox, logBox, searchBox;
         readonly TextBlock temperatureHint, welcomeHint, placeholder, searchPlaceholder, listHint, composerHint, filesNote;
         readonly System.Windows.Controls.Primitives.ToggleButton webButton;
         readonly Button themeButton;
         readonly ScrollViewer chatScroll, welcome;
-        readonly StackPanel engineSettings, chatList;
+        readonly StackPanel chatList;
+        readonly Control[] engineControls;  // they only count when the engine starts
         readonly WrapPanel filesPanel;
         readonly System.Windows.Controls.Primitives.ToggleButton folderButton;
         readonly Border chatHost;
@@ -401,6 +402,7 @@ namespace Perlia
             stateDetail = Find<TextBlock>("StateDetail");
             temperatureText = Find<TextBlock>("TemperatureText");
             engineHint = Find<TextBlock>("EngineHint");
+            portNote = Find<TextBlock>("PortNote");
             powerButton = Find<Button>("PowerButton");
             browseButton = Find<Button>("BrowseButton");
             draftButton = Find<Button>("DraftButton");
@@ -437,6 +439,9 @@ namespace Perlia
             filesNote = Find<TextBlock>("FilesNote");
             webButton = Find<System.Windows.Controls.Primitives.ToggleButton>("WebButton");
             themeButton = Find<Button>("ThemeButton");
+            themeBox = Find<ComboBox>("ThemeBox");
+            themeBox.Items.Add(new Choice(Lang.T("Sombre"), "dark"));
+            themeBox.Items.Add(new Choice(Lang.T("Claire"), "light"));
             chatScroll = Find<ScrollViewer>("ChatScroll");
             welcomeStart = Find<StackPanel>("WelcomeStart");
             modelPanel = Find<StackPanel>("ModelPanel");
@@ -452,7 +457,7 @@ namespace Perlia
             modelButton = Find<Button>("ModelButton");
             modelHaveButton = Find<Button>("ModelHaveButton");
             welcome = Find<ScrollViewer>("Welcome");
-            engineSettings = Find<StackPanel>("EngineSettings");
+            engineControls = new[] { "SleepBox", "ContextBox", "KeepBox", "ModelBox", "BrowseButton", "DraftBox", "DraftButton", "SlotsBox", "PortBox" }.Select(Find<Control>).ToArray();
             chatList = Find<StackPanel>("ChatList");
             chatHost = Find<Border>("ChatHost");
             chatNav = Find<RadioButton>("ChatNav");
@@ -564,6 +569,8 @@ namespace Perlia
                     inputBox.Focus();
                 };
             themeButton.Click += (s, e) => { dark = !dark; ApplyTheme(); };
+            themeBox.SelectionChanged += (s, e) => { if (dark == (Value(themeBox) == "dark")) return; dark = !dark; ApplyTheme(); };
+            Find<Panel>("SettingsTabs").AddHandler(System.Windows.Controls.Primitives.ToggleButton.CheckedEvent, new RoutedEventHandler((s, e) => Find<ScrollViewer>("SettingsScroll").ScrollToTop()));
             window.SourceInitialized += (s, e) => ApplyTheme();  // the title bar needs a window handle
             // The wheel scrolls the chat even over a message, and clicking a long message must not scroll to its top.
             chatScroll.PreviewMouseWheel += (s, e) => { chatScroll.ScrollToVerticalOffset(chatScroll.VerticalOffset - e.Delta); e.Handled = true; };
@@ -789,6 +796,7 @@ namespace Perlia
         {
             for (int i = 0; i < Palette.Length; i += 3)
                 window.Resources[Palette[i]] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Palette[i + (dark ? 1 : 2)]));
+            themeBox.SelectedIndex = dark ? 0 : 1;  // not Select(), which goes through the other theme
             themeButton.Content = dark ? "\uE706" : "\uE708";
             themeButton.ToolTip = dark ? Lang.T("Passer en mode clair") : Lang.T("Passer en mode sombre");
             System.Windows.Automation.AutomationProperties.SetName(themeButton, (string)themeButton.ToolTip);
@@ -1272,7 +1280,9 @@ namespace Perlia
             modelPanel.Visibility = lacking ? Visibility.Visible : Visibility.Collapsed;
             welcomeStart.Visibility = lacking ? Visibility.Collapsed : Visibility.Visible;
             powerButton.IsEnabled = state != State.Stopping;
-            engineSettings.IsEnabled = !on && download == null;
+            foreach (var control in engineControls) control.IsEnabled = !on && download == null;
+            portNote.Text = download != null ? Lang.T("Attendez la fin du téléchargement du modèle pour le changer.") : Lang.T("Arrêtez le moteur pour le changer.");
+            portNote.Visibility = on || download != null ? Visibility.Visible : Visibility.Collapsed;
             engineHint.Text = download != null ? Lang.T("Attendez la fin du téléchargement du modèle pour changer ces réglages.") : on ? Lang.T("Arrêtez le moteur pour changer ces réglages.") : Lang.T("Pris en compte au démarrage du moteur.");
             sendButton.Content = here ? Lang.T("Interrompre") : Lang.T("Envoyer");
             bool ready = ShowFiles(), files = current.Files.Count > 0;
