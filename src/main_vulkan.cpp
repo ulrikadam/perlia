@@ -91,7 +91,8 @@ void print_usage() {
         "  card=, vram_mib= and slots= (experts that serve would keep in VRAM, with DFlash2), or fails.\n"
         "  --expert-slots N: experts kept in VRAM, 1.69 MiB each (default: sized from the GPU memory).\n"
         "  --ram-cache GIB: RAM for experts that do not fit in VRAM, 0 for none. By default serve\n"
-        "  uses what is available when it starts, less 4 GiB.\n"
+        "  uses what is available when it starts, less 4 GiB. It stops earlier if the system could\n"
+        "  not reserve 2 GiB more for other programs.\n"
         "  --dflash DIR: the Qwen4-35B-A3B-Dflash2 drafter, which speeds up the answers without changing\n"
         "  them. Takes 0.25 GiB of VRAM and as much RAM.\n"
         "  --expert-profile PATH: file that keeps the use count of each expert. generate and serve\n"
@@ -352,6 +353,14 @@ int serve(const Options& o, const extensa::tokenizer::TiktokenTokenizer& tok) {
         memory.ram_slots = o.ram_cache < 0 ? Model::default_ram_slots(memory)
                                            : uint32_t(double(o.ram_cache) * (1ull << 30) / S::kExpertSlotBytes);
         const uint32_t slots = o.expert_slots ? o.expert_slots : Model::default_expert_slots(next->gpu, memory);
+        // Before the first large reservation, so that the log says how far a start went.
+        const std::string card = info.substr(0, info.find(" ("));
+        const auto gib = [](uint64_t bytes) { return double(bytes) / (1ull << 30); };
+        const uint64_t ram = std::min(memory.ram_slots, S::kTotalExperts - slots) * S::kExpertSlotBytes;
+        uint64_t total = 0, available = 0, swap = 0;
+        extensa::compat::query_host_mem_bytes(total, available, swap);
+        std::fprintf(stderr, "[extensa] %s | loading %u/%u expert slots, up to %.1f GiB RAM (%.1f GiB of RAM free, %.1f GiB left to reserve)\n",
+                     card.c_str(), slots, S::kTotalExperts, gib(ram), gib(available), gib(extensa::compat::query_reservable_bytes()));
         if (!next->engine.init(next->gpu, o.model_dir, slots, memory, err)) return nullptr;
         if (o.prefix.enabled()) {
             const uint64_t model = extensa::compute_model_fingerprint("qwen4_moe vulkan", o.model_dir, "", 1, "", vision::VkLayers::dense_bf16());
@@ -372,9 +381,10 @@ int serve(const Options& o, const extensa::tokenizer::TiktokenTokenizer& tok) {
         preloaded = 0;
         loaded = std::move(next);
         std::fprintf(stderr, "[extensa] %s | ready in %.1fs, %u/%u expert slots, %.1f GiB VRAM, %.1f GiB RAM\n",
-                     info.substr(0, info.find(" (")).c_str(), seconds(start), slots, S::kTotalExperts,
-                     double(loaded->engine.model().layers().vram_bytes()) / (1ull << 30),
-                     double(loaded->engine.model().layers().ram_bytes()) / (1ull << 30));
+                     card.c_str(), seconds(start), slots, S::kTotalExperts, gib(loaded->engine.model().layers().vram_bytes()),
+                     gib(loaded->engine.model().layers().ram_bytes()));
+        if (loaded->engine.model().layers().ram_bytes() < ram)
+            std::fprintf(stderr, "[extensa] less RAM than planned: the system cannot reserve more and still leave 2 GiB for other programs\n");
         return &loaded->facade;
     };
     hooks.sleep_now = [&] {

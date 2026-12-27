@@ -4,6 +4,7 @@
 
 #include "extensa/core/assert.hpp"
 #include "extensa/core/io_uring_store.hpp"
+#include "extensa/core/win_compat.hpp"
 #include "extensa/models/qwen4_moe/lora.hpp"
 #include "extensa/models/qwen4_moe/shape.hpp"
 #include "../../ops/vk_api.hpp"
@@ -39,6 +40,7 @@ constexpr uint32_t kStreamTokens = kStagingSlots / S::kTopK;  // longest window 
 constexpr uint32_t kCopyBatches = 64;                    // submissions that may wait on the second queue
 constexpr uint64_t kUnsent = UINT64_MAX;                 // time of a copy that waits for send_saves()
 constexpr uint32_t kRamPoolSlots = 512;                 // experts per host memory buffer
+constexpr uint64_t kReserveLeft = 2ull << 30;           // what the other programs can still reserve after us
 constexpr uint32_t kUnrouted = 0xdead0000u;              // expert ID that the router never returns
 constexpr uint32_t kDraftRing = 4096, kDraftWindow = 2048;  // positions kept and attended by the drafter, as in df_common.glsl
 constexpr double kCacheDecayLog2 = 0.05889368905356862;  // -log2(0.96) per token, as in the CUDA engine
@@ -1973,13 +1975,15 @@ bool VkLayers::init_expert_cache(uint32_t slots, std::string& err, uint32_t ram_
     m.leaving.reserve(kStagingSlots);
     m.loads.reserve(kStagingSlots);
     m.ram_of.assign(S::kTotalExperts, -1);
-    // Host memory is a bonus, so take what the system gives.
+    // Host memory is a bonus, so take what the system gives, but not its last
+    // gigabytes: without them, other programs fail.
     ram_slots = std::min(ram_slots, S::kTotalExperts - slots);
     while (m.ram.size() < ram_slots) {
         const uint32_t count = std::min<uint32_t>(ram_slots - uint32_t(m.ram.size()), kRamPoolSlots);
         GpuBuf pool;
         uint64_t addr = 0;
-        if (!m.make_buffer(pool, count * S::kExpertSlotBytes, 0x6u, 0x8u, 0x1u, &addr)) {
+        if (!compat::can_reserve_bytes(count * S::kExpertSlotBytes + kReserveLeft) ||
+            !m.make_buffer(pool, count * S::kExpertSlotBytes, 0x6u, 0x8u, 0x1u, &addr)) {
             m.free_buffer(pool);
             break;
         }
