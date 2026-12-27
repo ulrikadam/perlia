@@ -58,12 +58,16 @@ Only if you turn it on. The words searched for appear above the answer, and each
 
 ### Ask it for a drawing
 
-A logo, an icon, a diagram or a simple illustration: the model draws it, and Perlia shows it in the answer. You can save it as an image or as SVG, a format that stays sharp at any size. There is nothing more to download. The model cannot make photos or realistic images.
+A logo, an icon, a diagram or a simple illustration: the model draws it, and Perlia shows it in the answer. You can save it as an image or as SVG, a format that stays sharp at any size. There is nothing more to download.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/perlia-drawing-en-dark.png">
   <img src="../assets/perlia-drawing-en-light.png" alt="A bakery logo drawn by the model in the answer, with the buttons to save it" width="100%">
 </picture>
+
+### Ask it for a picture
+
+A photo, an illustration, a poster: Perlia creates it on your graphics card, in 25 to 30 seconds on an RX 7800 XT. You watch it take shape, then you save it. Say “the same one, but in the snow”, and it makes it again. A second model does this, Z-Image-Turbo: it takes 6.2 GB, and is only downloaded if you turn on the creation of pictures in Settings. A short text comes out well in the picture, a long one almost never. The file says that it comes from an AI.
 
 ### And also
 
@@ -109,7 +113,7 @@ A panel on the right of the window, which you can fold away, shows what the mode
 | **System** | Windows 11 |
 | **Graphics card** | Vulkan 1.3 with an up-to-date driver, at least 8 GB of memory, 16 GB recommended |
 | **RAM** | 16 GB |
-| **Disk** | An SSD, with about 47 GB free for the model and its DFlash2 accelerator, and 0.4 GB for dictation |
+| **Disk** | An SSD, with about 47 GB free for the model and its DFlash2 accelerator, 6.2 GB for pictures and 0.4 GB for dictation |
 
 Before downloading the model, Perlia tests the card and warns you if it is not suitable.
 
@@ -135,7 +139,7 @@ Perlia keeps on the disk the instructions that the engine has already read. From
 
 ## Your data
 
-- **On the PC.** The model is downloaded once, from Hugging Face, and so is the dictation model if you use it. After that, without web search or an MCP connection, your chats do not leave the PC.
+- **On the PC.** The model is downloaded once, from Hugging Face, and so are the dictation and image models if you use them. After that, without web search or an MCP connection, your chats do not leave the PC.
 - **New versions.** When it opens, Perlia only asks GitHub whether there is one, which you can turn off in Settings. Like any website, GitHub then sees your Internet address.
 - **Web search.** If you turn it on, the words searched for and the addresses read go to the Parallel service (parallel.ai) and are shown above the answer.
 - **MCP connections.** A connection receives what the window shows you before you approve, or above the answer in automatic mode. If it is a program, it has the same rights as you on the PC.
@@ -202,6 +206,8 @@ Run `build\Perlia.exe`. It must stay next to `extensa.exe`, the engine.
 To make the model slip fewer English words into other languages, put the two files `adapter_config.json` and `adapter_model.safetensors` of [LPFchan's fix](https://huggingface.co/LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA/tree/7aa8b663942e660f6b672b4584799778d4dac50c/peft) (18.5 MB) in `build\Qwen4-35B-A3B-Multilingual-Fix-LoRA`.
 
 Dictation needs a `build\dictation` folder: copy into it `parakeet-cli.exe`, `parakeet.dll` and the `ggml*.dll` files of `whisper-bin-x64.zip`, from [release b5907 of whisper.cpp](https://github.com/ggml-org/whisper.cpp/releases/tag/b5907). Add `msvcp140.dll`, `vcruntime140.dll`, `vcruntime140_1.dll` and `vcomp140.dll`, found in `VC\Redist\MSVC` of Visual Studio. Without this folder, the “Dictate” button does not appear.
+
+Creating pictures needs a `build\pictures` folder: copy into it `sd-cli.exe`, `stable-diffusion.dll` and the `ggml*.dll` files of `sd-master-d0c29f3-bin-win-vulkan-x64.zip`, from [release master-1348-d0c29f3 of stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1348-d0c29f3). Add the same four files of Visual Studio, and `msvcp140_codecvt_ids.dll`. Without this folder, the “Pictures” settings do not appear.
 
 [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7 then makes an installer with `ISCC.exe /DPcre2Dir=<PCRE2 folder> tools\installer\Perlia.iss`.
 
