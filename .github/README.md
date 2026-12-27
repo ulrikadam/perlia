@@ -98,6 +98,7 @@ Cinq images créées par Perlia pendant les essais : un phare au coucher du sole
 | 📬 **Consulter vos services Google** | Gmail, Google Agenda, Drive, Tasks et Contacts : un bouton vous guide pas à pas, et le modèle peut seulement lire. Vous vous identifiez dans votre navigateur, Perlia ne voit jamais votre mot de passe. Google demande de créer d’abord un identifiant gratuit, une seule fois pour les cinq. |
 | ⚡ **Attendre moins** | Pendant que vous écrivez votre question, Perlia démarre le moteur et lit déjà la discussion et les documents joints. La réponse commence donc plus tôt. |
 | 🛡️ **Choisir quand il demande** | En mode automatique, le modèle cherche et lit sans attendre. Il demande toujours votre accord avant de changer un fichier, et une fois par discussion avant une recherche si elle contient vos données. |
+| 🧠 **Lui apprendre vos habitudes** | Dites « Retiens que je m’appelle Anna » ou « Réponds toujours en trois phrases » : Perlia en tient compte dans toutes les discussions. Il ne retient rien de lui-même. La liste est dans Réglages, où vous pouvez la corriger et l’effacer. |
 | 🔎 **Retrouver une discussion** | Elles sont enregistrées. On peut les rouvrir, y chercher un mot, corriger une question ou refaire une réponse. |
 | 📌 **Le garder sous la main** | Si vous le voulez, Perlia s’ouvre avec Windows et reste près de l’horloge quand vous fermez sa fenêtre. Il n’occupe la carte graphique que s’il sert, puis la libère après un délai que vous choisissez. |
 | 🌍 **Dans votre langue** | Français, anglais, néerlandais, allemand et espagnol. Thème clair ou sombre. |
@@ -164,6 +165,7 @@ Perlia garde sur le disque les consignes que le moteur a déjà lues. À partir 
 - **Services Google.** Le modèle lit vos mails et vos fichiers sur ce PC. Google voit seulement les demandes, comme une recherche dans vos mails. La clé d’accès est gardée chiffrée sur le PC, et « Se déconnecter » l’efface.
 - **Programmes du modèle.** Ils tournent à part, sans Internet, et ne reçoivent que les documents joints et une copie du dossier ouvert. Les copies s’effacent à la fin de la réponse.
 - **Vos discussions** sont gardées sans chiffrement dans `%LOCALAPPDATA%\perlia`.
+- **Ce que Perlia retient pour vous** est une liste de phrases, gardée dans le même dossier, sans chiffrement non plus. Le modèle la reçoit avec vos questions. Un mot peut en partir avec une recherche web si la question en a besoin, comme votre ville pour la météo.
 - **Consignes lues.** Pour répondre plus vite après un démarrage, Perlia garde aussi dans ce dossier ce que le moteur a lu de ses consignes (512 Mo au plus), avec le nom du dossier ouvert et la liste des outils, mais aucune discussion. Un réglage permet de s’en passer et d’effacer ces fichiers.
 
 ## Questions fréquentes
