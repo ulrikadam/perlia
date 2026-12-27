@@ -618,6 +618,7 @@ namespace Perlia
                 ShowDictation();
             };
             voiceTimer.Tick += (s, e) => Hear();
+            ShowDictation();
         }
 
         static void OpenSettings(string address)

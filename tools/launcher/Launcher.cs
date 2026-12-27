@@ -30,7 +30,7 @@ using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("Perlia")]
 [assembly: AssemblyProduct("Perlia")]
-[assembly: AssemblyVersion("0.6.0.0")]  // also the version of the installer
+[assembly: AssemblyVersion("0.7.0.0")]  // also the version of the installer
 
     // A group of processes that Windows ends with this program, or when the group is closed.
     sealed class Job : IDisposable
@@ -320,6 +320,7 @@ namespace Perlia
         static readonly string SettingsPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "perlia", "launcher.ini");
         static readonly string ChatsPath = Path.Combine(Path.GetDirectoryName(SettingsPath), "discussions");
+        static readonly string RulesPath = Path.Combine(Path.GetDirectoryName(SettingsPath), "rules");  // written by the engine
         static readonly string UpdatePath = Path.Combine(Path.GetDirectoryName(SettingsPath), "update");
         static readonly string CrashPath = Path.Combine(Path.GetDirectoryName(SettingsPath), "crash.txt");
 
@@ -327,7 +328,7 @@ namespace Perlia
         readonly Ellipse stateDot;
         readonly TextBlock stateText, stateDetail, temperatureText, engineHint;
         readonly Button powerButton, browseButton, draftButton, copyButton, sendButton;
-        readonly ComboBox effortBox, consentBox, lengthBox, compactBox, trialBox, aheadBox, contextBox, sleepBox, languageBox;
+        readonly ComboBox effortBox, consentBox, lengthBox, compactBox, trialBox, aheadBox, contextBox, sleepBox, keepBox, languageBox;
         readonly Slider temperatureSlider;
         readonly TextBox modelBox, draftBox, slotsBox, portBox, addressBox, inputBox, logBox, searchBox;
         readonly TextBlock temperatureHint, welcomeHint, placeholder, searchPlaceholder, listHint, composerHint, filesNote;
@@ -412,6 +413,7 @@ namespace Perlia
             aheadBox = Find<ComboBox>("AheadBox");
             contextBox = Find<ComboBox>("ContextBox");
             sleepBox = Find<ComboBox>("SleepBox");
+            keepBox = Find<ComboBox>("KeepBox");
             languageBox = Find<ComboBox>("LanguageBox");
             temperatureSlider = Find<Slider>("TemperatureSlider");
             modelBox = Find<TextBox>("ModelBox");
@@ -497,6 +499,7 @@ namespace Perlia
                  Lang.T("Longue (64 000 tokens)"), "65536", Lang.T("Très longue (128 000 tokens)"), "131072");
             for (int i = 0; i < Lang.Codes.Length; i++) Fill(languageBox, Lang.Names[i], Lang.Codes[i]);
             Fill(sleepBox, Lang.T("10 minutes sans question"), "600", Lang.T("30 minutes sans question"), "1800", Lang.T("Jamais"), "0");
+            Fill(keepBox, Lang.T("Sur ce PC"), "on", Lang.T("Jamais"), "off");
             Fill(updatesBox, Lang.T("À chaque ouverture"), "on", Lang.T("Seulement à ma demande"), "off");
             temperatureSlider.ValueChanged += (s, e) =>
             {
@@ -611,6 +614,7 @@ namespace Perlia
             };
             webButton.Unchecked += (s, e) => { Refresh(); ReadAheadSoon(); };
             languageBox.SelectionChanged += (s, e) => ShowLanguage();
+            keepBox.SelectionChanged += (s, e) => { if (Value(keepBox) != "on") EraseRules(); };  // only while the engine is stopped
             Find<Button>("LanguageButton").Click += (s, e) => { reopen = true; window.Close(); };
             effortBox.SelectionChanged += (s, e) => { Refresh(); ReadAheadSoon(); };
             effortBox.DropDownClosed += (s, e) => inputBox.Focus();
@@ -826,6 +830,7 @@ namespace Perlia
             Select(aheadBox, get("ahead", ""), "on");
             Select(contextBox, get("context", ""), "32768");
             Select(sleepBox, get("sleep", ""), "600");
+            Select(keepBox, get("keep", ""), "on");
             Select(languageBox, Lang.Code, "en");
             double t;
             temperatureSlider.Value = double.TryParse(get("temperature", ""), NumberStyles.Float, Invariant, out t) ? t : 0.7;
@@ -859,7 +864,7 @@ namespace Perlia
                 File.WriteAllLines(SettingsPath, new[]
                 {
                     "effort=" + Value(effortBox), "length=" + Value(lengthBox), "compact=" + Value(compactBox), "trial=" + Value(trialBox), "ahead=" + Value(aheadBox), "context=" + Value(contextBox),
-                    "sleep=" + Value(sleepBox), "temperature=" + temperatureSlider.Value.ToString("0.0", Invariant),
+                    "sleep=" + Value(sleepBox), "keep=" + Value(keepBox), "temperature=" + temperatureSlider.Value.ToString("0.0", Invariant),
                     "model=" + modelBox.Text.Trim(), "dflash=" + draftBox.Text.Trim(), "slots=" + slotsBox.Text.Trim(), "port=" + portBox.Text.Trim(),
                     "theme=" + (dark ? "dark" : "light"), "web=" + (webButton.IsChecked == true ? "on" : "off"), "webaccepted=" + (webAccepted ? "yes" : "no"),
                     "consent=" + Value(consentBox), "autoaccepted=" + (autoAccepted ? "yes" : "no"),
@@ -1342,11 +1347,13 @@ namespace Perlia
             halted = false;
             SaveSettings();
             var languages = LanguageFix();
+            bool keep = Value(keepBox) == "on";
+            if (!keep) EraseRules();
             // Effort and temperature are only defaults for other programs. The chat sends its own.
             var arguments = "serve \"" + model + "\" --port " + port + " --ctx " + Value(contextBox) + " --idle-sleep " + Value(sleepBox) +
                             " --effort " + Value(effortBox) + " --temp " + temperatureSlider.Value.ToString("0.0", Invariant) +
                             (slots > 0 ? " --expert-slots " + slots : "") + (draft.Length > 0 ? " --dflash \"" + draft + "\"" : "") +
-                            (languages.Length > 0 ? " --lora \"" + languages + "\"" : "");
+                            (languages.Length > 0 ? " --lora \"" + languages + "\"" : "") + (keep ? " --prefix-cache-dir \"" + RulesPath + "\"" : "");
             logBox.Clear();
             gpu = "";
             problem = "";
@@ -1358,6 +1365,13 @@ namespace Perlia
                 SetState(State.Loading);
             }
             catch (System.ComponentModel.Win32Exception e) { Fail(e.Message); }
+        }
+
+        static void EraseRules()
+        {
+            try { if (Directory.Exists(RulesPath)) Directory.Delete(RulesPath, true); }
+            catch (IOException) { }  // tried again before the engine starts
+            catch (UnauthorizedAccessException) { }
         }
 
         async void StopEngine()
@@ -3255,12 +3269,11 @@ namespace Perlia
                 "Perlia", MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) == MessageBoxResult.OK;
         }
 
-        // Both are part of the prompt. The date only changes once a day, so that the engine can reuse what it has read.
+        // The date is not here but next to each question, see Tell(): the engine keeps what it has read of the rules on the
+        // disk, and uses it again as long as they are the same.
         static string Rules(bool web, string folder, Extras extras)
         {
-            var now = DateTime.Now;
-            return Lang.T("Nous sommes le {0}.", now.ToString("D", Lang.Culture)) + " " +
-                Lang.T("L’application note l’heure de chaque question, celle de ce PC (UTC{0}). Elle est exacte : si on te demande l’heure, donne-la en une phrase, sans dire d’où elle vient. Sinon, n’en parle que si c’est utile.", now.ToString("zzz", Invariant)) + " " + Honesty +
+            return Lang.T("L’application note la date et l’heure de chaque question, celles de ce PC (UTC{0}). Elles sont exactes : la dernière note donne le moment présent. Si on te demande le jour ou l’heure, donne-les en une phrase, sans dire d’où ils viennent. Sinon, n’en parle que si c’est utile.", DateTime.Now.ToString("zzz", Invariant)) + " " + Honesty +
                 (folder != null ? " " + WorkRules(folder) : "") + (web ? (folder != null ? "\n\n" : " ") + WebRules() : "") + string.Concat(extras.Rules.Select(rule => "\n\n" + rule)) +
                 " " + Lang.T("Réponds dans la langue de la question.");
         }
@@ -3388,7 +3401,7 @@ namespace Perlia
             // same in the next requests: the engine starts again from what it has read.
             DateTime time;
             if (DateTime.TryParseExact(Get(message, "time") as string, TimeFormat, Invariant, DateTimeStyles.None, out time))
-                messages.Add(Message("user", Lang.T("(Note de l’application : question envoyée le {0}.)", time.ToString("g", Lang.Culture))));
+                messages.Add(Message("user", Lang.T("(Note de l’application : question envoyée le {0} à {1}.)", time.ToString("D", Lang.Culture), time.ToString("t", Lang.Culture))));
             messages.Add(Message((string)message["role"], (string)message["content"]));
             // Not as calls: with their contents left out, the model would take them as an example and write empty files.
             var work = Work(message).Select(step => (string)step["shown"] + (step.ContainsKey("undone") ? Lang.T(" (annulé ensuite par l’utilisateur)") : "")).ToList();

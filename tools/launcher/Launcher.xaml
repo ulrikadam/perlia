@@ -1052,6 +1052,14 @@
             </DockPanel>
             <Border Style="{StaticResource Rule}"/>
             <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="KeepBox" AutomationProperties.Name="Garder les consignes lues"/></Grid>
+              <StackPanel>
+                <TextBlock Text="Garder les consignes lues" Style="{StaticResource Name}"/>
+                <TextBlock Text="Perlia garde sur le disque ce que le moteur a lu de ses consignes. La première réponse arrive alors plus vite après un démarrage ou une veille. Cela prend 512 Mo au plus, sans chiffrement, avec le nom du dossier ouvert, la liste des outils et les consignes des autres logiciels qui utilisent le moteur. Vos discussions n’y sont pas. « Jamais » efface tout." Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
               <Grid Style="{StaticResource Control}"><TextBox x:Name="SlotsBox" AutomationProperties.Name="Experts sur la carte graphique"/></Grid>
               <StackPanel>
                 <TextBlock Text="Experts sur la carte graphique" Style="{StaticResource Name}"/>

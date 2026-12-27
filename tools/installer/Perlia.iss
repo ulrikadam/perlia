@@ -137,8 +137,10 @@ var
   Lines: TArrayOfString;
   I: Integer;
 begin
-  if (CurUninstallStep <> usPostUninstall) or UninstallSilent then Exit;
+  if CurUninstallStep <> usPostUninstall then Exit;
   Data := ExpandConstant('{localappdata}\perlia');
+  DelTree(Data + '\rules', True, True, True);  // what the engine has read of its instructions: of no use to another program
+  if UninstallSilent then Exit;
   if LoadStringsFromFile(Data + '\launcher.ini', Lines) then
     for I := 0 to GetArrayLength(Lines) - 1 do
       if Pos('model=', Lines[I]) = 1 then Model := Copy(Lines[I], 7, Length(Lines[I]));

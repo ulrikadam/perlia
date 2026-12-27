@@ -2207,23 +2207,17 @@ nl Zoeken op het web inschakelen?\n\nWanneer een vraag erom vraagt, kiest het mo
 de Websuche einschalten?\n\nWenn eine Frage es erfordert, wählt das Modell Wörter für die Suche und Seiten zum Lesen aus. Diese Wörter und Adressen gehen über das Internet an Parallel (parallel.ai), einen kostenlosen amerikanischen Dienst ohne Konto. Parallel kann sie behalten und zur Verbesserung seiner Modelle nutzen.\n\nDer Rest Ihrer Chats verlässt diesen PC nicht, und jede Suche wird über der Antwort angezeigt. Vermeiden Sie trotzdem private Informationen in einem Chat mit eingeschalteter Websuche.\n\nWenn Sie fortfahren, akzeptieren Sie die Bedingungen von Parallel: parallel.ai/customer-terms und parallel.ai/privacy-policy.
 es ¿Activar la búsqueda web?\n\nCuando una pregunta lo requiere, el modelo elige palabras que buscar y páginas que leer. Esas palabras y direcciones van por Internet a Parallel (parallel.ai), un servicio estadounidense gratuito y sin cuenta. Parallel puede conservarlas y usarlas para mejorar sus modelos.\n\nEl resto de tus conversaciones no sale de este PC, y cada búsqueda se muestra encima de la respuesta. Aun así, evita la información privada en una conversación con la búsqueda activada.\n\nAl continuar, aceptas las condiciones de Parallel: parallel.ai/customer-terms y parallel.ai/privacy-policy.
 
-fr L’application note l’heure de chaque question, celle de ce PC (UTC{0}). Elle est exacte : si on te demande l’heure, donne-la en une phrase, sans dire d’où elle vient. Sinon, n’en parle que si c’est utile.
-en The application notes the time of each question, that of this PC (UTC{0}). It is exact: if you are asked for the time, give it in one sentence, without saying where it comes from. Otherwise, only mention it if it is useful.
-nl De toepassing noteert het tijdstip van elke vraag, dat van deze pc (UTC{0}). Het klopt precies: als er naar de tijd wordt gevraagd, geef die dan in één zin, zonder te zeggen waar die vandaan komt. Noem het tijdstip anders alleen als het nuttig is.
-de Die Anwendung vermerkt die Uhrzeit jeder Frage, die dieses PCs (UTC{0}). Sie ist genau: Wenn man dich nach der Uhrzeit fragt, nenne sie in einem Satz, ohne zu sagen, woher sie kommt. Erwähne sie sonst nur, wenn es nützlich ist.
-es La aplicación anota la hora de cada pregunta, la de este PC (UTC{0}). Es exacta: si te preguntan la hora, dila en una frase, sin decir de dónde viene. Si no, menciónala solo si es útil.
+fr L’application note la date et l’heure de chaque question, celles de ce PC (UTC{0}). Elles sont exactes : la dernière note donne le moment présent. Si on te demande le jour ou l’heure, donne-les en une phrase, sans dire d’où ils viennent. Sinon, n’en parle que si c’est utile.
+en The application notes the date and time of each question, those of this PC (UTC{0}). They are exact: the last note gives the present moment. If you are asked for the day or the time, give them in one sentence, without saying where they come from. Otherwise, only mention them if it is useful.
+nl De toepassing noteert de datum en het tijdstip van elke vraag, die van deze pc (UTC{0}). Ze kloppen precies: de laatste notitie geeft het huidige moment. Als er naar de dag of de tijd wordt gevraagd, geef die dan in één zin, zonder te zeggen waar die vandaan komt. Noem ze anders alleen als het nuttig is.
+de Die Anwendung vermerkt Datum und Uhrzeit jeder Frage, die dieses PCs (UTC{0}). Sie sind genau: Der letzte Hinweis gibt den jetzigen Zeitpunkt an. Wenn man dich nach dem Tag oder der Uhrzeit fragt, nenne sie in einem Satz, ohne zu sagen, woher sie kommen. Erwähne sie sonst nur, wenn es nützlich ist.
+es La aplicación anota la fecha y la hora de cada pregunta, las de este PC (UTC{0}). Son exactas: la última nota da el momento presente. Si te preguntan el día o la hora, dilos en una frase, sin decir de dónde vienen. Si no, menciónalos solo si es útil.
 
-fr (Note de l’application : question envoyée le {0}.)
-en (Note from the application: question sent on {0}.)
-nl (Opmerking van de toepassing: vraag verstuurd op {0}.)
-de (Hinweis der Anwendung: Frage gesendet am {0}.)
-es (Nota de la aplicación: pregunta enviada el {0}.)
-
-fr Nous sommes le {0}.
-en Today is {0}.
-nl Vandaag is het {0}.
-de Heute ist {0}.
-es Hoy es {0}.
+fr (Note de l’application : question envoyée le {0} à {1}.)
+en (Note from the application: question sent on {0} at {1}.)
+nl (Opmerking van de toepassing: vraag verstuurd op {0} om {1}.)
+de (Hinweis der Anwendung: Frage gesendet am {0} um {1}.)
+es (Nota de la aplicación: pregunta enviada el {0} a las {1}.)
 
 fr Réponds dans la langue de la question.
 en Answer in the language of the question.
@@ -6326,6 +6320,24 @@ en The microphone only listens during dictation. The sound stays in the memory o
 nl De microfoon luistert alleen tijdens het dicteren. Het geluid blijft in het geheugen van de pc zolang het wordt uitgeschreven. Het wordt niet opgeslagen en niet verstuurd.
 de Das Mikrofon hört nur während des Diktats zu. Der Ton bleibt im Arbeitsspeicher des PCs, solange er geschrieben wird. Er wird weder gespeichert noch gesendet.
 es El micrófono solo escucha durante el dictado. El sonido permanece en la memoria del PC mientras se escribe. No se graba ni se envía.
+
+fr Garder les consignes lues
+en Keep the instructions read
+nl Gelezen instructies bewaren
+de Gelesene Anweisungen behalten
+es Conservar las instrucciones leídas
+
+fr Sur ce PC
+en On this PC
+nl Op deze pc
+de Auf diesem PC
+es En este PC
+
+fr Perlia garde sur le disque ce que le moteur a lu de ses consignes. La première réponse arrive alors plus vite après un démarrage ou une veille. Cela prend 512 Mo au plus, sans chiffrement, avec le nom du dossier ouvert, la liste des outils et les consignes des autres logiciels qui utilisent le moteur. Vos discussions n’y sont pas. « Jamais » efface tout.
+en Perlia keeps on the disk what the engine has read of its instructions. The first answer then comes sooner after a start or a sleep. This takes 512 MB at most, without encryption, with the name of the open folder, the list of tools and the instructions of the other programs that use the engine. Your chats are not in it. “Never” erases everything.
+nl Perlia bewaart op de schijf wat de motor van zijn instructies heeft gelezen. Het eerste antwoord komt dan sneller na een start of een slaapstand. Dit neemt hoogstens 512 MB in, zonder versleuteling, met de naam van de geopende map, de lijst met hulpmiddelen en de instructies van de andere programma’s die de motor gebruiken. Je gesprekken staan er niet in. ‘Nooit’ wist alles.
+de Perlia behält auf dem PC, was die Engine von ihren Anweisungen gelesen hat. Die erste Antwort kommt dann nach einem Start oder einem Ruhezustand schneller. Das belegt höchstens 512 MB, ohne Verschlüsselung, mit dem Namen des geöffneten Ordners, der Liste der Werkzeuge und den Anweisungen der anderen Programme, die die Engine nutzen. Ihre Chats sind nicht darin. „Nie“ löscht alles.
+es Perlia conserva en el disco lo que el motor ha leído de sus instrucciones. La primera respuesta llega entonces antes tras un arranque o un reposo. Ocupa 512 MB como máximo, sin cifrar, con el nombre de la carpeta abierta, la lista de herramientas y las instrucciones de los demás programas que usan el motor. Tus conversaciones no están ahí. «Nunca» lo borra todo.
 
 fr Lecture à l’avance
 en Reading ahead
