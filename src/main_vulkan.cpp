@@ -55,7 +55,8 @@ struct Options {
     uint32_t max_tokens{128}, expert_slots{0}, ctx{kDefaultContext};
     float ram_cache{-1};  // GiB, negative: automatic
     bool raw{false}, temperature_set{false};
-    std::string model_name{"qwen4-35b-a3b"}, cors_origin, expert_profile, drafter, lora;
+    std::string model_name{"qwen4-35b-a3b"}, cors_origin, expert_profile, drafter, lora, prefix_dir, prefix_mib;
+    extensa::DiskPrefixCacheOptions prefix;
     float lora_scale{1};
     uint32_t port{8087}, idle_sleep{0};
     extensa::SamplingParams sampling;
@@ -72,7 +73,7 @@ void print_usage() {
         "  extensa serve    <model_dir> [--port N] [--model-name ID] [--cors-origin ORIGIN] [--idle-sleep SEC]\n"
         "                   [--ctx N] [--effort LEVEL] [--expert-slots N] [--temp F] [--top-p F] [--top-k N]\n"
         "                   [--expert-profile PATH] [--ram-cache GIB] [--dflash DIR]\n"
-        "                   [--lora DIR] [--lora-scale F]\n"
+        "                   [--lora DIR] [--lora-scale F] [--prefix-cache-dir PATH] [--prefix-cache-disk-mib N]\n"
         "  extensa tokenize <model_dir> (--prompt TEXT | --prompt-file PATH) [--effort LEVEL] [--raw]\n"
         "  extensa check    [--ctx N]\n"
         "  extensa --help\n"
@@ -97,6 +98,9 @@ void print_usage() {
         "  update it when they end, and serve loads the most used experts while it is idle.\n"
         "  Default: extensa/warm-cache in the user cache directory.\n"
         "  --lora DIR: a PEFT adapter of lm_head alone, added to the model when it loads.\n"
+        "  --prefix-cache-dir PATH: keep what serve has read of system prompts and tools there, so that it\n"
+        "  does not read them again after a start. The messages of a chat never go there. Off by default.\n"
+        "  --prefix-cache-disk-mib N: room for it, default 512. The least recently used go first.\n"
         "  dump-logits and inspect need the CUDA build.\n",
         kDefaultContext, kMaxContext);
 }
@@ -140,7 +144,7 @@ bool parse(const std::vector<std::string>& args, Options& o, std::string& err) {
             return std::ranges::any_of(names, [&](const char* n) { return a == n; });
         };
         const bool known = any({"--effort", "--ctx", "--expert-slots", "--expert-profile", "--dflash", "--lora", "--lora-scale", "--temp", "--top-p", "--top-k"}) ||
-                           (serve ? any({"--port", "--model-name", "--cors-origin", "--idle-sleep", "--ram-cache"})
+                           (serve ? any({"--port", "--model-name", "--cors-origin", "--idle-sleep", "--ram-cache", "--prefix-cache-dir", "--prefix-cache-disk-mib"})
                                   : any({"--prompt", "--prompt-file", "--prompt-ids-file", "--image", "--max-tokens",
                                          "--rep-penalty", "--seed"}));
         if (!known || i + 1 == args.size()) {
@@ -161,6 +165,8 @@ bool parse(const std::vector<std::string>& args, Options& o, std::string& err) {
         else if (a == "--expert-profile") ok = !(o.expert_profile = v).empty();
         else if (a == "--dflash") ok = !(o.drafter = v).empty();
         else if (a == "--lora") ok = !(o.lora = v).empty();
+        else if (a == "--prefix-cache-dir") ok = !(o.prefix_dir = v).empty();
+        else if (a == "--prefix-cache-disk-mib") ok = !(o.prefix_mib = v).empty();
         else if (a == "--lora-scale") ok = parse_number(v, o.lora_scale, -100.0f, 100.0f);
         else if (a == "--temp") ok = o.temperature_set = parse_number(v, p.temperature, 0.0f, 100.0f);
         else if (a == "--port") ok = parse_number(v, o.port, 0u, 65535u);
@@ -177,7 +183,12 @@ bool parse(const std::vector<std::string>& args, Options& o, std::string& err) {
         }
     }
     o.ctx = (o.ctx + 3) / 4 * 4;
-    if (serve) return true;
+    if (serve) {
+        if (o.prefix_mib.empty() && !o.prefix_dir.empty() && !std::getenv("EXTENSA_PREFIX_CACHE_DISK_MIB")) o.prefix_mib = "512";
+        if (!extensa::resolve_prefix_cache_options(o.prefix_dir, o.prefix_mib, o.prefix, err)) return false;
+        o.prefix.min_persist_tokens = 64;  // even a short one costs a second or more
+        return true;
+    }
     if (o.prompt.empty() == o.ids_file.empty() || (o.command == "tokenize" && !o.ids_file.empty())) {
         err = "exactly one prompt is required";
         return false;
@@ -304,6 +315,22 @@ int check(const std::vector<std::string>& args) {
     return 0;
 }
 
+// Changes with every build of the engine, whose kernels give the state its exact values.
+uint64_t build_fingerprint() {
+    std::filesystem::path self;
+#ifdef _WIN32
+    std::wstring name(32768, L'\0');
+    name.resize(::GetModuleFileNameW(nullptr, name.data(), DWORD(name.size())));
+    self = name;
+#else
+    self = "/proc/self/exe";
+#endif
+    std::error_code ec;
+    const uint64_t size = std::filesystem::file_size(self, ec);
+    const auto time = std::filesystem::last_write_time(std::filesystem::canonical(self, ec), ec);
+    return size * 0x9E3779B97F4A7C15ull ^ uint64_t(time.time_since_epoch().count());
+}
+
 int serve(const Options& o, const extensa::tokenizer::TiktokenTokenizer& tok) {
     namespace server = extensa::server;
     std::unique_ptr<Loaded> loaded;
@@ -326,6 +353,11 @@ int serve(const Options& o, const extensa::tokenizer::TiktokenTokenizer& tok) {
                                            : uint32_t(double(o.ram_cache) * (1ull << 30) / S::kExpertSlotBytes);
         const uint32_t slots = o.expert_slots ? o.expert_slots : Model::default_expert_slots(next->gpu, memory);
         if (!next->engine.init(next->gpu, o.model_dir, slots, memory, err)) return nullptr;
+        if (o.prefix.enabled()) {
+            const uint64_t model = extensa::compute_model_fingerprint("qwen4_moe vulkan", o.model_dir, "", 1, "", vision::VkLayers::dense_bf16());
+            std::string why;
+            if (!next->engine.keep_on_disk(o.prefix, model, build_fingerprint(), why)) std::fprintf(stderr, "[extensa] prefix cache disabled: %s\n", why.c_str());
+        }
         next->facade = server::bind_serve_engine(&next->engine);
         if (next->engine.model().vision().has_vision) {
             next->facade.validate_image_fn = [](const void*, server::RawImagePayload& image, std::string& why) { return Engine::validate_image(image, why); };

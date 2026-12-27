@@ -27,6 +27,13 @@ public:
     bool init(ops::VkIgpuNvfp4& gpu, const std::string& model_dir, uint32_t expert_slots, const VkModel::Memory& memory,
               std::string& err);
 
+    // Keep what the model has read of the system prompt and the tools in files,
+    // for the next start. Nothing of the messages after it goes there. `model`
+    // and `build` are fingerprints: files made by another model or another
+    // version of the engine are not used. Without a budget, does nothing. The
+    // engine works as well when this fails.
+    bool keep_on_disk(const DiskPrefixCacheOptions& options, uint64_t model, uint64_t build, std::string& err);
+
     bool prefill_cached(const std::vector<int32_t>& prompt, uint32_t& cached, std::string& err, uint32_t sys_prefix_hint,
                         const std::vector<uint32_t>& hints, CancelCheck cancel, bool* cancelled);
     // The same for a prompt with one image token per image. `expanded` gets the
@@ -58,7 +65,11 @@ public:
     bool has_drafter() const { return model_.has_drafter(); }
     bool healthy() const { return model_.layers().healthy(); }
     server::ServeEngineStats stats() const;
-    RadixCacheStats radix_cache_stats() const { return prefix_stats_; }
+    RadixCacheStats radix_cache_stats() const {
+        auto stats = prefix_stats_;
+        disk_.fill_stats(stats);
+        return stats;
+    }
     const VkModel& model() const { return model_; }
     VkModel& model() { return model_; }
 
@@ -84,6 +95,8 @@ private:
     bool save(bool with_logits, std::string& err);
     bool restore(Snapshot& s, std::string& err);
     void forget_lost_snapshots();
+    bool write_to_disk(std::string& err);
+    bool read_from_disk(const std::vector<int32_t>& prompt, std::string& err);
     void count_decode(const VkLayers::CacheStats& before);
 
     VkModel model_;
@@ -99,6 +112,7 @@ private:
     uint64_t image_pixels_{0};
     uint64_t tick_{0}, decode_lookups_{0}, decode_misses_{0}, forced_tokens_{0}, tokens_{0};
     RadixCacheStats prefix_stats_;
+    DiskPrefixCache disk_;
 };
 
 }  // namespace extensa::models::qwen4_moe

@@ -174,6 +174,30 @@ bool test_vulkan_model(extensa::ops::VkIgpuNvfp4& gpu, const char* model_dir, co
             if (!model.save(1, err) || !model.restore(1, err)) return fail("Snapshot copy failed");
         std::printf("Snapshot at %zu tokens: bit-exact PASS, %.2f ms per copy of %.1f MiB\n", half, 1e3 * seconds(start) / 40,
                     double(extensa::models::qwen4_moe::VkLayers::snapshot_bytes()) / (1 << 20));
+
+        // The way through host memory, as for a file. In between, another
+        // sequence uses both banks.
+        using Layers = extensa::models::qwen4_moe::VkLayers;
+        std::vector<uint8_t> state(model.state_bytes()), again(state.size());
+        std::vector<std::vector<uint8_t>> pages((half + Layers::kPageTokens - 1) / Layers::kPageTokens, std::vector<uint8_t>(Layers::page_bytes()));
+        model.reset();
+        if (model.read_state(state, unused) || !feed(all.first(half)) || !model.save(0, err) || !model.read_state(state, err)) return fail("Reading the state failed");
+        for (uint32_t i = 0; i < pages.size(); ++i)
+            if (!model.read_page(i, pages[i], err)) return fail("Reading a page failed");
+        if (model.read_page(uint32_t(pages.size()), pages[0], unused) || model.read_state(std::span(state).first(8), unused)) return fail("Read out of bounds");
+        if (!model.forward(all.subspan(half, n), want, err)) return fail("Forward failed");
+        model.reset();
+        if (!feed(all.last(half)) || !model.save(1, err)) return fail("Other sequence failed");
+        model.reset();
+        if (!feed(all.last(half / 2)) || !model.save(0, err)) return fail("Other sequence failed");
+        if (model.load_state(std::span(state).first(8), unused) || !model.load_state(state, err)) return fail("Loading the state failed");
+        for (uint32_t i = 0; i < pages.size(); ++i)
+            if (!model.load_page(i, pages[i], err)) return fail("Loading a page failed");
+        if (!model.finish_load(all.first(half), err) || model.position() != half || !model.save(0, err) || !model.read_state(again, err) ||
+            !model.forward(all.subspan(half, n), got, err)) return fail("Continuing a loaded state failed");
+        if (again != state || got != want) return fail("The loaded state differs");
+        std::printf("State through host memory: bit-exact PASS, %.1f MiB and %zu pages of %.1f MiB\n", double(state.size()) / (1 << 20),
+                    pages.size(), double(Layers::page_bytes()) / (1 << 20));
     }
 
     // The profile file. A used cache refuses a valid profile with an error, and

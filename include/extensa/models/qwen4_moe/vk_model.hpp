@@ -101,6 +101,14 @@ public:
     bool restore(uint32_t index, std::string& err);
     // False when never saved, or lost because another sequence took its bank.
     bool has_snapshot(uint32_t index) const { return layers_.has_snapshot(index); }
+    // The state right after a save(), to write it to a file, and its way back.
+    // For a sequence of text only: `tokens` is all of it.
+    uint64_t state_bytes() const { return layers_.state_bytes(); }
+    bool read_state(std::span<uint8_t> out, std::string& err);
+    bool read_page(uint32_t page, std::span<uint8_t> out, std::string& err) { return layers_.read_page(page, out, err); }
+    bool load_state(std::span<const uint8_t> state, std::string& err);
+    bool load_page(uint32_t page, std::span<const uint8_t> data, std::string& err) { return layers_.load_page(page, data, err); }
+    bool finish_load(std::span<const int32_t> tokens, std::string& err);
 
     // Uses of each expert, summed over past runs, in the file format of the CUDA
     // engine. Loading one before the first forward() lets preload_experts()

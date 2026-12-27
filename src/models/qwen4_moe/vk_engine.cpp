@@ -183,6 +183,58 @@ bool VkEngine::restore(Snapshot& s, std::string& err) {
     return true;
 }
 
+bool VkEngine::keep_on_disk(const DiskPrefixCacheOptions& options, uint64_t model, uint64_t build, std::string& err) {
+    DiskPrefixCacheContext context;
+    context.model_fingerprint = mix(model ^ mix(build));
+    context.state_bytes = model_.state_bytes();
+    context.kv_page_bytes = VkLayers::page_bytes();
+    return disk_.open(options, context, err);
+}
+
+// Right after save(): what the snapshot holds goes to a file.
+bool VkEngine::write_to_disk(std::string& err) {
+    if (!disk_.enabled() || history_.size() < disk_.min_persist_tokens() || disk_.touch_if_present(history_)) return true;
+    const auto start = std::chrono::steady_clock::now();
+    std::vector<uint8_t> state(size_t(model_.state_bytes()));
+    if (!model_.read_state(state, err)) return false;
+    const std::vector<uint8_t> none;
+    DiskCheckpointMeta meta;
+    meta.tokens = &history_;
+    meta.pos = int32_t(history_.size());
+    meta.state_bytes = &state;
+    meta.dflash_ring_bytes = &none;
+    meta.kv_pages = uint32_t((history_.size() + VkLayers::kPageTokens - 1) / VkLayers::kPageTokens);
+    meta.kv_page_bytes = VkLayers::page_bytes();
+    bool saved = false;
+    const bool ok = disk_.save_streaming(meta, [&](uint32_t page, uint8_t* to, uint64_t bytes, std::string& why) {
+        return model_.read_page(page, {to, size_t(bytes)}, why);
+    }, err, &saved);
+    if (saved) std::fprintf(stderr, "[extensa] system prompt of %zu tokens kept on disk in %.2fs\n", history_.size(),
+                            std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count());
+    return ok;
+}
+
+// Start the sequence with the longest system prompt that `prompt` begins with.
+bool VkEngine::read_from_disk(const std::vector<int32_t>& prompt, std::string& err) {
+    const auto start = std::chrono::steady_clock::now();
+    std::string ignored;
+    reset(ignored);
+    DiskCheckpointHeaderInfo info;
+    const bool ok = disk_.load_longest_prefix_streaming(prompt, false, [&](const DiskCheckpointHeaderInfo& head, std::string& why) {
+        return model_.load_state(head.state_bytes, why);
+    }, [&](uint32_t page, const uint8_t* from, uint64_t bytes, std::string& why) {
+        return model_.load_page(page, {from, size_t(bytes)}, why);
+    }, info, err) && !info.tokens.empty() && model_.finish_load(info.tokens, err);
+    if (!ok) {
+        reset(ignored);
+        return false;
+    }
+    history_ = std::move(info.tokens);
+    std::fprintf(stderr, "[extensa] system prompt of %zu tokens read from disk in %.2fs\n", history_.size(),
+                 std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count());
+    return save(false, err);
+}
+
 bool VkEngine::prefill_cached(const std::vector<int32_t>& prompt, uint32_t& cached, std::string& err,
                               uint32_t sys_prefix_hint, const std::vector<uint32_t>& hints, CancelCheck cancel,
                               bool* cancelled) {
@@ -203,7 +255,19 @@ bool VkEngine::prefill_cached(const std::vector<int32_t>& prompt, uint32_t& cach
         if (s.tokens.size() == sys_prefix_hint) s.used = ++tick_;  // shared by the whole conversation
         if (!best || s.tokens.size() > best->tokens.size()) best = &s;
     }
-    const bool live = usable(history_, logits_valid_);
+    bool live = usable(history_, logits_valid_);
+    if (sys_prefix_hint && disk_.enabled()) {
+        const size_t known = std::max(live ? history_.size() : 0, best ? best->tokens.size() : 0);
+        std::string why;
+        if (known < sys_prefix_hint && disk_.find_longest_prefix_len(prompt) > known) {
+            // On failure everything is read again, as without the file.
+            if (!read_from_disk(prompt, why)) std::fprintf(stderr, "[extensa] system prompt on disk not used: %s\n", why.c_str());
+            if (!healthy()) return err = why, false;
+            forget_lost_snapshots();
+            best = nullptr;
+            live = !history_.empty();
+        }
+    }
     if (!live || (best && best->tokens.size() > history_.size())) {
         if (best ? !restore(*best, err) : !reset(err)) return false;
     }
@@ -217,6 +281,9 @@ bool VkEngine::prefill_cached(const std::vector<int32_t>& prompt, uint32_t& cach
     for (const uint32_t b : bounds) {
         if (b <= history_.size() || b >= prompt.size()) continue;
         if (!advance(prompt, b, false, cancel, cancelled, err) || !save(false, err)) return false;
+        std::string why;
+        if (b == sys_prefix_hint && !write_to_disk(why)) std::fprintf(stderr, "[extensa] system prompt not kept on disk: %s\n", why.c_str());
+        if (!healthy()) return err = why, false;
     }
     return advance(prompt, prompt.size(), true, cancel, cancelled, err) && save(true, err);
 }

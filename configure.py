@@ -566,7 +566,7 @@ def generate_vulkan(args, target_os):
     if args.vulkan:
         targets["extensa"] = ["src/main_vulkan.cpp", "src/tokenizer/tiktoken_bpe.cpp", "src/models/qwen4_moe/vk_engine.cpp",
                               "src/server/http_server.cpp", "src/server/anthropic_protocol.cpp",
-                              "src/server/json_grammar.cpp", "src/server/tool_calling.cpp"] + engine
+                              "src/server/json_grammar.cpp", "src/server/tool_calling.cpp", "src/core/radix_prefix_cache.cpp"] + engine
     binaries = [f"build/{name}{exe}" for name in targets]
     if windows:
         opt = "/Od /Z7" if args.debug else "/O2"
@@ -585,12 +585,12 @@ def generate_vulkan(args, target_os):
                    "src/ops/vk_api.hpp src/ops/vk_igpu_nvfp4_spv.hpp src/ops/vk_router_spv.hpp "
                    "include/extensa/models/qwen4_moe/vk_layers.hpp include/extensa/models/qwen4_moe/vk_model.hpp "
                    "src/models/qwen4_moe/vk_layers_spv.hpp src/core/cache_paths.hpp "
-                   "include/extensa/models/qwen4_moe/vision.hpp")
+                   "include/extensa/models/qwen4_moe/vision.hpp src/extensa.manifest")
         rules = [
             "rule vulkan",
             f"  command = cl.exe /nologo /std:c++20 /utf-8 /EHsc /MP {opt} /W3 /Iinclude "
-            "/D_CRT_SECURE_NO_WARNINGS /DENABLE_EXPERIMENTAL_VK_IGPU=1 /DEXTENSA_NO_CUDA=1 $flags /Fo$objdir/ /Fe$out $in $libs"
-            + (" /link /DEBUG" if args.debug else ""),
+            "/D_CRT_SECURE_NO_WARNINGS /DENABLE_EXPERIMENTAL_VK_IGPU=1 /DEXTENSA_NO_CUDA=1 $flags /Fo$objdir/ /Fe$out $in $libs /link $link"
+            + (" /DEBUG" if args.debug else ""),
         ]
         for (name, sources), binary in zip(targets.items(), binaries):
             objdir = f"build/obj/{name}"
@@ -603,7 +603,8 @@ def generate_vulkan(args, target_os):
                     raise SystemExit("PCRE2 not found: pass --pcre2-dir (see README)")
                 rules += [f'  flags = {"/MT" if use_mt else "/MD"} {"/DPCRE2_STATIC " if static else ""}'
                           f'"/I{_win_join(pcre2, "include")}"'.replace(":", "$:"),
-                          f'  libs = "{_win_join(pcre2, "lib", lib)}" shell32.lib ws2_32.lib'.replace(":", "$:")]
+                          f'  libs = "{_win_join(pcre2, "lib", lib)}" shell32.lib ws2_32.lib'.replace(":", "$:"),
+                          r"  link = /MANIFEST:EMBED /MANIFESTINPUT:src\extensa.manifest"]
         # The optional window needs the C# compiler that ships with Windows.
         net = _win_join(os.environ.get("WINDIR", r"C:\Windows"), "Microsoft.NET", "Framework64", "v4.0.30319")
         if args.vulkan and os.path.isfile(_win_join(net, "csc.exe")):

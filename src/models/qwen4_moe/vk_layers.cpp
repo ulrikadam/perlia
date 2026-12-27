@@ -584,6 +584,23 @@ struct VkLayers::Impl {
 
     uint64_t index_offset() const { return uint64_t(context) * 2 * S::kQsaKvHeads * kKvRowBytes; }
 
+    // The rows of one page in the bank in use, then its index keys, for each
+    // attention layer: f(region, offset in the region, offset in the page, bytes).
+    template <class F>
+    void for_page(uint32_t page, F&& f) const {
+        constexpr uint64_t row = 2 * S::kQsaKvHeads * kKvRowBytes, key = S::kIdxHeadDim * sizeof(float);
+        constexpr uint32_t blocks = kPageTokens / S::kIdxCompressRatio;
+        static_assert(kv_bytes(kPageTokens) <= kUploadBytes);
+        const uint32_t room = std::min(kPageTokens, context - page * kPageTokens);  // the context may end in this page
+        uint64_t at = 0;
+        for (const auto& l : layers) {
+            if (l.kv.empty()) continue;
+            f(l.kv[bank], page * kPageTokens * row, at, room * row);
+            f(l.kv[bank], index_offset() + uint64_t(page) * blocks * key, at + kPageTokens * row, room / S::kIdxCompressRatio * key);
+            at += kPageTokens * row + blocks * key;
+        }
+    }
+
     // `from` is the bank to copy the attention cache of a loaded snapshot from.
     bool copy_snapshot(const Snapshot& s, bool to_snapshot, uint32_t from, std::string& err) {
         if (!begin(err)) return false;
@@ -1641,6 +1658,99 @@ bool VkLayers::load_snapshot(uint32_t index, std::string& err) {
     d.bank = impl_->bank;
     for (auto& l : impl_->layers) l.len = s.len;
     s.bank = impl_->bank;  // the most recent copy outlives the other one
+    return true;
+}
+
+uint64_t VkLayers::state_bytes() const {
+    uint64_t bytes = 0;
+    if (impl_)
+        for (const auto& r : impl_->state_regions()) bytes += r.bytes;
+    return bytes;
+}
+
+bool VkLayers::read_state(std::span<uint8_t> out, std::string& err) {
+    if (!impl_ || !impl_->layers[0].len || impl_->provisional.kept || out.size() != state_bytes()) {
+        err = "no complete sequence state to read";
+        return false;
+    }
+    auto& m = *impl_;
+    for (const auto& r : m.state_regions()) {
+        for (uint64_t at = 0, n; at < r.bytes; at += n) {
+            n = std::min<uint64_t>(m.readback.bytes, r.bytes - at);
+            if (!m.begin(err)) return false;
+            m.barrier();
+            m.copy(r.buf, r.offset + at, m.readback.buf, 0, n);
+            if (!m.flush(err)) return false;
+            std::memcpy(out.data() + at, m.readback.mapped, n);
+        }
+        out = out.subspan(r.bytes);
+    }
+    return true;
+}
+
+bool VkLayers::read_page(uint32_t page, std::span<uint8_t> out, std::string& err) {
+    const uint32_t len = impl_ ? impl_->layers[0].len : 0;
+    if (uint64_t(page) * kPageTokens >= len || out.size() != page_bytes() || impl_->readback.bytes < page_bytes()) {
+        err = "no such page of the attention cache";
+        return false;
+    }
+    auto& m = *impl_;
+    if (!m.begin(err)) return false;
+    m.barrier();
+    m.for_page(page, [&](const Region& r, uint64_t from, uint64_t to, uint64_t n) { m.copy(r.buf, r.offset + from, m.readback.buf, to, n); });
+    if (!m.flush(err)) return false;
+    // Another sequence may have left something after the end of this one.
+    std::ranges::fill(out, uint8_t(0));
+    const uint64_t used = std::min<uint64_t>(kPageTokens, len - page * kPageTokens);
+    bool keys = false;
+    m.for_page(page, [&](const Region&, uint64_t, uint64_t to, uint64_t) {
+        const uint64_t n = keys ? used / S::kIdxCompressRatio * S::kIdxHeadDim * sizeof(float) : used * 2 * S::kQsaKvHeads * kKvRowBytes;
+        std::memcpy(out.data() + to, static_cast<const uint8_t*>(m.readback.mapped) + to, n);
+        keys = !keys;
+    });
+    return true;
+}
+
+bool VkLayers::load_state(std::span<const uint8_t> state, std::string& err) {
+    if (!impl_ || state.size() != state_bytes()) {
+        err = "the saved state has another size";
+        return false;
+    }
+    auto& m = *impl_;
+    m.bank = m.choose_bank(m.bank, 0);
+    m.provisional = {};
+    for (auto& l : m.layers) l.len = 0;
+    for (const auto& r : m.state_regions()) {
+        if (!m.send(r, state.data(), r.bytes, err)) return false;
+        state = state.subspan(r.bytes);
+    }
+    return true;
+}
+
+bool VkLayers::load_page(uint32_t page, std::span<const uint8_t> data, std::string& err) {
+    if (!impl_ || uint64_t(page) * kPageTokens >= impl_->context || data.size() != page_bytes() || impl_->upload.bytes < page_bytes()) {
+        err = "a saved page does not fit the attention cache";
+        return false;
+    }
+    auto& m = *impl_;
+    if (!m.wait(err)) return false;
+    std::memcpy(m.upload.mapped, data.data(), data.size());
+    if (!m.begin(err)) return false;
+    m.barrier();
+    m.for_page(page, [&](const Region& r, uint64_t to, uint64_t from, uint64_t n) { m.copy(m.upload.buf, from, r.buf, r.offset + to, n); });
+    m.barrier();
+    return m.flush(err);
+}
+
+bool VkLayers::finish_load(uint32_t len, std::string& err) {
+    if (!impl_ || !len || len > impl_->context) {
+        err = "the saved state does not fit the context";
+        return false;
+    }
+    auto& d = impl_->drafter;  // it has not seen these tokens, as after a change of bank
+    d.from = d.to = len;
+    d.bank = impl_->bank;
+    for (auto& l : impl_->layers) l.len = len;
     return true;
 }
 

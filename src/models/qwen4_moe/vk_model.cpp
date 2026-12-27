@@ -272,6 +272,26 @@ bool VkModel::restore(uint32_t index, std::string& err) {
     return true;
 }
 
+bool VkModel::read_state(std::span<uint8_t> out, std::string& err) {
+    if (pos_ && place_ == int32_t(pos_)) return layers_.read_state(out, err);
+    err = pos_ ? "a sequence with images cannot go to a file" : "no sequence to read";
+    return false;
+}
+
+bool VkModel::load_state(std::span<const uint8_t> state, std::string& err) {
+    reset();
+    return layers_.load_state(state, err);
+}
+
+bool VkModel::finish_load(std::span<const int32_t> tokens, std::string& err) {
+    if (!layers_.finish_load(uint32_t(tokens.size()), err)) return false;
+    pos_ = uint32_t(tokens.size());
+    place_ = int32_t(pos_);
+    prev1_ = tokens.back();
+    prev2_ = tokens.size() > 1 ? tokens[tokens.size() - 2] : -1;
+    return true;
+}
+
 // Hash each token with its one and two predecessors into 16 table rows. An
 // end-of-text token hides everything before it. Matches compute_ple_row_ids.
 bool VkModel::read_inputs(std::span<const int32_t> tokens, std::span<const float> images, std::string& err) {

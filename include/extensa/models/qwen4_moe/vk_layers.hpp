@@ -167,6 +167,20 @@ public:
     bool save_snapshot(uint32_t index, std::string& err);
     bool load_snapshot(uint32_t index, std::string& err);
     bool has_snapshot(uint32_t index) const;
+
+    // The same state in host memory, to keep it in a file: the recurrent part,
+    // then the attention cache in pages of kPageTokens tokens. What a page has
+    // beyond the sequence is zero. The state is that of the last save_snapshot()
+    // or load_snapshot(). To bring it back, load the recurrent part, then every
+    // page. The sequence is empty until finish_load().
+    static constexpr uint32_t kPageTokens = 1024;
+    static constexpr uint64_t page_bytes() { return kv_bytes(kPageTokens); }
+    uint64_t state_bytes() const;
+    bool read_state(std::span<uint8_t> out, std::string& err);
+    bool read_page(uint32_t page, std::span<uint8_t> out, std::string& err);
+    bool load_state(std::span<const uint8_t> state, std::string& err);
+    bool load_page(uint32_t page, std::span<const uint8_t> data, std::string& err);
+    bool finish_load(uint32_t len, std::string& err);
     uint32_t context() const;
 
     bool healthy() const;  // false once a GPU submission has failed
