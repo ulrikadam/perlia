@@ -1015,7 +1015,8 @@
               </StackPanel>
             </DockPanel>
             <DockPanel Margin="0,0,0,16">
-              <Button x:Name="UpdateButton" DockPanel.Dock="Right" Content="Chercher maintenant" Margin="16,0,0,0"/>
+              <Button x:Name="UpdateButton" DockPanel.Dock="Right" Content="Chercher maintenant" Margin="8,0,0,0"/>
+              <Button x:Name="NewsAgainButton" DockPanel.Dock="Right" Content="Nouveautés" Style="{StaticResource Quiet}" Margin="16,0,0,0"/>
               <TextBlock x:Name="UpdateNote" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
             </DockPanel>
           </StackPanel>
@@ -1265,6 +1266,19 @@
       </StackPanel>
       </ScrollViewer>
     </DockPanel>
+
+    <!-- What is new, after an update: see News.cs. -->
+    <ScrollViewer x:Name="NewsPage" Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
+      <StackPanel MaxWidth="820" Margin="28,26,28,32">
+        <TextBlock Text="Nouveautés" Style="{StaticResource PageTitle}"/>
+        <TextBlock x:Name="NewsHint" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+        <StackPanel x:Name="NewsList"/>
+        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+          <Button x:Name="NewsGoButton" Style="{StaticResource Primary}"/>
+          <Button x:Name="NewsOlderButton" Content="Versions précédentes" ToolTip="Sur GitHub" Style="{StaticResource Quiet}" Margin="8,0,0,0"/>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
 
     <ScrollViewer x:Name="HelpPage" Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
       <StackPanel MaxWidth="820" Margin="28,26,28,32">

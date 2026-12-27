@@ -84,7 +84,7 @@ A photo, an illustration, a poster: Perlia creates it on your graphics card, in 
 | 🔎 **Find a chat again** | Chats are saved. You can reopen them, search them for a word, correct a question or redo an answer. |
 | 📌 **Keep it at hand** | If you like, Perlia opens with Windows and stays near the clock when you close its window. It uses the graphics card only when needed, then releases it after a delay you choose. |
 | 🌍 **In your language** | English, French, Dutch, German and Spanish. Light or dark theme. |
-| 🔄 **Stay up to date** | When a new version comes out, one button installs it and reopens the window. Nothing is installed without your click. |
+| 🔄 **Stay up to date** | When a new version comes out, one button installs it and reopens the window on what is new. Nothing is installed without your click. |
 
 ### Look behind the scenes
 

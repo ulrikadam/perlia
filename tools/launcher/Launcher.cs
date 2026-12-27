@@ -30,7 +30,7 @@ using Path = System.IO.Path;
 
 [assembly: AssemblyTitle("Perlia")]
 [assembly: AssemblyProduct("Perlia")]
-[assembly: AssemblyVersion("0.8.0.0")]  // also the version of the installer
+[assembly: AssemblyVersion("0.9.0.0")]  // also the version of the installer
 
     // A group of processes that Windows ends with this program, or when the group is closed.
     sealed class Job : IDisposable
@@ -532,6 +532,7 @@ namespace Perlia
             contextBox.SelectionChanged += (s, e) => showAddress();
             temperatureSlider.Value = 1;  // so that loading 0 also raises the event
             WireTray();
+            WireNews();
             LoadSettings();
             ApplyTheme();
 
@@ -871,6 +872,7 @@ namespace Perlia
             if (!Painter.Ready(picturePlace) && !Painter.Begun(picturePlace)) picturePlace = Painter.Find(model);  // from an earlier installation, perhaps
             ShowPictures();
             trayTold = get("traytold", "") == "yes";
+            if (!Version.TryParse(get("seen", ""), out newsSeen)) newsSeen = saved.Count == 0 ? Update.Current : News.Before;  // nothing is new in a first installation
             traySwitch.IsChecked = get("tray", "") == "on";
             skillsOff.UnionWith(get("skillsoff", "").Split(',').Where(n => n.Length > 0));
         }
@@ -891,7 +893,7 @@ namespace Perlia
                     "pictures=" + (picturesOn ? "on" : "off"), "pictureplace=" + picturePlace,
                     "aloud=" + Value(aloudBox), "voice=" + Value(voiceBox), "speed=" + Value(speedBox),
                     "backstage=" + (backstageOpen ? "on" : "off"), "folded=" + FoldedSections,
-                    "tray=" + (traySwitch.IsChecked == true ? "on" : "off"), "traytold=" + (trayTold ? "yes" : "no")
+                    "tray=" + (traySwitch.IsChecked == true ? "on" : "off"), "traytold=" + (trayTold ? "yes" : "no"), "seen=" + newsSeen
                 });
             }
             catch (IOException) { }
@@ -1714,7 +1716,7 @@ namespace Perlia
 
         void ShowPage(string shown)
         {
-            foreach (var name in new[] { "Chat", "Extensions", "Settings", "Help", "Log" })
+            foreach (var name in new[] { "Chat", "Extensions", "Settings", "Help", "Log", "News" })
                 Find<FrameworkElement>(name + "Page").Visibility = name == shown ? Visibility.Visible : Visibility.Collapsed;
             ShowBackstage();
         }

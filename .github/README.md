@@ -84,7 +84,7 @@ Une photo, une illustration, une affiche : Perlia la crée sur votre carte grap
 | 🔎 **Retrouver une discussion** | Elles sont enregistrées. On peut les rouvrir, y chercher un mot, corriger une question ou refaire une réponse. |
 | 📌 **Le garder sous la main** | Si vous le voulez, Perlia s’ouvre avec Windows et reste près de l’horloge quand vous fermez sa fenêtre. Il n’occupe la carte graphique que s’il sert, puis la libère après un délai que vous choisissez. |
 | 🌍 **Dans votre langue** | Français, anglais, néerlandais, allemand et espagnol. Thème clair ou sombre. |
-| 🔄 **Rester à jour** | Quand une nouvelle version paraît, un bouton l’installe et rouvre la fenêtre. Rien ne s’installe sans votre clic. |
+| 🔄 **Rester à jour** | Quand une nouvelle version paraît, un bouton l’installe et rouvre la fenêtre sur ce qui a changé. Rien ne s’installe sans votre clic. |
 
 ### Voir les coulisses
 

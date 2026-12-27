@@ -5167,6 +5167,80 @@ nl Het beeldmodel is gedownload.
 de Das Bildmodell ist heruntergeladen.
 es El modelo de imagen se ha descargado.
 
+# ---- News.cs ----
+
+fr Des photos, des illustrations et des affiches
+en Photos, illustrations and posters
+nl Foto’s, illustraties en posters
+de Fotos, Illustrationen und Plakate
+es Fotos, ilustraciones y carteles
+
+fr Demandez par exemple « Fais-moi une photo d’un phare au coucher du soleil ». Il faut d’abord télécharger un modèle de 6,2 Go, une seule fois.
+en Ask for example “Make me a photo of a lighthouse at sunset”. You first need to download a 6.2 GB model, only once.
+nl Vraag bijvoorbeeld: ‘Maak een foto van een vuurtoren bij zonsondergang’. Je moet eerst een model van 6,2 GB downloaden, één keer.
+de Schreiben Sie zum Beispiel „Mach mir ein Foto von einem Leuchtturm bei Sonnenuntergang“. Zuerst muss ein Modell von 6,2 GB heruntergeladen werden, nur einmal.
+es Pide por ejemplo «Hazme una foto de un faro al atardecer». Primero hay que descargar un modelo de 6,2 GB, una sola vez.
+
+fr Perlia sous la main
+en Perlia at hand
+nl Perlia bij de hand
+de Perlia griffbereit
+es Perlia a mano
+
+fr Il peut s’ouvrir avec Windows et rester près de l’horloge quand vous fermez sa fenêtre. C’est à vous de l’activer.
+en It can open with Windows and stay near the clock when you close its window. It is up to you to turn this on.
+nl Het kan met Windows openen en bij de klok blijven als je het venster sluit. Je zet dit zelf aan.
+de Es kann mit Windows starten und neben der Uhr bleiben, wenn Sie das Fenster schließen. Sie schalten das selbst ein.
+es Puede abrirse con Windows y quedarse junto al reloj cuando cierras su ventana. Tú decides si lo activas.
+
+fr Des réglages plus clairs
+en Clearer settings
+nl Duidelijkere instellingen
+de Übersichtlichere Einstellungen
+es Ajustes más claros
+
+fr Ils sont rangés par thème. Le petit « i » à côté d’un titre en dit plus.
+en They are sorted by subject. The small “i” next to a title tells you more.
+nl Ze zijn per onderwerp geordend. De kleine ‘i’ naast een titel vertelt je meer.
+de Sie sind nach Themen geordnet. Das kleine „i“ neben einem Titel verrät mehr.
+es Están ordenados por temas. La pequeña «i» junto a un título explica más.
+
+fr Version {0}
+en Version {0}
+nl Versie {0}
+de Version {0}
+es Versión {0}
+
+fr Perlia vient d’être mis à jour. Vos discussions et vos réglages sont toujours là. Pour relire cette page : Réglages, « Général ».
+en Perlia has just been updated. Your chats and your settings are still here. To read this page again: Settings, “General”.
+nl Perlia is zojuist bijgewerkt. Je gesprekken en je instellingen zijn er nog. Wil je deze pagina opnieuw lezen: Instellingen, ‘Algemeen’.
+de Perlia wurde gerade aktualisiert. Ihre Chats und Ihre Einstellungen sind noch da. Diese Seite finden Sie wieder unter Einstellungen, „Allgemein“.
+es Perlia se acaba de actualizar. Tus conversaciones y tus ajustes siguen aquí. Para volver a leer esta página: Ajustes, «General».
+
+fr Cette page s’ouvre après chaque mise à jour.
+en This page opens after each update.
+nl Deze pagina opent na elke update.
+de Diese Seite öffnet sich nach jedem Update.
+es Esta página se abre después de cada actualización.
+
+fr Commencer
+en Get started
+nl Beginnen
+de Loslegen
+es Empezar
+
+fr Retour
+en Back
+nl Terug
+de Zurück
+es Volver
+
+fr Voir le réglage
+en See the setting
+nl Instelling bekijken
+de Einstellung ansehen
+es Ver el ajuste
+
 # ---- Launcher.xaml ----
 
 fr Renommer ou supprimer
@@ -6194,6 +6268,18 @@ en What’s new
 nl Wat is er nieuw
 de Neuerungen
 es Novedades
+
+fr Versions précédentes
+en Earlier versions
+nl Eerdere versies
+de Frühere Versionen
+es Versiones anteriores
+
+fr Sur GitHub
+en On GitHub
+nl Op GitHub
+de Auf GitHub
+es En GitHub
 
 fr Ce qui change, sur GitHub
 en What changes, on GitHub

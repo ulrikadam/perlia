@@ -1,0 +1,99 @@
+// What is new, told in the window when it opens after an update, and again from the settings.
+// Each release adds its news at the top of All(), in a few words for the user, with the place to try them.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace Perlia
+{
+    sealed class News
+    {
+        public Version Version;
+        public string Icon, Title, Text, Setting;  // Setting: the subject of the settings that holds it
+
+        static News Of(string version, string icon, string title, string text, string setting)
+        {
+            return new News { Version = new Version(version), Icon = icon, Title = title, Text = text, Setting = setting };
+        }
+
+        // The last version whose program did not note which news were shown.
+        public static readonly Version Before = new Version(0, 8, 0);
+
+        public static IEnumerable<News> All()
+        {
+            if (Painter.Possible)
+                yield return Of("0.9.0", "\uEB9F", Lang.T("Des photos, des illustrations et des affiches"),
+                                Lang.T("Demandez par exemple « Fais-moi une photo d’un phare au coucher du soleil ». Il faut d’abord télécharger un modèle de 6,2 Go, une seule fois."), "Pictures");
+            yield return Of("0.9.0", "\uE840", Lang.T("Perlia sous la main"),
+                            Lang.T("Il peut s’ouvrir avec Windows et rester près de l’horloge quand vous fermez sa fenêtre. C’est à vous de l’activer."), "General");
+            yield return Of("0.9.0", "\uE713", Lang.T("Des réglages plus clairs"),
+                            Lang.T("Ils sont rangés par thème. Le petit « i » à côté d’un titre en dit plus."), "General");
+        }
+    }
+
+    sealed partial class Launcher
+    {
+        Version newsSeen;  // the news up to this version were shown
+
+        void WireNews()
+        {
+            Find<Button>("NewsAgainButton").Click += (s, e) => ShowNews(false);
+            Find<Button>("NewsGoButton").Click += (s, e) => Find<RadioButton>((string)((Button)s).Tag).IsChecked = true;
+            Find<Button>("NewsOlderButton").Click += (s, e) => OpenPage(Update.Project + "/releases");
+            window.Loaded += (s, e) => { if (News.All().Any(Unseen)) ShowNews(true); };  // also when it opens long after Perlia
+        }
+
+        bool Unseen(News news) { return news.Version > newsSeen && news.Version <= Update.Current; }
+
+        void ShowNews(bool updated)
+        {
+            var told = News.All().Where(n => updated ? Unseen(n) : n.Version <= Update.Current).ToList();
+            var list = Find<StackPanel>("NewsList");
+            list.Children.Clear();
+            foreach (var version in told.GroupBy(n => n.Version))
+            {
+                list.Children.Add(new TextBlock { Text = Lang.T("Version {0}", version.Key), Style = (Style)window.FindResource("SectionTitle"), Margin = new Thickness(0, 24, 0, 0) });
+                var rows = new StackPanel();
+                foreach (var news in version)
+                {
+                    if (rows.Children.Count > 0) rows.Children.Add(new Border { Style = (Style)window.FindResource("Rule") });
+                    rows.Children.Add(NewsRow(news));
+                }
+                list.Children.Add(new Border { Child = rows, Style = (Style)window.FindResource("Card") });
+            }
+            Find<TextBlock>("NewsHint").Text = updated ? Lang.T("Perlia vient d’être mis à jour. Vos discussions et vos réglages sont toujours là. Pour relire cette page : Réglages, « Général ».")
+                                                       : Lang.T("Cette page s’ouvre après chaque mise à jour.");
+            var go = Find<Button>("NewsGoButton");
+            go.Content = updated ? Lang.T("Commencer") : Lang.T("Retour");
+            go.Tag = updated ? "ChatNav" : "SettingsNav";
+            foreach (var name in new[] { "Chat", "Extensions", "Settings", "Help", "Log" }) Find<RadioButton>(name + "Nav").IsChecked = false;  // so that each of them can be chosen
+            ShowPage("News");
+            Find<ScrollViewer>("NewsPage").ScrollToTop();
+            go.Focus();
+            if (!updated) return;
+            newsSeen = Update.Current;
+            SaveSettings();
+        }
+
+        FrameworkElement NewsRow(News news)
+        {
+            var row = new DockPanel { Style = (Style)window.FindResource("Row") };
+            var icon = new TextBlock { Text = news.Icon, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 20, Width = 38, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 0, 0) };
+            icon.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
+            row.Children.Add(icon);
+            var open = new Button { Content = Lang.T("Voir le réglage"), Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            System.Windows.Automation.AutomationProperties.SetHelpText(open, news.Title);  // several buttons have the same name
+            open.Click += (s, e) => { Find<RadioButton>(news.Setting + "Tab").IsChecked = true; Find<RadioButton>("SettingsNav").IsChecked = true; };
+            DockPanel.SetDock(open, Dock.Right);
+            row.Children.Add(open);
+            var text = new StackPanel();
+            text.Children.Add(new TextBlock { Text = news.Title, Style = (Style)window.FindResource("Name") });
+            text.Children.Add(new TextBlock { Text = news.Text, Style = (Style)window.FindResource("Hint") });
+            row.Children.Add(text);
+            return row;
+        }
+    }
+}
