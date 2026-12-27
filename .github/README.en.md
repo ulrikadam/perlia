@@ -38,13 +38,24 @@ Recorded on a Radeon RX 7800 XT 16 GB, not sped up.
 
 ### Give it a folder
 
-The model tidies, renames, corrects and creates files, including Word and Excel. **It shows every change and waits for your approval.** Any change can be undone. It can neither delete a file nor start a program.
+The model tidies, renames, corrects and creates files, including Word and Excel. **It shows every change and waits for your approval.** Any change can be undone. It cannot delete a file.
 
 **The web pages it writes are tried out.** After your approval, Perlia opens the page in a hidden browser, without Internet, clicks the buttons and presses the keys. The model gets the errors found and can suggest a fix. You can turn this off in Settings.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/perlia-folder-en-dark.png">
   <img src="../assets/perlia-folder-en-light.png" alt="Perlia asks for approval before changing a budget file, with removed lines in red and added lines in green" width="100%">
+</picture>
+
+### Have it analyze a table
+
+Attach an Excel workbook or a CSV file and ask your question. Instead of calculating in its head, the model writes a small Python program, runs it, and answers with a chart if you want one. In an open folder, it can also rename photos after their date, combine several workbooks or make a PDF.
+
+**These programs run in a closed box of Windows**, without Internet and without access to your files. They work on copies, and you see the changes before you accept them. Python is downloaded once (53 MB) if you turn it on in Settings.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/perlia-calculation-en-dark.png">
+  <img src="../assets/perlia-calculation-en-light.png" alt="A chart of sales by month drawn by Perlia from a CSV file, with two sentences on how they changed" width="100%">
 </picture>
 
 ### Search the web, with sources
@@ -118,7 +129,7 @@ A panel on the right of the window, which you can fold away, shows what the mode
 | **System** | Windows 11 |
 | **Graphics card** | Vulkan 1.3 with an up-to-date driver, at least 8 GB of memory, 16 GB recommended |
 | **RAM** | 16 GB |
-| **Disk** | An SSD, with about 47 GB free for the model and its DFlash2 accelerator, 6.2 GB for pictures and 0.4 GB for dictation |
+| **Disk** | An SSD, with about 47 GB free for the model and its DFlash2 accelerator, 6.2 GB for pictures, 0.4 GB for dictation and 0.2 GB for calculations |
 
 Before downloading the model, Perlia tests the card and warns you if it is not suitable.
 
@@ -144,11 +155,12 @@ Perlia keeps on the disk the instructions that the engine has already read. From
 
 ## Your data
 
-- **On the PC.** The model is downloaded once, from Hugging Face, and so are the dictation and image models if you use them. After that, without web search or an MCP connection, your chats do not leave the PC.
+- **On the PC.** The model is downloaded once, from Hugging Face, and so are the dictation and image models if you use them. Python comes from python.org and pypi.org if you turn on calculations. After that, without web search or an MCP connection, your chats do not leave the PC.
 - **New versions.** When it opens, Perlia only asks GitHub whether there is one, which you can turn off in Settings. Like any website, GitHub then sees your Internet address.
 - **Web search.** If you turn it on, the words searched for and the addresses read go to the Parallel service (parallel.ai) and are shown above the answer.
 - **MCP connections.** A connection receives what the window shows you before you approve, or above the answer in automatic mode. If it is a program, it has the same rights as you on the PC.
 - **Google services.** The model reads your emails and files on this PC. Google only sees the requests, such as a search in your emails. The access key is kept encrypted on the PC, and “Sign out” deletes it.
+- **Programs of the model.** They run separately, without Internet, and only receive the attached documents and a copy of the open folder. The copies are erased at the end of the answer.
 - **Your chats** are kept unencrypted in `%LOCALAPPDATA%\perlia`.
 - **Instructions read.** To answer sooner after a start, Perlia also keeps in that folder what the engine has read of its instructions (512 MB at most), with the name of the open folder and the list of tools, but no chats. A setting turns this off and erases these files.
 

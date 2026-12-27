@@ -38,13 +38,24 @@ Filmé sur une Radeon RX 7800 XT 16 Go, sans accélération de l’image.
 
 ### Lui confier un dossier
 
-Le modèle range, renomme, corrige et crée des fichiers, Word et Excel compris. **Il montre chaque changement et attend votre accord.** Tout changement peut être annulé. Il ne peut ni supprimer un fichier, ni lancer un programme.
+Le modèle range, renomme, corrige et crée des fichiers, Word et Excel compris. **Il montre chaque changement et attend votre accord.** Tout changement peut être annulé. Il ne peut pas supprimer un fichier.
 
 **Les pages web qu’il écrit sont essayées.** Après votre accord, Perlia ouvre la page dans un navigateur caché, sans Internet, clique sur les boutons et appuie sur les touches. Le modèle reçoit les erreurs trouvées et peut proposer une correction. Cet essai se désactive dans Réglages.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/perlia-dossier-fr-dark.png">
   <img src="../assets/perlia-dossier-fr-light.png" alt="Perlia demande l’accord pour deux changements dans un fichier de budget, avec les lignes retirées en rouge et ajoutées en vert" width="100%">
+</picture>
+
+### Lui faire analyser un tableau
+
+Joignez un classeur Excel ou un fichier CSV et posez votre question. Au lieu de calculer de tête, le modèle écrit un petit programme Python, le lance et répond avec un graphique si vous en voulez un. Dans un dossier ouvert, il peut aussi renommer des photos d’après leur date, réunir plusieurs classeurs ou faire un PDF.
+
+**Ces programmes tournent dans une boîte fermée de Windows**, sans Internet et sans accès à vos fichiers. Ils travaillent sur des copies, et vous voyez les changements avant de les accepter. Python se télécharge une seule fois (53 Mo) si vous l’activez dans Réglages.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/perlia-calcul-fr-dark.png">
+  <img src="../assets/perlia-calcul-fr-light.png" alt="Un graphique des ventes par mois tracé par Perlia à partir d’un fichier CSV, avec le meilleur mois et son écart avec le plus faible" width="100%">
 </picture>
 
 ### Chercher sur le web, avec les sources
@@ -118,7 +129,7 @@ Un panneau dépliable, à droite de la fenêtre, montre ce que fait le modèle 
 | **Système** | Windows 11 |
 | **Carte graphique** | Vulkan 1.3 avec un pilote à jour, 8 Go de mémoire au moins, 16 Go conseillés |
 | **Mémoire vive** | 16 Go |
-| **Disque** | Un SSD, avec environ 47 Go libres pour le modèle et son accélération DFlash2, 6,2 Go pour les images et 0,4 Go pour la dictée |
+| **Disque** | Un SSD, avec environ 47 Go libres pour le modèle et son accélération DFlash2, 6,2 Go pour les images, 0,4 Go pour la dictée et 0,2 Go pour les calculs |
 
 Avant de télécharger le modèle, Perlia essaie la carte et prévient si elle ne convient pas.
 
@@ -144,11 +155,12 @@ Perlia garde sur le disque les consignes que le moteur a déjà lues. À partir 
 
 ## Vos données
 
-- **Sur le PC.** Le modèle est téléchargé une seule fois, depuis Hugging Face, comme ceux de la dictée et des images si vous les utilisez. Ensuite, sans la recherche web ni connexion MCP, vos discussions ne quittent pas le PC.
+- **Sur le PC.** Le modèle est téléchargé une seule fois, depuis Hugging Face, comme ceux de la dictée et des images si vous les utilisez. Python vient de python.org et de pypi.org si vous activez les calculs. Ensuite, sans la recherche web ni connexion MCP, vos discussions ne quittent pas le PC.
 - **Nouvelle version.** À son ouverture, Perlia demande seulement à GitHub s’il en existe une, ce qui se désactive dans Réglages. Comme tout site, GitHub voit alors votre adresse Internet.
 - **Recherche web.** Si vous l’activez, les mots cherchés et les adresses lues partent vers le service Parallel (parallel.ai) et s’affichent au-dessus de la réponse.
 - **Connexions MCP.** Une connexion reçoit ce que la fenêtre vous montre avant votre accord, ou au-dessus de la réponse en mode automatique. Si c’est un programme, il a les mêmes droits que vous sur le PC.
 - **Services Google.** Le modèle lit vos mails et vos fichiers sur ce PC. Google voit seulement les demandes, comme une recherche dans vos mails. La clé d’accès est gardée chiffrée sur le PC, et « Se déconnecter » l’efface.
+- **Programmes du modèle.** Ils tournent à part, sans Internet, et ne reçoivent que les documents joints et une copie du dossier ouvert. Les copies s’effacent à la fin de la réponse.
 - **Vos discussions** sont gardées sans chiffrement dans `%LOCALAPPDATA%\perlia`.
 - **Consignes lues.** Pour répondre plus vite après un démarrage, Perlia garde aussi dans ce dossier ce que le moteur a lu de ses consignes (512 Mo au plus), avec le nom du dossier ouvert et la liste des outils, mais aucune discussion. Un réglage permet de s’en passer et d’effacer ces fichiers.
 
