@@ -245,6 +245,7 @@ namespace Perlia
         public Sent Sent;           // with its last answer, null if the engine has not answered since the program started
         public readonly HashSet<string> Trusted = new HashSet<string>();  // tools of extensions allowed for the whole discussion, until the program closes
         public StackPanel Panel;  // the messages on screen, null while another discussion is open
+        public Form Form;         // the questions of the model that wait for an answer, null if there are none
         public RadioButton Row;   // null before the first question
     }
 
@@ -1531,6 +1532,11 @@ namespace Perlia
                 var work = (Get(saved, "work") as IList ?? new object[0]).Cast<object>().Where(w => Get(w, "shown") is string).ToList();
                 if (work.Count > 0) message["work"] = work;
                 if (Get(saved, "figures") != null) message["figures"] = Get(saved, "figures");
+                if (Get(saved, "asked") is IList && Get(saved, "start") is string)
+                {
+                    message["asked"] = Get(saved, "asked");
+                    message["start"] = Get(saved, "start");
+                }
                 if (Get(saved, "time") is string) message["time"] = Get(saved, "time");
                 if (Get(saved, "summary") is string) message["summary"] = Get(saved, "summary");
                 if (Equals(Get(saved, "keeps"), true)) message["keeps"] = true;
@@ -1765,6 +1771,7 @@ namespace Perlia
         void ShowMessages(Chat chat)
         {
             chat.Panel.Children.Clear();
+            chat.Form = null;
             foreach (var message in chat.Messages)
             {
                 if ((string)message["role"] == "user") { AddQuestion(chat, message); continue; }
@@ -1773,7 +1780,10 @@ namespace Perlia
                 foreach (var step in steps ?? new object[0]) AddStep(trail, (string)Get(step, "shown"));
                 AddWorks(chat, trail, Work(message));
                 AddUndoAll(chat, trail, message);
-                Render(chat, AddAnswer(chat.Panel), (string)message["content"], steps != null, true);
+                var document = AddAnswer(chat.Panel);
+                bool asks = Asks(message) && message == chat.Messages.Last();
+                Render(chat, document, (string)message[asks ? "start" : "content"], steps != null, true);
+                if (asks) AddForm(chat, message, document);
                 AddEnd(chat, chat.Panel, message);
             }
             ShowSummary(chat);
@@ -3247,12 +3257,18 @@ namespace Perlia
                 if (links.Children.Count > 0) panel.Children.Add(links);
             }
             var actions = new WrapPanel { Margin = new Thickness(-9, 0, 0, 0) };
+            // The button above a long code is out of sight once it is written.
+            var page = Regex.Matches(alone, @"^```[^\n]*\n(.*?)^```", RegexOptions.Singleline | RegexOptions.Multiline).Cast<Match>().Select(m => m.Groups[1].Value).LastOrDefault(code => IsPage(code.Split('\n')));
+            if (page != null) AddSave(actions, Lang.T("Enregistrer la page"), chat, page).SetResourceReference(Control.ForegroundProperty, "Accent");
             var copy = new Button { Content = Lang.T("Copier la réponse"), Style = (Style)window.FindResource("Quiet") };
             copy.Click += (s, e) => Copy(copy, text);
             actions.Children.Add(copy);
             AddListen(actions, message);
-            var word = AddAction(actions, Lang.T("Enregistrer en Word"), Lang.T("Enregistrer la réponse dans un document Word"));
-            word.Click += (s, e) => Export(word, chat, ".docx", () => Word.Write(alone + (used.Count > 0 ? "\n\n## " + Lang.T("Sources") : ""), used));
+            if (!Asks(message))
+            {
+                var word = AddAction(actions, Lang.T("Enregistrer en Word"), Lang.T("Enregistrer la réponse dans un document Word"));
+                word.Click += (s, e) => Export(word, chat, ".docx", () => Word.Write(alone + (used.Count > 0 ? "\n\n## " + Lang.T("Sources") : ""), used));
+            }
             if (Excel.HasTable(alone))
             {
                 var excel = AddAction(actions, Lang.T("Enregistrer en Excel"), Lang.T("Enregistrer les tableaux de la réponse dans un classeur Excel"));
@@ -3342,7 +3358,7 @@ namespace Perlia
         // disk, and uses it again as long as they are the same.
         string Rules(bool web, string folder, Extras extras)
         {
-            return Lang.T("L’application note la date et l’heure de chaque question, celles de ce PC (UTC{0}). Elles sont exactes : la dernière note donne le moment présent. Si on te demande le jour ou l’heure, donne-les en une phrase, sans dire d’où ils viennent. Sinon, n’en parle que si c’est utile.", DateTime.Now.ToString("zzz", Invariant)) + " " + Honesty + " " + DrawingRules + " " + PictureRules(folder) + " " + PythonRules(folder) +
+            return Lang.T("L’application note la date et l’heure de chaque question, celles de ce PC (UTC{0}). Elles sont exactes : la dernière note donne le moment présent. Si on te demande le jour ou l’heure, donne-les en une phrase, sans dire d’où ils viennent. Sinon, n’en parle que si c’est utile.", DateTime.Now.ToString("zzz", Invariant)) + " " + Honesty + " " + DrawingRules + " " + PictureRules(folder) + " " + PythonRules(folder) + " " + AskRules(folder) +
                 (folder != null ? " " + WorkRules(folder) : "") + (web ? (folder != null ? "\n\n" : " ") + WebRules() : "") + string.Concat(extras.Rules.Select(rule => "\n\n" + rule)) +
                 " " + Lang.T("Réponds dans la langue de la question.");
         }
@@ -3718,6 +3734,7 @@ namespace Perlia
         async void Send()
         {
             var chat = current;
+            TakeAnswers(chat);
             if (Automatic(chat))
             {
                 // The question waits in its box, where the user may change it meanwhile. It is asked even if the summary failed.
@@ -3757,6 +3774,7 @@ namespace Perlia
             chat.Messages.RemoveRange(at, replaced.Count);
             if (replaced.Count > 0) ShowMessages(chat);
             HideDone(chat);
+            if (chat.Form != null) chat.Form.Close();
             var question = message == null ? null : (string)message["content"];
             if (message != null) chat.Messages.Add(message);
             chat.Updated = DateTime.Now;
@@ -3796,6 +3814,7 @@ namespace Perlia
                 {
                     if (reply.Calls.Count > 0 && reply.Calls.Last().Name == "write_file") wait(Lang.T("Rédaction du fichier…"));
                     else if (reply.Calls.Count > 0 && reply.Calls.Last().Name == "create_image") wait(Lang.T("L’image se prépare…"));
+                    else if (reply.Calls.Count > 0 && reply.Calls.Last().Name == "ask_user") wait(Lang.T("Préparation des questions…"));
                     else if (reply.Calls.Count > 0 && reply.Calls.Last().Name == "run_python") wait(Lang.T("Rédaction du programme…"));
                     else if (reply.Reasoning.Length > 0) wait(Lang.T("Réflexion en cours…"));
                     return;
@@ -3806,7 +3825,8 @@ namespace Perlia
                 if (following && !Dictating) Read(reply.Text.ToString(), false);
                 sinceRender.Restart();
             };
-            string error = null;
+            string error = null, start = null;
+            List<object> questions = null;  // that end the answer, and the text before them: see Questions.cs
             bool started = true, stuck = false;
             int pictures = PicturesLeft(chat) / 2048;  // that the model may still look at in the folder, full-size ones
             if (!engine.Running) StartEngine();
@@ -3921,6 +3941,13 @@ namespace Perlia
                             try { changes[i] = await Task.Run(() => Prepare(work, call, arguments)); }
                             catch (FileProblem problem) { results[i] = Lang.T("Changement impossible : {0}.", problem.Message); }
                         }
+                        else if (call.Name == "ask_user")
+                        {
+                            bool again = Answers(chat);
+                            questions = again ? null : Asked(arguments);
+                            results[i] = again ? Lang.T("Questions refusées : l’utilisateur vient de répondre aux tiennes. Fais le travail maintenant, et décide toi-même du reste.")
+                                       : questions == null ? Lang.T("Questions refusées : il faut au moins deux choix pour chacune.") : "";
+                        }
                         else if (call.Name == "create_image" && Paints)
                         {
                             results[i] = await Paint(chat, arguments, trail, done, wait, cancel.Token);
@@ -3954,6 +3981,12 @@ namespace Perlia
                         if (results[i] != null) room -= Math.Max(results[i].Length, Documents.Tokens(results[i], int.MaxValue, out end) * 5 / 2);
                     }
                     if (changes.Count > 0) await settle();
+                    if (questions != null)
+                    {
+                        start = asked.Text.ToString().Trim();
+                        reply.Text.Append(AskedText(start, questions));
+                        break;
+                    }
                     room -= asked.Calls.Sum(c => c.Arguments.Length);
                     if (round == most - 1) results[results.Length - 1] += Lang.T("\n\nC’était la dernière étape possible. Rédige maintenant ta réponse avec ce que tu as, sans appeler d’outil.");
                     messages.Add(Calling(asked.Calls, asked));
@@ -3981,7 +4014,7 @@ namespace Perlia
             StopAhead();  // the engine has read other things since
             if (inputBox.Text.Length > 0) ReadAheadSoon();
             chat.Row.Tag = null;
-            if (hidden && !cancel.IsCancellationRequested) CallUser(error == null ? Lang.T("Votre réponse est prête.") : Lang.T("La réponse s’est arrêtée."));
+            if (hidden && !cancel.IsCancellationRequested) CallUser(questions != null ? Lang.T("Le modèle attend votre réponse.") : error == null ? Lang.T("Votre réponse est prête.") : Lang.T("La réponse s’est arrêtée."));
 
             bool atEnd = chat == current && AtEnd();
             string note = null, unsaved = null;
@@ -3990,11 +4023,17 @@ namespace Perlia
             if (answer.Length == 0 && done.Any(Lasting)) answer = Unfinished(done);
             if (answer.Length > 0)
             {
-                Render(chat, document, answer, web, true);
                 chat.Messages.Add(Message("assistant", answer));
+                if (questions != null)
+                {
+                    chat.Messages.Last()["asked"] = questions;
+                    chat.Messages.Last()["start"] = start;
+                }
+                Render(chat, document, questions != null ? start : answer, web, true);
                 if (web) chat.Messages.Last()["web"] = steps;
                 if (done.Count > 0) chat.Messages.Last()["work"] = done;
                 if (measured.Known) chat.Messages.Last()["figures"] = measured.Save();
+                if (questions != null) AddForm(chat, chat.Messages.Last(), document);
                 AddUndoAll(chat, trail, chat.Messages.Last());
                 if (replaced.Count > 0)
                 {
@@ -4101,7 +4140,7 @@ namespace Perlia
                     var code = new List<string>();
                     for (i++; i < lines.Length && !end.IsMatch(lines[i]); i++) code.Add(margin.Replace(lines[i], ""));
                     var language = fence.Groups[3].Value;
-                    blocks.Add(Drawing.Starts(language, code) ? DrawingBlock(chat, language, code, done) : CodeBlock(language, code, done));
+                    blocks.Add(Drawing.Starts(language, code) ? DrawingBlock(chat, language, code, done) : CodeBlock(chat, language, code, done));
                     continue;
                 }
                 if (Regex.IsMatch(line, @"^\s*<svg[\s>]"))  // a drawing outside a block of code
@@ -4152,17 +4191,31 @@ namespace Perlia
         }
 
         // The copy button only comes with the whole answer: until then the block is drawn again many times a second.
-        static Block CodeBlock(string language, List<string> lines, bool done)
+        static bool IsPage(IEnumerable<string> lines) { return lines.Any(l => Regex.IsMatch(l, @"^\s*<(!doctype html|html)\b", RegexOptions.IgnoreCase)); }
+
+        // A button that saves a web page written in the answer.
+        Button AddSave(Panel panel, string label, Chat chat, string page)
+        {
+            var save = AddAction(panel, label, Lang.T("Enregistrer la page"));
+            var title = Regex.Match(page, @"<title>\s*([^<]+?)\s*</title>", RegexOptions.IgnoreCase);
+            save.Click += (s, e) => Export(save, chat, ".html", () => new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(page.Replace("\r", "").Replace("\n", "\r\n"))).ToArray(), title.Success ? System.Net.WebUtility.HtmlDecode(title.Groups[1].Value) : Lang.T("Page"));
+            return save;
+        }
+
+        Block CodeBlock(Chat chat, string language, List<string> lines, bool done)
         {
             var name = new TextBlock { Text = language.Length > 0 ? language : "code", FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
             name.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
-            var copy = new Button { Content = Lang.T("Copier"), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, -8, 0), Visibility = done ? Visibility.Visible : Visibility.Hidden };
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, -8, 0), Visibility = done ? Visibility.Visible : Visibility.Hidden };
+            if (done && IsPage(lines)) AddSave(actions, Lang.T("Enregistrer"), chat, string.Join("\n", lines));
+            var copy = new Button { Content = Lang.T("Copier") };
             copy.SetResourceReference(FrameworkElement.StyleProperty, "Quiet");
             System.Windows.Automation.AutomationProperties.SetName(copy, Lang.T("Copier le code"));
             copy.Click += (s, e) => Copy(copy, string.Join("\r\n", lines));
             var head = new Grid();
             head.Children.Add(name);
-            head.Children.Add(copy);
+            actions.Children.Add(copy);
+            head.Children.Add(actions);
             var code = new Paragraph { FontFamily = new FontFamily("Consolas"), FontSize = 14, LineHeight = 20, Margin = new Thickness(0, 4, 0, 0) };
             foreach (var line in lines)
             {

@@ -131,7 +131,7 @@ namespace Perlia
         Block DrawingBlock(Chat chat, string language, List<string> lines, bool done)
         {
             var code = done ? Drawing.In(lines) : null;
-            if (done && code == null) return CodeBlock(language, lines, done);
+            if (done && code == null) return CodeBlock(chat, language, lines, done);
             var wait = new TextBlock { Text = done ? Lang.T("Le dessin s’affiche…") : Lang.T("Dessin en cours…"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontSize = 14 };
             wait.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
             double shape = code == null ? 0.75 : Drawing.Shape(code);
@@ -149,7 +149,7 @@ namespace Perlia
             place.Children.Add(actions);
             var block = new Section { Margin = new Thickness(0, 6, 0, 8) };
             block.Blocks.Add(new BlockUIContainer(place) { Margin = new Thickness(0) });
-            if (done) ShowDrawing(chat, code, block, CodeBlock(language.Length > 0 ? language : "svg", lines, true), frame, image, wait, actions);
+            if (done) ShowDrawing(chat, code, block, CodeBlock(chat, language.Length > 0 ? language : "svg", lines, true), frame, image, wait, actions);
             return block;
         }
 

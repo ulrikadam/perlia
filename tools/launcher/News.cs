@@ -12,7 +12,7 @@ namespace Perlia
     sealed class News
     {
         public Version Version;
-        public string Icon, Title, Text, Setting;  // Setting: the subject of the settings that holds it
+        public string Icon, Title, Text, Setting;  // Setting: the subject of the settings that holds it, or null
 
         static News Of(string version, string icon, string title, string text, string setting)
         {
@@ -28,6 +28,8 @@ namespace Perlia
                             Lang.T("Le modèle peut écrire un petit programme pour analyser un classeur ou un fichier CSV et en tracer le graphique. Il faut d’abord télécharger Python, une seule fois : 53 Mo."), "Python");
             yield return Of("0.10.0", "\uE8B7", Lang.T("Beaucoup de fichiers à la fois"),
                             Lang.T("Ouvrez un dossier et demandez par exemple « Renomme ces photos d’après leur date ». Perlia montre les changements et attend votre accord."), "Python");
+            yield return Of("0.10.0", "\uE8BD", Lang.T("Des questions avant de commencer"),
+                            Lang.T("Demandez par exemple « Crée un petit jeu ». Perlia vous demande d’abord où vous y jouerez et ce que vous voulez : cliquez sur vos réponses. Une page web s’enregistre ensuite d’un clic."), null);
             if (Painter.Possible)
                 yield return Of("0.9.0", "\uEB9F", Lang.T("Des photos, des illustrations et des affiches"),
                                 Lang.T("Demandez par exemple « Fais-moi une photo d’un phare au coucher du soleil ». Il faut d’abord télécharger un modèle de 6,2 Go, une seule fois."), "Pictures");
@@ -88,7 +90,7 @@ namespace Perlia
             var icon = new TextBlock { Text = news.Icon, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 20, Width = 38, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 0, 0) };
             icon.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
             row.Children.Add(icon);
-            var open = new Button { Content = Lang.T("Voir le réglage"), Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            var open = new Button { Content = Lang.T("Voir le réglage"), Visibility = news.Setting == null ? Visibility.Collapsed : Visibility.Visible, Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             System.Windows.Automation.AutomationProperties.SetHelpText(open, news.Title);  // several buttons have the same name
             open.Click += (s, e) => { Find<RadioButton>(news.Setting + "Tab").IsChecked = true; Find<RadioButton>("SettingsNav").IsChecked = true; };
             DockPanel.SetDock(open, Dock.Right);

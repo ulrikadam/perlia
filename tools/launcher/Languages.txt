@@ -5569,6 +5569,86 @@ nl (Opmerking van de applicatie, ter herinnering. Programma dat tijdens dit antw
 de (Hinweis der Anwendung, zur Erinnerung. Programm, das während dieser Antwort mit run_python ausgeführt wurde:\n{0}\n)
 es (Nota de la aplicación, como recordatorio. Programa ejecutado con run_python durante esta respuesta:\n{0}\n)
 
+# ---- Questions.cs ----
+
+fr Quand on te demande de créer un jeu, un programme, un outil ou un site, appelle d’abord ask_user, une seule fois, avant d’écrire du code. Première question : où il s’en servira et avec quelle interface (page web, fenêtre, terminal). Un langage cité, comme « en Python », n’y répond pas : demande quand même. Ensuite, le genre ou le contenu, s’il ne l’a pas dit. Une fois qu’il a répondu, fais le travail sans autre question ; pour ce qu’il te laisse choisir, prends le premier choix que tu proposais. Pour une explication, un texte, un dessin, une image, un calcul ou un changement dans ce qui existe déjà, réponds directement, sans ask_user.
+en When you are asked to create a game, a program, a tool or a site, first call ask_user, only once, before writing any code. First question: where the user will use it and with which interface (web page, window, terminal). A language they named, such as “in Python”, does not answer it: ask anyway. Then the kind or the content, if they have not said it. Once they have answered, do the work without another question; for what they let you choose, take the first choice that you offered. For an explanation, a text, a drawing, a picture, a calculation or a change in something that already exists, answer directly, without ask_user.
+nl Als je gevraagd wordt een spel, een programma, een hulpmiddel of een site te maken, roep dan eerst ask_user aan, één keer, voordat je code schrijft. Eerste vraag: waar de gebruiker het gaat gebruiken en met welke interface (webpagina, venster, terminal). Een genoemde taal, zoals ‘in Python’, beantwoordt die vraag niet: vraag het toch. Daarna het soort of de inhoud, als dat nog niet gezegd is. Doe na het antwoord het werk zonder verdere vragen; neem voor wat je zelf mag kiezen de eerste keuze die je voorstelde. Antwoord direct, zonder ask_user, bij een uitleg, een tekst, een tekening, een afbeelding, een berekening of een wijziging in iets wat al bestaat.
+de Wenn du ein Spiel, ein Programm, ein Werkzeug oder eine Website erstellen sollst, rufe zuerst ask_user auf, nur einmal, bevor du Code schreibst. Erste Frage: wo der Benutzer es verwenden wird und mit welcher Oberfläche (Webseite, Fenster, Terminal). Eine genannte Sprache wie „in Python“ beantwortet das nicht: Frage trotzdem. Dann die Art oder der Inhalt, falls noch nicht gesagt. Mache nach der Antwort die Arbeit ohne weitere Fragen; nimm für das, was du wählen darfst, die erste Möglichkeit, die du vorgeschlagen hast. Antworte direkt, ohne ask_user, bei einer Erklärung, einem Text, einer Zeichnung, einem Bild, einer Rechnung oder einer Änderung an etwas, das schon besteht.
+es Cuando te pidan crear un juego, un programa, una herramienta o un sitio, llama primero a ask_user, una sola vez, antes de escribir código. Primera pregunta: dónde lo usará el usuario y con qué interfaz (página web, ventana, terminal). Un lenguaje citado, como «en Python», no responde a eso: pregunta de todos modos. Después, el tipo o el contenido, si no lo ha dicho. Cuando haya respondido, haz el trabajo sin más preguntas; para lo que te deje elegir, toma la primera opción que proponías. Para una explicación, un texto, un dibujo, una imagen, un cálculo o un cambio en algo que ya existe, responde directamente, sin ask_user.
+
+fr Pour quelqu’un qui ne programme pas, le mieux est une page web dans un seul fichier .html : elle s’ouvre d’un double-clic, sans rien installer. Conseille-la en premier, même s’il cite un autre langage. Un programme Python ne marche que si Python est installé sur son PC. Tu ne peux pas faire de .exe : s’il en veut un, dis-le et propose la page web, pas un script qui installe des outils.
+en For someone who does not program, the best is a web page in a single .html file: it opens with a double-click, with nothing to install. Advise it first, even if they name another language. A Python program only works if Python is installed on their PC. You cannot make an .exe: if they want one, say so and offer the web page, not a script that installs tools.
+nl Voor iemand die niet programmeert is een webpagina in één .html-bestand het beste: die opent met een dubbelklik, zonder iets te installeren. Raad die als eerste aan, ook als er een andere taal genoemd wordt. Een Python-programma werkt alleen als Python op de pc is geïnstalleerd. Je kunt geen .exe maken: wil de gebruiker er een, zeg dat dan en stel de webpagina voor, geen script dat hulpmiddelen installeert.
+de Für jemanden, der nicht programmiert, ist eine Webseite in einer einzigen .html-Datei am besten: Sie öffnet sich mit einem Doppelklick, ohne etwas zu installieren. Empfiehl sie zuerst, auch wenn eine andere Sprache genannt wird. Ein Python-Programm läuft nur, wenn Python auf dem PC installiert ist. Du kannst keine .exe erstellen: Wird eine gewünscht, sage das und schlage die Webseite vor, kein Skript, das Werkzeuge installiert.
+es Para alguien que no programa, lo mejor es una página web en un solo archivo .html: se abre con un doble clic, sin instalar nada. Recomiéndala primero, aunque cite otro lenguaje. Un programa de Python solo funciona si Python está instalado en su PC. No puedes hacer un .exe: si quiere uno, dilo y propón la página web, no un script que instale herramientas.
+
+fr Aucun dossier n’est ouvert : écris la page entière dans un seul bloc de code « html », sans run_python. L’utilisateur l’enregistre avec le bouton « Enregistrer la page » sous ta réponse, puis l’ouvre.
+en No folder is open: write the whole page in a single “html” code block, without run_python. The user saves it with the “Save the page” button below your answer, then opens it.
+nl Er is geen map geopend: schrijf de hele pagina in één codeblok ‘html’, zonder run_python. De gebruiker slaat die op met de knop ‘Pagina opslaan’ onder je antwoord en opent die daarna.
+de Es ist kein Ordner geöffnet: Schreibe die ganze Seite in einen einzigen Codeblock „html“, ohne run_python. Der Benutzer speichert sie mit der Schaltfläche „Seite speichern“ unter deiner Antwort und öffnet sie dann.
+es No hay ninguna carpeta abierta: escribe la página entera en un solo bloque de código «html», sin run_python. El usuario la guarda con el botón «Guardar la página» debajo de tu respuesta y después la abre.
+
+fr Répondre
+en Answer
+nl Antwoorden
+de Antworten
+es Responder
+
+fr Choisis pour moi
+en Choose for me
+nl Kies voor mij
+de Wähle für mich
+es Elige por mí
+
+fr Choisis pour moi, avec le premier choix de chaque question.
+en Choose for me, with the first choice of each question.
+nl Kies voor mij, met de eerste keuze van elke vraag.
+de Wähle für mich, mit der ersten Möglichkeit jeder Frage.
+es Elige por mí, con la primera opción de cada pregunta.
+
+fr Vous pouvez aussi écrire votre réponse ci-dessous.
+en You can also write your answer below.
+nl Je kunt je antwoord ook hieronder schrijven.
+de Sie können Ihre Antwort auch unten schreiben.
+es También puedes escribir tu respuesta abajo.
+
+fr Préparation des questions…
+en Preparing the questions…
+nl Vragen voorbereiden…
+de Fragen werden vorbereitet…
+es Preparando las preguntas…
+
+fr Questions refusées : il faut au moins deux choix pour chacune.
+en Questions refused: each needs at least two choices.
+nl Vragen geweigerd: elke vraag heeft minstens twee keuzes nodig.
+de Fragen abgelehnt: Jede braucht mindestens zwei Möglichkeiten.
+es Preguntas rechazadas: cada una necesita al menos dos opciones.
+
+fr Questions refusées : l’utilisateur vient de répondre aux tiennes. Fais le travail maintenant, et décide toi-même du reste.
+en Questions refused: the user has just answered yours. Do the work now, and decide the rest yourself.
+nl Vragen geweigerd: de gebruiker heeft de jouwe net beantwoord. Doe het werk nu en beslis de rest zelf.
+de Fragen abgelehnt: Der Benutzer hat deine gerade beantwortet. Mache die Arbeit jetzt und entscheide den Rest selbst.
+es Preguntas rechazadas: el usuario acaba de responder a las tuyas. Haz el trabajo ahora y decide tú el resto.
+
+fr Le modèle attend votre réponse.
+en The model is waiting for your answer.
+nl Het model wacht op je antwoord.
+de Das Modell wartet auf Ihre Antwort.
+es El modelo espera tu respuesta.
+
+fr Enregistrer la page
+en Save the page
+nl Pagina opslaan
+de Seite speichern
+es Guardar la página
+
+fr Page
+en Page
+nl Pagina
+de Seite
+es Página
+
 # ---- Tray.cs ----
 
 fr Windows a refusé ce changement.
@@ -5734,6 +5814,18 @@ en Open a folder and ask, for example, “Rename these photos after their date�
 nl Open een map en vraag bijvoorbeeld “Hernoem deze foto’s naar hun datum”. Perlia toont de wijzigingen en wacht op je toestemming.
 de Öffnen Sie einen Ordner und bitten Sie zum Beispiel: „Benenne diese Fotos nach ihrem Datum um“. Perlia zeigt die Änderungen und wartet auf Ihre Zustimmung.
 es Abre una carpeta y pide, por ejemplo, «Renombra estas fotos según su fecha». Perlia muestra los cambios y espera tu permiso.
+
+fr Des questions avant de commencer
+en Questions before starting
+nl Vragen voor het begin
+de Fragen vor dem Anfang
+es Preguntas antes de empezar
+
+fr Demandez par exemple « Crée un petit jeu ». Perlia vous demande d’abord où vous y jouerez et ce que vous voulez : cliquez sur vos réponses. Une page web s’enregistre ensuite d’un clic.
+en Ask for example “Create a small game”. Perlia first asks you where you will play it and what you want: click on your answers. A web page is then saved with one click.
+nl Vraag bijvoorbeeld ‘Maak een klein spel’. Perlia vraagt je eerst waar je het gaat spelen en wat je wilt: klik op je antwoorden. Een webpagina sla je daarna op met één klik.
+de Fragen Sie zum Beispiel „Erstelle ein kleines Spiel“. Perlia fragt Sie zuerst, wo Sie es spielen werden und was Sie möchten: Klicken Sie auf Ihre Antworten. Eine Webseite speichern Sie danach mit einem Klick.
+es Pide por ejemplo «Crea un juego pequeño». Perlia te pregunta primero dónde jugarás y qué quieres: haz clic en tus respuestas. Después, una página web se guarda con un clic.
 
 # ---- Launcher.xaml ----
 
@@ -7536,6 +7628,30 @@ en The programs of the model run in a closed box of Windows: without Internet, a
 nl De programma’s van het model draaien in een afgesloten omgeving van Windows: zonder internet en zonder toegang tot je bestanden. Ze werken op kopieën, en er verandert niets in je mappen zonder jouw toestemming.
 de Die Programme des Modells laufen in einer geschlossenen Umgebung von Windows: ohne Internet und ohne Zugriff auf Ihre Dateien. Sie arbeiten mit Kopien, und in Ihren Ordnern ändert sich nichts ohne Ihre Zustimmung.
 es Los programas del modelo se ejecutan en una caja cerrada de Windows: sin Internet y sin acceso a tus archivos. Trabajan con copias, y nada cambia en tus carpetas sin tu permiso.
+
+fr Créer un jeu ou un petit programme
+en Create a game or a small program
+nl Een spel of een klein programma maken
+de Ein Spiel oder ein kleines Programm erstellen
+es Crear un juego o un programa pequeño
+
+fr Demandez par exemple « Crée un petit jeu pour mes enfants ». Perlia vous demande d’abord où vous vous en servirez et ce que vous voulez : cliquez sur vos réponses, ou écrivez-les. Si votre demande dit déjà tout, il commence tout de suite.
+en Ask for example “Create a small game for my children”. Perlia first asks you where you will use it and what you want: click on your answers, or write them. If your request already says everything, it starts right away.
+nl Vraag bijvoorbeeld ‘Maak een klein spel voor mijn kinderen’. Perlia vraagt je eerst waar je het gaat gebruiken en wat je wilt: klik op je antwoorden of schrijf ze. Als je vraag alles al zegt, begint Perlia meteen.
+de Fragen Sie zum Beispiel „Erstelle ein kleines Spiel für meine Kinder“. Perlia fragt Sie zuerst, wo Sie es verwenden werden und was Sie möchten: Klicken Sie auf Ihre Antworten oder schreiben Sie sie. Wenn Ihre Anfrage schon alles sagt, beginnt Perlia sofort.
+es Pide por ejemplo «Crea un juego pequeño para mis hijos». Perlia te pregunta primero dónde lo usarás y qué quieres: haz clic en tus respuestas o escríbelas. Si tu petición ya lo dice todo, empieza enseguida.
+
+fr S’en servir
+en Using it
+nl Het gebruiken
+de Verwenden
+es Usarlo
+
+fr Une page web s’ouvre d’un double-clic, sans rien installer : c’est le plus simple. « Enregistrer la page », sous la réponse, la met où vous voulez. Si un dossier est ouvert, elle y est déjà. Un programme Python ne marche que si Python est installé sur le PC, et Perlia ne fait pas de fichiers .exe.
+en A web page opens with a double-click, with nothing to install: it is the simplest. “Save the page”, below the answer, puts it where you want. If a folder is open, it is already there. A Python program only works if Python is installed on the PC, and Perlia does not make .exe files.
+nl Een webpagina opent met een dubbelklik, zonder iets te installeren: dat is het eenvoudigst. Met ‘Pagina opslaan’, onder het antwoord, zet je die waar je wilt. Als er een map geopend is, staat die daar al. Een Python-programma werkt alleen als Python op de pc is geïnstalleerd, en Perlia maakt geen .exe-bestanden.
+de Eine Webseite öffnet sich mit einem Doppelklick, ohne etwas zu installieren: Das ist am einfachsten. Mit „Seite speichern“ unter der Antwort legen Sie sie ab, wo Sie möchten. Wenn ein Ordner geöffnet ist, liegt sie schon dort. Ein Python-Programm läuft nur, wenn Python auf dem PC installiert ist, und Perlia erstellt keine .exe-Dateien.
+es Una página web se abre con un doble clic, sin instalar nada: es lo más sencillo. «Guardar la página», debajo de la respuesta, la pone donde quieras. Si hay una carpeta abierta, ya está allí. Un programa de Python solo funciona si Python está instalado en el PC, y Perlia no hace archivos .exe.
 
 fr Calculer et analyser
 en Calculate and analyze

@@ -559,6 +559,34 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <!-- An answer to a question of the model. -->
+    <Style x:Key="Choice" TargetType="RadioButton">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Margin" Value="0,0,8,8"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Box" Background="Transparent" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="13,7,13,8">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{DynamicResource Raised}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Box" Property="Background" Value="{DynamicResource Raised}"/>
+                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Value="busy"><Setter Property="IsEnabled" Value="False"/><Setter Property="Opacity" Value="0.5"/></DataTrigger>
+      </Style.Triggers>
+    </Style>
     <!-- Shows the rest of an explanation. -->
     <Style x:Key="More" TargetType="ToggleButton">
       <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
@@ -1378,6 +1406,17 @@
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Vos données" Style="{StaticResource Name}"/>
             <TextBlock Style="{StaticResource Hint}" Text="Vos fichiers ne sont jamais modifiés. Le texte lu est gardé avec la discussion, sur ce PC et sans chiffrement. Il s’efface quand vous supprimez la discussion. Si la recherche web est activée, des mots de vos documents peuvent se retrouver dans les recherches."/>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Créer un jeu ou un petit programme" Style="{StaticResource SectionTitle}"/>
+        <Border Style="{StaticResource Card}" Padding="22,18">
+          <StackPanel>
+            <TextBlock Text="Comment faire" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Demandez par exemple « Crée un petit jeu pour mes enfants ». Perlia vous demande d’abord où vous vous en servirez et ce que vous voulez : cliquez sur vos réponses, ou écrivez-les. Si votre demande dit déjà tout, il commence tout de suite."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="S’en servir" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Une page web s’ouvre d’un double-clic, sans rien installer : c’est le plus simple. « Enregistrer la page », sous la réponse, la met où vous voulez. Si un dossier est ouvert, elle y est déjà. Un programme Python ne marche que si Python est installé sur le PC, et Perlia ne fait pas de fichiers .exe."/>
           </StackPanel>
         </Border>
 
