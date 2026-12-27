@@ -35,6 +35,7 @@ namespace Perlia
         static readonly string[] Unwritable = (".doc .docm .dot .dotx .rtf .odt .xls .xlsm .xlsb .ods .ppt .pptx .pptm .odp .pdf " +
             ".png .jpg .jpeg .gif .webp .bmp .jfif .tif .tiff .heic .heif .avif .ico .mp3 .mp4 .wav .zip .7z .rar .exe .dll .com .scr .cpl .sys .msi .lnk .pif").Split(' ');
         static readonly string[] Runnable = ".bat .cmd .ps1 .psm1 .vbs .vbe .js .jse .wsf .wsh .hta .reg .url .inf .jar .py .pyw .exe .com .scr .cpl .msi .lnk .pif".Split(' ');
+        static readonly string[] Programs = ".exe .dll .com .scr .cpl .sys .msi .lnk .pif".Split(' ');  // never written, whoever makes them
         static readonly string[] Reserved = "CON PRN AUX NUL COM1 COM2 COM3 COM4 COM5 COM6 COM7 COM8 COM9 LPT1 LPT2 LPT3 LPT4 LPT5 LPT6 LPT7 LPT8 LPT9".Split(' ');
 
         public readonly string Root;
@@ -149,7 +150,7 @@ namespace Perlia
             }
         }
 
-        static string Size(long bytes)
+        internal static string Size(long bytes)
         {
             return bytes < 1024 ? Lang.T("{0} o", bytes) : bytes < 1 << 20 ? Lang.T("{0} Ko", bytes / 1024) : Lang.T("{0} Mo", bytes >> 20);
         }
@@ -437,6 +438,63 @@ namespace Perlia
             var change = new Change { Kind = "move", Path = Relative(from), To = Relative(target) };
             prepared[from] = change;
             return Prepare(target, change);
+        }
+
+        // ---- For the programs of Python.cs ----
+
+        // The files to copy for a program, by their path here: all of them, or those that the model names, such as "photos/*.jpg".
+        // "online" counts those that OneDrive would have to fetch, left out unless they are named.
+        public List<KeyValuePair<string, string>> Choose(IList<string> named, long most, int count, out int online, CancellationToken cancel)
+        {
+            const FileAttributes Online = (FileAttributes)0x400000 | FileAttributes.Offline;
+            var patterns = named.Select(n => n.Trim().Replace('\\', '/').Trim('/')).Select(n => n.StartsWith("./", StringComparison.Ordinal) ? n.Substring(2) : n)
+                                .Select(n => new Regex("^" + (n.Contains('/') || !n.Contains('*') ? "" : "(.*/)?") + Regex.Escape(n).Replace(@"\*\*", ".*").Replace(@"\*", "[^/]*").Replace(@"\?", "[^/]") + "(/.*)?$", RegexOptions.IgnoreCase)).ToList();
+            var chosen = new List<KeyValuePair<string, string>>();
+            long size = 0;
+            online = 0;
+            foreach (var file in Walk(Root).OfType<FileInfo>())
+            {
+                cancel.ThrowIfCancellationRequested();
+                var path = Relative(file.FullName);
+                if (patterns.Count > 0 && !patterns.Any(p => p.IsMatch(path))) continue;
+                if (patterns.Count == 0 && (file.Attributes & Online) != 0) { online++; continue; }
+                size += file.Length;
+                if (size > most || chosen.Count == count)
+                    throw new FileProblem(patterns.Count == 0 ? Lang.T("le dossier de travail est trop gros pour être copié en entier. Donne dans « files » les fichiers ou les sous-dossiers dont le programme a besoin, {0} au plus", Size(most))
+                                                              : Lang.T("ces fichiers sont trop gros ou trop nombreux : {0} et {1} fichiers au plus à la fois. Travaille en plusieurs fois", Size(most), count));
+                chosen.Add(new KeyValuePair<string, string>(path, file.FullName));
+            }
+            return chosen;
+        }
+
+        // Prepares a file made by a program, or returns null if nothing changes. "same" tells whether a file that the program was given is still as it was then.
+        public Change Put(string path, FileInfo made, Func<string, bool> same)
+        {
+            var full = Full(path);
+            var kind = Path.GetExtension(full).ToLowerInvariant();
+            if (Programs.Contains(kind)) throw new FileProblem(Lang.T("les fichiers « {0} » sont des programmes : ils ne sont pas acceptés ici", kind));
+            if (Directory.Exists(full)) throw new FileProblem(Lang.T("c’est un dossier"));
+            if (prepared.Keys.Any(k => Within(k, full) || Within(full, k))) throw Busy();
+            var change = new Change { Kind = File.Exists(full) ? "replace" : "create", Path = Relative(full), After = Try(() => File.ReadAllBytes(made.FullName)) };
+            if (change.Kind == "replace")
+            {
+                if (!same(path)) throw new FileProblem(Lang.T("un autre fichier de ce nom est déjà dans le dossier, ou il a changé entre-temps. Choisis un autre nom"));
+                change.Before = Try(() => File.ReadAllBytes(full));
+                if (change.Before.SequenceEqual(change.After)) return null;
+                change.Old = Shown(full, change.Before);
+                if (change.Old == null) return Prepare(full, change);
+            }
+            change.New = Shown(full, change.After);
+            return Prepare(full, change);
+        }
+
+        // The text to show of a file, or null if it is not one that people read.
+        static string Shown(string full, byte[] bytes)
+        {
+            Encoding encoding;
+            if (bytes.Length > (InOffice(full) ? LargestOffice : LargestText) || Formatted(bytes) || Documents.Picture(full)) return null;
+            try { return InOffice(full) ? Documents.Read(full, null, bytes) : Documents.Decode(bytes, out encoding); }
+            catch (FileProblem) { return null; }
         }
 
         // ---- Doing and undoing ----

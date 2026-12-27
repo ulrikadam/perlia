@@ -304,7 +304,7 @@ namespace Perlia
             }
         }
 
-        static bool Painted(object step) { return Get(step, "image") is string; }
+        static bool Painted(object step) { return Get(step, "image") is string && Get(step, "description") is string; }
 
         // Carries out a call of the model and returns what to tell it. The picture stays above the answer, and with the discussion.
         async Task<string> Paint(Chat chat, object arguments, Panel trail, List<object> done, Action<string> wait, CancellationToken cancel)
@@ -395,7 +395,7 @@ namespace Perlia
             var actions = new WrapPanel { Margin = new Thickness(-9, 2, 0, 0) };
             place.Children.Add(actions);
             var save = new Button { Content = Lang.T("Enregistrer l’image"), Style = (Style)window.FindResource("Quiet") };
-            save.Click += (s, e) => Export(save, chat, ".png", () => bytes);
+            save.Click += (s, e) => Export(save, chat, bytes[0] == 0x89 ? ".png" : ".jpg", () => bytes, Get(step, "name") is string ? Path.GetFileNameWithoutExtension((string)Get(step, "name")) : null);
             actions.Children.Add(save);
             var copy = new Button { Content = Lang.T("Copier l’image"), Style = (Style)window.FindResource("Quiet") };
             copy.Click += (s, e) => Copy(copy, () => Clipboard.SetImage(Bitmap(bytes)));
@@ -404,6 +404,7 @@ namespace Perlia
             var text = Hint(description);
             text.Visibility = Visibility.Collapsed;
             place.Children.Add(text);
+            if (description.Length == 0) { trail.Children.Add(place); return; }  // a chart
             var tell = AddAction(actions, Lang.T("Voir la description"), Lang.T("Voir la description donnée au modèle d’image"));
             tell.Click += (s, e) =>
             {

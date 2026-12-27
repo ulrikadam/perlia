@@ -24,6 +24,10 @@ namespace Perlia
 
         public static IEnumerable<News> All()
         {
+            yield return Of("0.10.0", "\uE8EF", Lang.T("Des calculs, des tableaux et des graphiques"),
+                            Lang.T("Le modèle peut écrire un petit programme pour analyser un classeur ou un fichier CSV et en tracer le graphique. Il faut d’abord télécharger Python, une seule fois : 53 Mo."), "Python");
+            yield return Of("0.10.0", "\uE8B7", Lang.T("Beaucoup de fichiers à la fois"),
+                            Lang.T("Ouvrez un dossier et demandez par exemple « Renomme ces photos d’après leur date ». Perlia montre les changements et attend votre accord."), "Python");
             if (Painter.Possible)
                 yield return Of("0.9.0", "\uEB9F", Lang.T("Des photos, des illustrations et des affiches"),
                                 Lang.T("Demandez par exemple « Fais-moi une photo d’un phare au coucher du soleil ». Il faut d’abord télécharger un modèle de 6,2 Go, une seule fois."), "Pictures");

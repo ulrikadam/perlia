@@ -942,6 +942,7 @@
             <RadioButton x:Name="AnswersTab" Content="Réponses" Tag="&#xE8BD;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="VoiceTab" Content="Voix" Tag="&#xE767;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="PicturesTab" Content="Images" Tag="&#xEB9F;" Style="{StaticResource Topic}"/>
+            <RadioButton x:Name="PythonTab" Content="Calculs" Tag="&#xE8EF;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="EngineTab" Content="Moteur" Tag="&#xE950;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="ProgramsTab" Content="Autres logiciels" Tag="&#xE71B;" Style="{StaticResource Topic}"/>
         </WrapPanel>
@@ -1142,6 +1143,20 @@
               <StackPanel>
                 <TextBlock Text="Création d’images" Style="{StaticResource Name}"/>
                 <TextBlock x:Name="PictureNote" Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+          </StackPanel>
+          </Border>
+        </StackPanel>
+        <StackPanel Visibility="{Binding IsChecked, ElementName=PythonTab, Converter={StaticResource Shown}}">
+          <TextBlock Text="Les programmes du modèle tournent dans une boîte fermée de Windows : sans Internet, et sans accès à vos fichiers. Ils travaillent sur des copies, et rien ne change dans vos dossiers sans votre accord." Style="{StaticResource Hint}"/>
+          <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel Style="{StaticResource Row}">
+              <Button x:Name="PythonButton" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center"/>
+              <StackPanel>
+                <TextBlock Text="Calculs avec Python" Style="{StaticResource Name}"/>
+                <TextBlock x:Name="PythonNote" Style="{StaticResource Hint}"/>
               </StackPanel>
             </DockPanel>
           </StackPanel>
@@ -1366,6 +1381,20 @@
           </StackPanel>
         </Border>
 
+        <TextBlock Text="Calculer et analyser" Style="{StaticResource SectionTitle}"/>
+        <Border Style="{StaticResource Card}" Padding="22,18">
+          <StackPanel>
+            <TextBlock Text="Comment faire" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Activez d’abord les calculs avec Python dans Réglages. Demandez ensuite un calcul, un graphique ou l’analyse d’un classeur ou d’un fichier CSV que vous avez joint. Le modèle écrit un petit programme et le lance. « Voir le programme » montre ce qu’il a écrit et ce qu’il a obtenu."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Beaucoup de fichiers à la fois" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Ouvrez un dossier et demandez par exemple « Renomme ces photos d’après leur date » ou « Fais un seul classeur de ces fichiers ». Le programme travaille sur une copie. Perlia vous montre ensuite les changements et attend votre accord."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Limites" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Le modèle peut mal comprendre votre question ou votre tableau : vérifiez ce qui compte. Un programme s’arrête au bout de deux minutes, et ne voit ni Internet, ni le reste de vos fichiers."/>
+          </StackPanel>
+        </Border>
+
         <TextBlock Text="Faire un dessin" Style="{StaticResource SectionTitle}"/>
         <Border Style="{StaticResource Card}" Padding="22,18">
           <StackPanel>
@@ -1432,7 +1461,7 @@
             <TextBlock Style="{StaticResource Hint}" Text="Le modèle peut créer un document Word (.docx) ou un classeur Excel (.xlsx) avec ses formules. Dans un fichier que vous avez fait vous-même, il change un passage ou des cellules, et garde le reste et la mise en forme. Fermez d’abord le fichier dans Word ou Excel. Il ne voit ni les images, ni les graphiques qu’un tel fichier contient."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Limites" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Le modèle ne sort pas du dossier choisi. Il ne peut ni supprimer un fichier, ni lancer un programme. Seules les pages web qu’il écrit sont essayées, à part et sans Internet (voir Réglages). Il lit les PDF, mais n’en écrit pas. Les dossiers de Windows, des programmes ou de tout votre compte sont refusés : choisissez un dossier précis. Gardez une copie de ce qui compte."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Le modèle ne sort pas du dossier choisi. Il ne peut pas supprimer un fichier. Les pages web et les programmes Python qu’il écrit sont essayés à part, sans Internet (voir Réglages). Il lit les PDF, mais n’en écrit qu’avec Python. Les dossiers de Windows, des programmes ou de tout votre compte sont refusés : choisissez un dossier précis. Gardez une copie de ce qui compte."/>
           </StackPanel>
         </Border>
 

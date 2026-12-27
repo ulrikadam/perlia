@@ -163,6 +163,10 @@ begin
   Result := ExpandConstant('{param:UPDATE|no}') = 'yes';
 end;
 
+// The box of the programs that the model writes (tools/launcher/Python.cs).
+function DeleteAppContainerProfile(Name: String): Integer;
+external 'DeleteAppContainerProfile@userenv.dll stdcall delayload uninstallonly';
+
 // The model is only named, never deleted: its folder may hold other files.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
@@ -175,6 +179,8 @@ begin
   if RegQueryStringValue(HKCU, Startup, 'Perlia', Command) and (Pos(ExpandConstant('{app}\'), Command) > 0) then
     RegDeleteValue(HKCU, Startup, 'Perlia');  // it no longer opens with Windows (tools/launcher/Tray.cs)
   DelTree(Data + '\rules', True, True, True);  // what the engine has read of its instructions: of no use to another program
+  if DelTree(Data + '\python', True, True, True) then  // can be downloaded again
+    try DeleteAppContainerProfile('Perlia.Python'); except end;
   if UninstallSilent then Exit;
   if LoadStringsFromFile(Data + '\launcher.ini', Lines) then
     for I := 0 to GetArrayLength(Lines) - 1 do

@@ -528,7 +528,7 @@ namespace Perlia
         {
             bool web = webButton.IsChecked == true;
             int end;
-            double rules = Documents.Tokens(Rules(web, chat.Folder, new Extras()), int.MaxValue, out end) + (web ? Estimate(WebTools) * 3 / 4 : 0) + (chat.Folder != null ? Estimate(FolderTools) * 3 / 4 : 0) + (Paints ? Estimate(PictureTool) * 3 / 4 : 0);
+            double rules = Documents.Tokens(Rules(web, chat.Folder, new Extras()), int.MaxValue, out end) + (web ? Estimate(WebTools) * 3 / 4 : 0) + (chat.Folder != null ? Estimate(FolderTools) * 3 / 4 : 0) + (Paints ? Estimate(PictureTool) * 3 / 4 : 0) + (Computes ? Estimate(PythonTool) * 3 / 4 : 0);
             rules += Linked.Except(Crowded()).Sum(s => WeightOf(s));
             var used = skills.Where(s => !skillsOff.Contains(s.Name)).ToList();
             if (used.Count > 0) rules += 260 + used.Sum(s => Estimate(s.Name) + Math.Min(Estimate(s.Description), 200));
@@ -651,7 +651,7 @@ namespace Perlia
 
         // ---- Tools ----
 
-        // How often a tool was used in a discussion. The keys: "search", "page", "picture", "skill:" and a name, "online:" or "local:" and the name of a connection.
+        // How often a tool was used in a discussion. The keys: "search", "page", "picture", "python", "skill:" and a name, "online:" or "local:" and the name of a connection.
         static int Uses(Chat chat, string key)
         {
             int count;
@@ -707,6 +707,12 @@ namespace Perlia
                 int made = Uses(current, "picture");
                 rows.Add(Row("picture", "\uEB9F", Lang.T("Création d’images"), busy == "picture" ? working : !picturesOn ? Lang.T("Désactivée") : made == 0 ? Lang.T("Prête") : made == 1 ? Lang.T("1 image demandée") : Lang.T("{0} images demandées", made), picturesOn, "Accent",
                              on => { picturesOn = on; ReadAheadSoon(); }));
+            }
+            if (pythonDownload == null && !pythonInstalling && Python.Ready(PythonPlace))
+            {
+                int run = Uses(current, "python");
+                rows.Add(Row("python", "\uE8EF", Lang.T("Calculs avec Python"), busy == "python" ? working : !pythonOn ? Lang.T("Désactivée") : run == 0 ? Lang.T("Prête") : run == 1 ? Lang.T("1 programme lancé") : Lang.T("{0} programmes lancés", run), pythonOn, "Accent",
+                             on => { pythonOn = on; ReadAheadSoon(); }));
             }
             var crowded = Crowded();
             foreach (var each in servers)

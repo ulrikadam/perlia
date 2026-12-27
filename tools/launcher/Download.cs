@@ -22,7 +22,7 @@ namespace Perlia
 
     sealed class ModelDownload
     {
-        internal struct Item { public string Folder, Path, Hash; public long Size; }
+        internal struct Item { public string Folder, Path, Hash, Address; public long Size; }  // Address: of a file from elsewhere than Hugging Face
 
         public const string ModelName = "Qwen4-35B-A3B-NVFP4", DraftName = "Qwen4-35B-A3B-Dflash2";
         internal const string Partial = ".partial";
@@ -427,7 +427,8 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
 
         HttpWebResponse Open(Item item, long from, int lane)
         {
-            var address = new Uri(source + item.Folder + "/resolve/" + Revisions[item.Folder] + "/" + item.Path);
+            var address = new Uri(item.Address ?? source + item.Folder + "/resolve/" + Revisions[item.Folder] + "/" + item.Path);
+            var site = item.Address == null ? "Hugging Face" : address.Host.Replace("www.", "");
             bool local = address.IsLoopback;  // in tests
             for (int hop = 0; hop < 6; hop++)
             {
@@ -442,14 +443,14 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
                 cancel.Token.ThrowIfCancellationRequested();  // Stop may have come before the line above
                 HttpWebResponse response;
                 try { response = (HttpWebResponse)request.GetResponse(); }
-                catch (WebException e) { throw Refusal(e, hop == 0); }
+                catch (WebException e) { throw Refusal(e, hop == 0, site); }
                 int code = (int)response.StatusCode;
                 if (code >= 300 && code < 400)
                 {
                     var next = response.Headers["Location"];
                     response.Close();
                     if (next == null || !Uri.TryCreate(address, next, out address) || address.Scheme != "https" && !(local && address.IsLoopback))
-                        throw new Cut(Lang.T("Hugging Face a donné une réponse inattendue"));
+                        throw new Cut(Lang.T("{0} a donné une réponse inattendue", site));
                     continue;
                 }
                 // A page of the network, asking to sign in for example, is not the file.
@@ -457,12 +458,12 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
                                                          : code == 200 && (response.ContentLength == item.Size || response.ContentLength < 0 && item.Size < Unsafe);
                 if (expected) return response;
                 response.Close();
-                throw new Cut(Lang.T("Hugging Face a donné une réponse inattendue"));
+                throw new Cut(Lang.T("{0} a donné une réponse inattendue", site));
             }
-            throw new Cut(Lang.T("Hugging Face a donné une réponse inattendue"));
+            throw new Cut(Lang.T("{0} a donné une réponse inattendue", site));
         }
 
-        static Exception Refusal(WebException e, bool first)
+        static Exception Refusal(WebException e, bool first, string site)
         {
             var response = e.Response as HttpWebResponse;
             if (response != null)
@@ -470,8 +471,8 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
                 int code = (int)response.StatusCode;
                 response.Close();
                 if (first && (code == 401 || code == 403 || code == 404 || code == 410))
-                    return new DownloadProblem(Lang.T("Hugging Face refuse de donner le modèle (erreur {0}). Il a peut-être été retiré, ou ce réseau bloque le site", code));
-                return new Cut(Lang.T("Hugging Face est débordé ou en panne (erreur {0})", code));
+                    return new DownloadProblem(Lang.T("{0} refuse de donner le fichier (erreur {1}). Il a peut-être été retiré, ou ce réseau bloque le site", site, code));
+                return new Cut(Lang.T("{0} est débordé ou en panne (erreur {1})", site, code));
             }
             switch (e.Status)
             {
@@ -479,7 +480,7 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
                 case WebExceptionStatus.SecureChannelFailure: return new Cut(Lang.T("la connexion sécurisée est refusée. Vérifiez la date du PC et votre antivirus"));
                 case WebExceptionStatus.NameResolutionFailure:
                 case WebExceptionStatus.ProxyNameResolutionFailure:
-                case WebExceptionStatus.ConnectFailure: return new Cut(Lang.T("Hugging Face est injoignable. Vérifiez votre connexion à Internet"));
+                case WebExceptionStatus.ConnectFailure: return new Cut(Lang.T("{0} est injoignable. Vérifiez votre connexion à Internet", site));
                 default: return new Cut(Lang.T("la connexion a été coupée"));
             }
         }
