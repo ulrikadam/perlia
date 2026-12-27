@@ -5649,6 +5649,182 @@ nl Pagina
 de Seite
 es Página
 
+# ---- Remember.cs ----
+
+fr La liste n’a pas pu être relue : {0}
+en The list could not be read: {0}
+nl De lijst kon niet worden gelezen: {0}
+de Die Liste konnte nicht gelesen werden: {0}
+es No se ha podido leer la lista: {0}
+
+fr La liste n’a pas pu être enregistrée : {0}
+en The list could not be saved: {0}
+nl De lijst kon niet worden opgeslagen: {0}
+de Die Liste konnte nicht gespeichert werden: {0}
+es No se ha podido guardar la lista: {0}
+
+fr C’est trop long : une phrase courte, de {0} caractères au plus.
+en That is too long: one short sentence, of {0} characters at most.
+nl Dat is te lang: één korte zin, van hoogstens {0} tekens.
+de Das ist zu lang: ein kurzer Satz mit höchstens {0} Zeichen.
+es Es demasiado largo: una frase corta, de {0} caracteres como máximo.
+
+fr C’est déjà dans la liste.
+en It is already in the list.
+nl Het staat al in de lijst.
+de Das steht schon in der Liste.
+es Ya está en la lista.
+
+fr La liste est pleine : {0} phrases au plus. Effacez-en une.
+en The list is full: {0} sentences at most. Erase one.
+nl De lijst is vol: hoogstens {0} zinnen. Wis er een.
+de Die Liste ist voll: höchstens {0} Sätze. Löschen Sie einen.
+es La lista está llena: {0} frases como máximo. Borra una.
+
+fr Tout effacer ?\n\nPerlia oubliera ces {0} phrases. Vos discussions restent.
+en Erase everything?\n\nPerlia will forget these {0} sentences. Your chats stay.
+nl Alles wissen?\n\nPerlia vergeet deze {0} zinnen. Je gesprekken blijven.
+de Alles löschen?\n\nPerlia vergisst diese {0} Sätze. Ihre Chats bleiben.
+es ¿Borrarlo todo?\n\nPerlia olvidará estas {0} frases. Tus conversaciones se quedan.
+
+fr Corriger
+en Correct
+nl Verbeteren
+de Korrigieren
+es Corregir
+
+fr Effacer
+en Erase
+nl Wissen
+de Löschen
+es Borrar
+
+fr Effacé : {0}
+en Erased: {0}
+nl Gewist: {0}
+de Gelöscht: {0}
+es Borrado: {0}
+
+fr Retenu le {0}
+en Remembered on {0}
+nl Onthouden op {0}
+de Gemerkt am {0}
+es Recordado el {0}
+
+fr Phrase à corriger
+en Sentence to correct
+nl Zin om te verbeteren
+de Zu korrigierender Satz
+es Frase por corregir
+
+fr Écrivez une phrase, ou cliquez sur « Annuler » puis « Effacer ».
+en Write a sentence, or click “Cancel” and then “Erase”.
+nl Schrijf een zin, of klik op “Annuleren” en dan op “Wissen”.
+de Schreiben Sie einen Satz, oder klicken Sie auf „Abbrechen“ und dann auf „Löschen“.
+es Escribe una frase, o haz clic en «Cancelar» y luego en «Borrar».
+
+fr Si l’utilisateur te demande de retenir, de corriger ou d’oublier quelque chose, ou de toujours répondre d’une certaine façon, appelle remember, puis confirme en une phrase. Ne retiens rien de toi-même. Sans cet appel, rien ne reste après cette discussion : ne dis pas le contraire.
+en If the user asks you to remember, correct or forget something, or to always answer in a certain way, call remember, then confirm in one sentence. Do not remember anything on your own. Without this call, nothing stays after this chat: do not say otherwise.
+nl Als de gebruiker je vraagt iets te onthouden, te verbeteren of te vergeten, of altijd op een bepaalde manier te antwoorden, roep dan remember aan en bevestig het in één zin. Onthoud niets uit jezelf. Zonder deze aanroep blijft er na dit gesprek niets over: zeg niet het tegendeel.
+de Wenn der Benutzer dich bittet, dir etwas zu merken, es zu korrigieren oder zu vergessen, oder immer auf eine bestimmte Weise zu antworten, rufe remember auf und bestätige es dann in einem Satz. Merke dir nichts von dir aus. Ohne diesen Aufruf bleibt nach diesem Chat nichts erhalten: Behaupte nicht das Gegenteil.
+es Si el usuario te pide que recuerdes, corrijas u olvides algo, o que respondas siempre de cierta manera, llama a remember y confírmalo después en una frase. No recuerdes nada por tu cuenta. Sin esa llamada, no queda nada después de esta conversación: no digas lo contrario.
+
+fr Tu ne peux rien retenir d’une discussion à l’autre. Si on te le demande, dis-le, et indique que cela s’active dans Réglages, « Souvenirs ».
+en You cannot remember anything from one chat to the next. If you are asked to, say so, and tell the user that this can be turned on in Settings, “Memories”.
+nl Je kunt niets onthouden van het ene gesprek naar het andere. Als je dat gevraagd wordt, zeg het dan, en vertel dat dit aangezet kan worden in Instellingen, “Herinneringen”.
+de Du kannst dir von einem Chat zum nächsten nichts merken. Wenn du darum gebeten wirst, sage es und weise darauf hin, dass sich das in den Einstellungen unter „Erinnerungen“ einschalten lässt.
+es No puedes recordar nada de una conversación a otra. Si te lo piden, dilo e indica que se activa en Ajustes, «Recuerdos».
+
+fr (Note de l’application : l’utilisateur ne t’a rien demandé de retenir, ou il l’a effacé. N’en tiens plus compte.)
+en (Note from the application: the user has not asked you to remember anything, or has erased it. Do not take it into account any more.)
+nl (Opmerking van de applicatie: de gebruiker heeft je niets gevraagd te onthouden, of heeft het gewist. Houd er geen rekening meer mee.)
+de (Hinweis der Anwendung: Der Benutzer hat dich nicht gebeten, dir etwas zu merken, oder er hat es gelöscht. Berücksichtige es nicht mehr.)
+es (Nota de la aplicación: el usuario no te ha pedido que recuerdes nada, o lo ha borrado. No lo tengas más en cuenta.)
+
+fr (Note de l’application : ce que l’utilisateur t’a demandé de retenir, dans cette discussion ou une autre. Cette liste remplace les précédentes. C’est lui qui parle : « je », c’est l’utilisateur. Suis ses préférences, et sers-toi du reste quand c’est utile, sans dire que tu as cette liste. Dans une recherche sur Internet, n’en mets que ce dont elle a besoin.)\n{0}
+en (Note from the application: what the user asked you to remember, in this chat or another. This list replaces the earlier ones. It is the user who speaks: “I” is the user. Follow their preferences, and use the rest when it helps, without saying that you have this list. In a search on the Internet, only put what the search needs.)\n{0}
+nl (Opmerking van de applicatie: wat de gebruiker je gevraagd heeft te onthouden, in dit gesprek of een ander. Deze lijst vervangt de vorige. Het is de gebruiker die spreekt: ‘ik’ is de gebruiker. Volg de voorkeuren en gebruik de rest als dat nuttig is, zonder te zeggen dat je deze lijst hebt. Zet in een zoekopdracht op internet alleen wat daarvoor nodig is.)\n{0}
+de (Hinweis der Anwendung: Was du dir auf Bitte des Benutzers merken sollst, aus diesem Chat oder einem anderen. Diese Liste ersetzt die früheren. Hier spricht der Benutzer: „ich“ ist der Benutzer. Befolge seine Vorlieben und nutze den Rest, wenn es hilft, ohne zu sagen, dass du diese Liste hast. In eine Suche im Internet kommt davon nur, was sie braucht.)\n{0}
+es (Nota de la aplicación: lo que el usuario te ha pedido que recuerdes, en esta conversación o en otra. Esta lista sustituye a las anteriores. Es él quien habla: «yo» es el usuario. Sigue sus preferencias y usa el resto cuando sea útil, sin decir que tienes esta lista. En una búsqueda en Internet, pon solo lo que esta necesite.)\n{0}
+
+fr Rien n’a changé : ce numéro n’est pas dans la liste. La voici :\n{0}
+en Nothing changed: this number is not in the list. Here it is:\n{0}
+nl Er is niets veranderd: dit nummer staat niet in de lijst. Hier is ze:\n{0}
+de Nichts wurde geändert: Diese Nummer steht nicht in der Liste. Hier ist sie:\n{0}
+es No ha cambiado nada: ese número no está en la lista. Aquí la tienes:\n{0}
+
+fr (vide)
+en (empty)
+nl (leeg)
+de (leer)
+es (vacía)
+
+fr Oublié : {0}
+en Forgotten: {0}
+nl Vergeten: {0}
+de Vergessen: {0}
+es Olvidado: {0}
+
+fr Retenu : {0}
+en Remembered: {0}
+nl Onthouden: {0}
+de Gemerkt: {0}
+es Recordado: {0}
+
+fr Le modèle demande votre accord pour oublier ceci
+en The model asks for your approval to forget this
+nl Het model vraagt je toestemming om dit te vergeten
+de Das Modell bittet um Ihre Zustimmung, dies zu vergessen
+es El modelo te pide permiso para olvidar esto
+
+fr Le modèle demande votre accord pour retenir ceci dans toutes vos discussions
+en The model asks for your approval to remember this in all your chats
+nl Het model vraagt je toestemming om dit in al je gesprekken te onthouden
+de Das Modell bittet um Ihre Zustimmung, sich dies für alle Ihre Chats zu merken
+es El modelo te pide permiso para recordar esto en todas tus conversaciones
+
+fr Cette discussion contient des textes que vous n’avez peut-être pas écrits. Refusez si vous n’avez rien demandé de tel.
+en This chat holds texts that you may not have written. Refuse if you did not ask for this.
+nl Dit gesprek bevat teksten die je misschien niet zelf hebt geschreven. Weiger als je dit niet gevraagd hebt.
+de Dieser Chat enthält Texte, die vielleicht nicht von Ihnen stammen. Lehnen Sie ab, wenn Sie nicht darum gebeten haben.
+es Esta conversación contiene textos que quizá no hayas escrito tú. Recházalo si no lo has pedido.
+
+fr À la place de : {0}
+en Instead of: {0}
+nl In plaats van: {0}
+de Anstelle von: {0}
+es En lugar de: {0}
+
+fr L’utilisateur a refusé. Rien n’a changé.
+en The user refused. Nothing changed.
+nl De gebruiker heeft geweigerd. Er is niets veranderd.
+de Der Benutzer hat abgelehnt. Nichts wurde geändert.
+es El usuario lo ha rechazado. No ha cambiado nada.
+
+fr Rien n’a changé : l’utilisateur vient de modifier la liste.
+en Nothing changed: the user has just modified the list.
+nl Er is niets veranderd: de gebruiker heeft de lijst net aangepast.
+de Nichts wurde geändert: Der Benutzer hat die Liste gerade bearbeitet.
+es No ha cambiado nada: el usuario acaba de modificar la lista.
+
+fr Rien n’a changé. {0}
+en Nothing changed. {0}
+nl Er is niets veranderd. {0}
+de Nichts wurde geändert. {0}
+es No ha cambiado nada. {0}
+
+fr C’est oublié. Confirme-le en une phrase.
+en It is forgotten. Confirm it in one sentence.
+nl Het is vergeten. Bevestig dat in één zin.
+de Es ist vergessen. Bestätige das in einem Satz.
+es Está olvidado. Confírmalo en una frase.
+
+fr C’est retenu pour toutes les discussions. Confirme-le en une phrase, puis réponds au reste de la demande s’il y en a.
+en It is remembered for all chats. Confirm it in one sentence, then answer the rest of the request if there is any.
+nl Het is onthouden voor alle gesprekken. Bevestig dat in één zin en beantwoord dan de rest van de vraag, als die er is.
+de Es ist für alle Chats gemerkt. Bestätige das in einem Satz und beantworte dann den Rest der Anfrage, falls es einen gibt.
+es Queda recordado para todas las conversaciones. Confírmalo en una frase y responde después al resto de la petición, si lo hay.
+
 # ---- Tray.cs ----
 
 fr Windows a refusé ce changement.
@@ -5718,6 +5894,18 @@ de Das Bildmodell ist heruntergeladen.
 es El modelo de imagen se ha descargado.
 
 # ---- News.cs ----
+
+fr Une mémoire entre les discussions
+en A memory between chats
+nl Een geheugen tussen gesprekken
+de Ein Gedächtnis über Chats hinweg
+es Una memoria entre conversaciones
+
+fr Dites par exemple « Retiens que je m’appelle Anna ». Perlia s’en sert dans toutes les discussions. Vous pouvez voir la liste, la corriger et l’effacer.
+en Say for example “Remember that my name is Anna”. Perlia uses it in all your chats. You can see the list, correct it and erase it.
+nl Zeg bijvoorbeeld ‘Onthoud dat ik Anna heet’. Perlia gebruikt dat in al je gesprekken. Je kunt de lijst bekijken, verbeteren en wissen.
+de Sagen Sie zum Beispiel „Merk dir, dass ich Anna heiße“. Perlia nutzt das in allen Chats. Sie können die Liste ansehen, korrigieren und löschen.
+es Di por ejemplo «Recuerda que me llamo Anna». Perlia lo usa en todas las conversaciones. Puedes ver la lista, corregirla y borrarla.
 
 fr Des photos, des illustrations et des affiches
 en Photos, illustrations and posters
@@ -6351,11 +6539,11 @@ nl Download de eerste keer het model met de knop op de startpagina. Schrijf daar
 de Laden Sie beim ersten Mal das Modell mit der Schaltfläche auf der Startseite herunter. Schreiben Sie dann Ihre Frage und drücken Sie die Eingabetaste: Die Engine startet von selbst, in wenigen Sekunden.
 es La primera vez, descarga el modelo con el botón de la página de inicio. Después, escribe tu pregunta y pulsa Intro: el motor se inicia solo, en unos segundos.
 
-fr Vous pouvez enchaîner : le modèle se souvient de ce qui précède dans la même discussion. Pour changer de sujet, cliquez sur « Nouvelle discussion ».
-en You can carry on: the model remembers what came before in the same chat. To change the subject, click “New chat”.
-nl Je kunt gewoon doorgaan: het model onthoudt wat er eerder in hetzelfde gesprek is gezegd. Klik op “Nieuw gesprek” om van onderwerp te veranderen.
-de Sie können einfach weitermachen: Das Modell erinnert sich an das, was im selben Chat vorher stand. Klicken Sie auf „Neuer Chat“, um das Thema zu wechseln.
-es Puedes seguir preguntando: el modelo recuerda lo anterior en la misma conversación. Para cambiar de tema, haz clic en «Nueva conversación».
+fr Vous pouvez enchaîner : le modèle se souvient de ce qui précède dans la même discussion. Pour changer de sujet, cliquez sur « Nouvelle discussion ». Pour qu’il s’en serve aussi ailleurs, dites « Retiens que… » : la liste est dans Réglages, « Souvenirs ».
+en You can carry on: the model remembers what came before in the same chat. To change the subject, click “New chat”. For something it should also know elsewhere, say “Remember that…”: the list is in Settings, “Memories”.
+nl Je kunt gewoon doorgaan: het model onthoudt wat er eerder in hetzelfde gesprek is gezegd. Klik op “Nieuw gesprek” om van onderwerp te veranderen. Moet het iets ook elders weten, zeg dan ‘Onthoud dat…’: de lijst staat in Instellingen, “Herinneringen”.
+de Sie können einfach weitermachen: Das Modell erinnert sich an das, was im selben Chat vorher stand. Klicken Sie auf „Neuer Chat“, um das Thema zu wechseln. Soll es etwas auch anderswo wissen, sagen Sie „Merk dir, dass …“: Die Liste steht in den Einstellungen unter „Erinnerungen“.
+es Puedes seguir preguntando: el modelo recuerda lo anterior en la misma conversación. Para cambiar de tema, haz clic en «Nueva conversación». Para que lo sepa también en otras, di «Recuerda que…»: la lista está en Ajustes, «Recuerdos».
 
 fr « Modifier » corrige une question déjà posée, et « Refaire » demande une autre réponse. La discussion repart de là. L’ancienne version et sa suite restent accessibles avec les petites flèches.
 en “Edit” corrects a question already asked, and “Redo” asks for another answer. The chat starts again from there. The old version and what followed remain available with the small arrows.
@@ -7400,6 +7588,42 @@ en Delete the model
 nl Het model verwijderen
 de Modell löschen
 es Borrar el modelo
+
+fr Souvenirs
+en Memories
+nl Herinneringen
+de Erinnerungen
+es Recuerdos
+
+fr Dites au modèle « Retiens que je m’appelle Anna » ou « Réponds toujours en trois phrases ». Il en tiendra compte dans toutes les discussions. Il ne retient rien de lui-même.
+en Tell the model “Remember that my name is Anna” or “Always answer in three sentences”. It will take it into account in all your chats. It does not remember anything on its own.
+nl Zeg tegen het model ‘Onthoud dat ik Anna heet’ of ‘Antwoord altijd in drie zinnen’. Het houdt daar in al je gesprekken rekening mee. Het onthoudt niets uit zichzelf.
+de Sagen Sie dem Modell „Merk dir, dass ich Anna heiße“ oder „Antworte immer in drei Sätzen“. Es berücksichtigt das in allen Chats. Von sich aus merkt es sich nichts.
+es Dile al modelo «Recuerda que me llamo Anna» o «Responde siempre en tres frases». Lo tendrá en cuenta en todas las conversaciones. No recuerda nada por su cuenta.
+
+fr Se souvenir d’une discussion à l’autre
+en Remember from one chat to the next
+nl Onthouden van het ene gesprek naar het andere
+de Von einem Chat zum nächsten merken
+es Recordar de una conversación a otra
+
+fr Cette liste reste sur ce PC. Un mot peut en partir avec une recherche web si votre question en a besoin, comme votre ville pour la météo.
+en This list stays on this PC. A word of it may leave with a web search if your question needs it, such as your town for the weather.
+nl Deze lijst blijft op deze pc. Een woord eruit kan met een zoekopdracht op het web vertrekken als je vraag dat nodig heeft, zoals je stad voor het weer.
+de Diese Liste bleibt auf diesem PC. Ein Wort daraus kann mit einer Websuche hinausgehen, wenn Ihre Frage es braucht, etwa Ihr Wohnort für das Wetter.
+es Esta lista se queda en este PC. Una palabra puede salir con una búsqueda web si tu pregunta la necesita, como tu ciudad para el tiempo.
+
+fr Une phrase à retenir
+en A sentence to remember
+nl Een zin om te onthouden
+de Ein Satz zum Merken
+es Una frase para recordar
+
+fr Tout effacer
+en Erase everything
+nl Alles wissen
+de Alles löschen
+es Borrarlo todo
 
 fr Voix
 en Voice

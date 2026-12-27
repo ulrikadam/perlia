@@ -77,6 +77,8 @@ namespace Perlia
             foreach (var message in chat.Messages.Skip(at + 1))
             {
                 files += DocumentTokens(message);
+                string reminder;
+                if (chat.Reminded.TryGetValue(message, out reminder)) talk += Estimate(reminder) + 100;
                 talk += Estimate((string)message["content"]) + 6 + Work(message).Sum(step => Estimate((string)step["shown"])) + Estimate(Retold(message));
             }
             return new[] { files, talk };

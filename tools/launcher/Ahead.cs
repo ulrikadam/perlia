@@ -67,7 +67,9 @@ namespace Perlia
                 var messages = History(chat, Rules(web, chat.Folder, extras), web);
                 var question = Message("user", "…");
                 if (chat.Files.Count > 0) question["files"] = Attachments(chat, chat.Files.ToArray(), false);
+                Remind(chat, question, chat.Messages.Count);
                 Tell(messages, chat, question, web);
+                chat.Reminded.Remove(question);
                 var request = Request(messages, Tools(web, chat.Folder, extras), Effort(web, chat.Folder), 1);
                 var key = await Task.Run(() => KeyOf(request, 1));
                 if (chat != current || answering != null || state != State.Ready && state != State.Asleep || ahead != null && ahead.Key == key) return;
@@ -131,6 +133,7 @@ namespace Perlia
         {
             var tools = new List<object>();
             tools.AddRange(((IList)json.DeserializeObject(AskTool)).Cast<object>());
+            if (Remembers) tools.AddRange(((IList)json.DeserializeObject(RememberTool)).Cast<object>());
             if (web) tools.AddRange(((IList)json.DeserializeObject(WebTools)).Cast<object>());
             if (folder != null) tools.AddRange(((IList)json.DeserializeObject(FolderTools)).Cast<object>());
             if (Paints) tools.AddRange(((IList)json.DeserializeObject(PictureTool)).Cast<object>());

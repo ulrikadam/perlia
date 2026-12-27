@@ -245,6 +245,7 @@ namespace Perlia
         public Sent Sent;           // with its last answer, null if the engine has not answered since the program started
         public readonly HashSet<string> Trusted = new HashSet<string>();  // tools of extensions allowed for the whole discussion, until the program closes
         public StackPanel Panel;  // the messages on screen, null while another discussion is open
+        public readonly Dictionary<Dictionary<string, object>, string> Reminded = new Dictionary<Dictionary<string, object>, string>();  // what the user asked to remember, as told with each question since the program started: see Remember.cs
         public Form Form;         // the questions of the model that wait for an answer, null if there are none
         public RadioButton Row;   // null before the first question
     }
@@ -539,6 +540,7 @@ namespace Perlia
             WireTray();
             WireNews();
             LoadSettings();
+            WireRemember();  // after the settings, which it saves when its switch turns
             ApplyTheme();
 
             foreach (var name in new[] { "Extensions", "Settings", "Help", "Log" })
@@ -882,6 +884,7 @@ namespace Perlia
             trayTold = get("traytold", "") == "yes";
             if (!Version.TryParse(get("seen", ""), out newsSeen)) newsSeen = saved.Count == 0 ? Update.Current : News.Before;  // nothing is new in a first installation
             traySwitch.IsChecked = get("tray", "") == "on";
+            Find<System.Windows.Controls.Primitives.ToggleButton>("RememberSwitch").IsChecked = get("remember", "") != "off";
             skillsOff.UnionWith(get("skillsoff", "").Split(',').Where(n => n.Length > 0));
         }
 
@@ -901,7 +904,7 @@ namespace Perlia
                     "pictures=" + (picturesOn ? "on" : "off"), "pictureplace=" + picturePlace, "python=" + (pythonOn ? "on" : "off"),
                     "aloud=" + Value(aloudBox), "voice=" + Value(voiceBox), "speed=" + Value(speedBox),
                     "backstage=" + (backstageOpen ? "on" : "off"), "folded=" + FoldedSections,
-                    "tray=" + (traySwitch.IsChecked == true ? "on" : "off"), "traytold=" + (trayTold ? "yes" : "no"), "seen=" + newsSeen
+                    "tray=" + (traySwitch.IsChecked == true ? "on" : "off"), "traytold=" + (trayTold ? "yes" : "no"), "seen=" + newsSeen, "remember=" + (Remembers ? "on" : "off")
                 });
             }
             catch (IOException) { }
@@ -2180,6 +2183,7 @@ namespace Perlia
             if (Get(step, "image") is string) { AddPicture(chat, trail, step); return; }
             if (Get(step, "code") is string) { AddProgram(trail, step); return; }
             if (Get(step, "file") is string) { AddMade(chat, trail, step); return; }
+            if (Remembered(step)) { AddRemembered(chat, trail, step); return; }
             if (step.ContainsKey("undone")) text += Lang.T(" (annulé)");
             if (!Undoable(step)) { AddStep(trail, text); return; }
             var line = new WrapPanel();
@@ -2226,7 +2230,7 @@ namespace Perlia
         }
 
         // Whether a step made something that must stay with the discussion, even without an answer.
-        static bool Lasting(object step) { return Get(step, "kind") is string || Get(step, "image") is string || Get(step, "file") is string; }
+        static bool Lasting(object step) { return Get(step, "kind") is string || Get(step, "image") is string || Get(step, "file") is string || Remembered(step); }
 
         static string Unfinished(List<object> done)
         {
@@ -3360,7 +3364,7 @@ namespace Perlia
         {
             return Lang.T("L’application note la date et l’heure de chaque question, celles de ce PC (UTC{0}). Elles sont exactes : la dernière note donne le moment présent. Si on te demande le jour ou l’heure, donne-les en une phrase, sans dire d’où ils viennent. Sinon, n’en parle que si c’est utile.", DateTime.Now.ToString("zzz", Invariant)) + " " + Honesty + " " + DrawingRules + " " + PictureRules(folder) + " " + PythonRules(folder) + " " + AskRules(folder) +
                 (folder != null ? " " + WorkRules(folder) : "") + (web ? (folder != null ? "\n\n" : " ") + WebRules() : "") + string.Concat(extras.Rules.Select(rule => "\n\n" + rule)) +
-                " " + Lang.T("Réponds dans la langue de la question.");
+                " " + RememberRules() + " " + Lang.T("Réponds dans la langue de la question.");
         }
 
         // Without it, the model fills a web page with customer reviews and guarantees of its own making, and does not say so.
@@ -3495,6 +3499,8 @@ namespace Perlia
                 }
             }
             TellFiles(messages, chat, message);
+            string reminder;
+            if (chat.Reminded.TryGetValue(message, out reminder)) messages.Add(Message("user", Reminding(reminder)));
             // The time is in a message of its own, or else the model may translate or correct it with the question. It must stay the
             // same in the next requests: the engine starts again from what it has read.
             DateTime time;
@@ -3502,7 +3508,7 @@ namespace Perlia
                 messages.Add(Message("user", Lang.T("(Note de l’application : question envoyée le {0} à {1}.)", time.ToString("D", Lang.Culture), time.ToString("t", Lang.Culture))));
             messages.Add(Message((string)message["role"], (string)message["content"]));
             // Not as calls: with their contents left out, the model would take them as an example and write empty files.
-            var work = Work(message).Where(step => !Painted(step)).GroupBy(step => Get(step, "batch") ?? step)
+            var work = Work(message).Where(step => !Painted(step) && !Remembered(step)).GroupBy(step => Get(step, "batch") ?? step)
                                     .SelectMany(g => g.Take(Few).Select(step => (string)step["shown"] + (step.ContainsKey("undone") ? Lang.T(" (annulé ensuite par l’utilisateur)") : ""))
                                                       .Concat(g.Count() > Few ? new[] { Lang.T("… et {0} autres du même genre", g.Count() - Few) } : new string[0])).ToList();
             if (work.Count > 0) messages.Add(Message("user", Lang.T("(Note de l’application, pour mémoire. Fait pendant cette réponse :\n{0}\nLe contenu lu n’est plus visible : relis un fichier avant de t’y fier.)", string.Join("\n", work))));
@@ -3779,6 +3785,7 @@ namespace Perlia
             if (message != null) chat.Messages.Add(message);
             chat.Updated = DateTime.Now;
             chat.Messages.Last()["time"] = chat.Updated.ToString(TimeFormat, Invariant);
+            Remind(chat, chat.Messages.Last(), chat.Messages.Count - 1);
             answeringChat = chat;
             var cancel = answering = new CancellationTokenSource();
             var measured = meter = new Figures();
@@ -3947,6 +3954,11 @@ namespace Perlia
                             questions = again ? null : Asked(arguments);
                             results[i] = again ? Lang.T("Questions refusées : l’utilisateur vient de répondre aux tiennes. Fais le travail maintenant, et décide toi-même du reste.")
                                        : questions == null ? Lang.T("Questions refusées : il faut au moins deux choix pour chacune.") : "";
+                        }
+                        else if (call.Name == "remember" && Remembers)
+                        {
+                            results[i] = await Remember(chat, arguments, trail, done, wait, cancel.Token);
+                            if (done.Any(Lasting)) SaveUnfinished(chat, at, replaced, done);
                         }
                         else if (call.Name == "create_image" && Paints)
                         {

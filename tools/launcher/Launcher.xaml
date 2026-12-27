@@ -538,11 +538,11 @@
       <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Margin" Value="0,0,4,4"/>
+      <Setter Property="Margin" Value="0,0,2,4"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="Box" Background="Transparent" CornerRadius="7" Padding="11,7,13,8">
+            <Border x:Name="Box" Background="Transparent" CornerRadius="7" Padding="11,7,12,8">
               <StackPanel Orientation="Horizontal">
                 <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,1,8,0"/>
                 <ContentPresenter VerticalAlignment="Center"/>
@@ -968,6 +968,7 @@
         <WrapPanel x:Name="SettingsTabs" Margin="0,14,0,0">
             <RadioButton x:Name="GeneralTab" Content="Général" Tag="&#xE713;" Style="{StaticResource Topic}" IsChecked="True"/>
             <RadioButton x:Name="AnswersTab" Content="Réponses" Tag="&#xE8BD;" Style="{StaticResource Topic}"/>
+            <RadioButton x:Name="RememberTab" Content="Souvenirs" Tag="&#xE70B;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="VoiceTab" Content="Voix" Tag="&#xE767;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="PicturesTab" Content="Images" Tag="&#xEB9F;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="PythonTab" Content="Calculs" Tag="&#xE8EF;" Style="{StaticResource Topic}"/>
@@ -1120,6 +1121,29 @@
             </DockPanel>
           </StackPanel>
           </Border>
+        </StackPanel>
+        <StackPanel Visibility="{Binding IsChecked, ElementName=RememberTab, Converter={StaticResource Shown}}">
+          <TextBlock Text="Dites au modèle « Retiens que je m’appelle Anna » ou « Réponds toujours en trois phrases ». Il en tiendra compte dans toutes les discussions. Il ne retient rien de lui-même." Style="{StaticResource Hint}"/>
+          <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel Style="{StaticResource Row}">
+              <ToggleButton x:Name="RememberSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Margin="28,0,0,0" VerticalAlignment="Center" IsChecked="True" AutomationProperties.Name="Se souvenir d’une discussion à l’autre"/>
+              <StackPanel>
+                <TextBlock Text="Se souvenir d’une discussion à l’autre" Style="{StaticResource Name}"/>
+                <TextBlock Text="Cette liste reste sur ce PC. Un mot peut en partir avec une recherche web si votre question en a besoin, comme votre ville pour la météo." Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <StackPanel x:Name="FactsList"/>
+            <TextBlock Text="Une phrase à retenir" Style="{StaticResource Name}" Margin="0,16,0,8"/>
+            <DockPanel Margin="0,0,0,16">
+              <Button x:Name="AddFactButton" DockPanel.Dock="Right" Content="Ajouter" IsEnabled="False" Margin="8,0,0,0" VerticalAlignment="Top"/>
+              <TextBox x:Name="FactBox" TextWrapping="Wrap" AutomationProperties.Name="Une phrase à retenir"/>
+            </DockPanel>
+            <TextBlock x:Name="FactsNote" Style="{StaticResource Hint}" Visibility="Collapsed" Margin="0,-6,0,14"/>
+          </StackPanel>
+          </Border>
+          <Button x:Name="ForgetAllButton" Content="Tout effacer" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
         </StackPanel>
         <StackPanel Visibility="{Binding IsChecked, ElementName=VoiceTab, Converter={StaticResource Shown}}">
           <TextBlock Text="Tout se passe sur ce PC, sans Internet." Style="{StaticResource Hint}"/>
@@ -1337,7 +1361,7 @@
             <TextBlock Text="1" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>
             <TextBlock Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10" Text="La première fois, téléchargez le modèle avec le bouton de la page d’accueil. Ensuite, écrivez votre question et appuyez sur Entrée : le moteur démarre tout seul, en quelques secondes."/>
             <TextBlock Grid.Row="1" Text="2" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>
-            <TextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10" Text="Vous pouvez enchaîner : le modèle se souvient de ce qui précède dans la même discussion. Pour changer de sujet, cliquez sur « Nouvelle discussion »."/>
+            <TextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10" Text="Vous pouvez enchaîner : le modèle se souvient de ce qui précède dans la même discussion. Pour changer de sujet, cliquez sur « Nouvelle discussion ». Pour qu’il s’en serve aussi ailleurs, dites « Retiens que… » : la liste est dans Réglages, « Souvenirs »."/>
             <TextBlock Grid.Row="2" Text="3" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>
             <TextBlock Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10" Text="« Modifier » corrige une question déjà posée, et « Refaire » demande une autre réponse. La discussion repart de là. L’ancienne version et sa suite restent accessibles avec les petites flèches."/>
             <TextBlock Grid.Row="3" Text="4" Style="{StaticResource Name}" Foreground="{DynamicResource Accent}"/>

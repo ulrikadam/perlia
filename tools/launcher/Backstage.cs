@@ -528,7 +528,7 @@ namespace Perlia
         {
             bool web = webButton.IsChecked == true;
             int end;
-            double rules = Documents.Tokens(Rules(web, chat.Folder, new Extras()), int.MaxValue, out end) + Estimate(AskTool) * 3 / 4 + (web ? Estimate(WebTools) * 3 / 4 : 0) + (chat.Folder != null ? Estimate(FolderTools) * 3 / 4 : 0) + (Paints ? Estimate(PictureTool) * 3 / 4 : 0) + (Computes ? Estimate(PythonTool) * 3 / 4 : 0);
+            double rules = Documents.Tokens(Rules(web, chat.Folder, new Extras()), int.MaxValue, out end) + Estimate(AskTool) * 3 / 4 + (Remembers ? Estimate(RememberTool) * 3 / 4 : 0) + (web ? Estimate(WebTools) * 3 / 4 : 0) + (chat.Folder != null ? Estimate(FolderTools) * 3 / 4 : 0) + (Paints ? Estimate(PictureTool) * 3 / 4 : 0) + (Computes ? Estimate(PythonTool) * 3 / 4 : 0);
             rules += Linked.Except(Crowded()).Sum(s => WeightOf(s));
             var used = skills.Where(s => !skillsOff.Contains(s.Name)).ToList();
             if (used.Count > 0) rules += 260 + used.Sum(s => Estimate(s.Name) + Math.Min(Estimate(s.Description), 200));
@@ -539,6 +539,8 @@ namespace Perlia
                 draft = Documents.Tokens(inputBox.Text, int.MaxValue, out end);
                 if (chat.Files.Count > 0) draft += Shares(chat).Sum(s => Math.Max(0, s.Value) + (s.Key.Scan.Image == null ? 0 : s.Key.Scan.Image.Tokens) + s.Key.Scan.Photos.Take(s.Key.Shown).Sum(p => p.Tokens + 20) + 40);
             }
+            var reminder = Reminder(chat, chat.Messages.Count);
+            if (reminder != null && chat != answeringChat) draft += Estimate(reminder) + 100;
             return new[] { rules, seen[0], seen[1], draft };
         }
 
