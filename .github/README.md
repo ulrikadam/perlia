@@ -40,6 +40,8 @@ Filmé sur une Radeon RX 7800 XT 16 Go, sans accélération de l’image.
 
 Le modèle range, renomme, corrige et crée des fichiers, Word et Excel compris. **Il montre chaque changement et attend votre accord.** Tout changement peut être annulé. Il ne peut ni supprimer un fichier, ni lancer un programme.
 
+**Les pages web qu’il écrit sont essayées.** Après votre accord, Perlia ouvre la page dans un navigateur caché, sans Internet, clique sur les boutons et appuie sur les touches. Le modèle reçoit les erreurs trouvées et peut proposer une correction. Cet essai se désactive dans Réglages.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/perlia-dossier-fr-dark.png">
   <img src="../assets/perlia-dossier-fr-light.png" alt="Perlia demande l’accord pour deux changements dans un fichier de budget, avec les lignes retirées en rouge et ajoutées en vert" width="100%">
@@ -64,6 +66,7 @@ Seulement si vous l’activez. Les mots cherchés s’affichent au-dessus de la 
 | 🎙️ **Parler et écouter** | Dictez votre question, écoutez la réponse. Votre voix n’est ni envoyée ni enregistrée. La dictée demande un modèle de 0,4 Go, téléchargé au premier usage. La lecture utilise les voix de Windows. |
 | 🧩 **Ajouter des compétences et des outils** | Une compétence est un mode d’emploi que le modèle suit, écrit par vous ou installé. Une connexion MCP lui donne les outils d’un programme ou d’un service. Il demande votre accord avant de s’en servir. |
 | 📬 **Consulter vos services Google** | Gmail, Google Agenda, Drive, Tasks et Contacts : un bouton vous guide pas à pas, et le modèle peut seulement lire. Vous vous identifiez dans votre navigateur, Perlia ne voit jamais votre mot de passe. Google demande de créer d’abord un identifiant gratuit, une seule fois pour les cinq. |
+| ⚡ **Attendre moins** | Pendant que vous écrivez votre question, Perlia démarre le moteur et lit déjà la discussion et les documents joints. La réponse commence donc plus tôt. |
 | 🛡️ **Choisir quand il demande** | En mode automatique, le modèle cherche et lit sans attendre. Il demande toujours votre accord avant de changer un fichier, et une fois par discussion avant une recherche si elle contient vos données. |
 | 🔎 **Retrouver une discussion** | Elles sont enregistrées. On peut les rouvrir, y chercher un mot, corriger une question ou refaire une réponse. |
 | 🌍 **Dans votre langue** | Français, anglais, néerlandais, allemand et espagnol. Thème clair ou sombre. |
@@ -103,9 +106,9 @@ Avant de télécharger le modèle, Perlia essaie la carte et prévient si elle n
 
 | Radeon RX 7800 XT | Vitesse d’écriture |
 |---|---|
-| Avec ses 16 Go | environ 58 à 78 tokens par seconde |
-| Limitée à la place d’une carte de 12 Go | environ 47 |
-| Limitée à la place d’une carte de 8 Go | environ 26 |
+| Avec ses 16 Go | environ 60 à 85 tokens par seconde |
+| Limitée à la place d’une carte de 12 Go | environ 45 à 57 |
+| Limitée à la place d’une carte de 8 Go | environ 30 à 40 |
 
 Une vraie carte plus petite calcule aussi moins vite.
 

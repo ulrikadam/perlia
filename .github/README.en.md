@@ -40,6 +40,8 @@ Recorded on a Radeon RX 7800 XT 16 GB, not sped up.
 
 The model tidies, renames, corrects and creates files, including Word and Excel. **It shows every change and waits for your approval.** Any change can be undone. It can neither delete a file nor start a program.
 
+**The web pages it writes are tried out.** After your approval, Perlia opens the page in a hidden browser, without Internet, clicks the buttons and presses the keys. The model gets the errors found and can suggest a fix. You can turn this off in Settings.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/perlia-folder-en-dark.png">
   <img src="../assets/perlia-folder-en-light.png" alt="Perlia asks for approval before changing a budget file, with removed lines in red and added lines in green" width="100%">
@@ -64,6 +66,7 @@ Only if you turn it on. The words searched for appear above the answer, and each
 | 🎙️ **Talk and listen** | Dictate your question, listen to the answer. Your voice is neither sent nor recorded. Dictation needs a 0.4 GB model, downloaded on first use. Reading aloud uses the voices of Windows. |
 | 🧩 **Add skills and tools** | A skill is a set of instructions the model follows, written by you or installed. An MCP connection gives it the tools of a program or a service. It asks for your approval before using them. |
 | 📬 **Look into your Google services** | Gmail, Google Calendar, Drive, Tasks and Contacts: one button guides you step by step, and the model can only read. You sign in with your browser, and Perlia never sees your password. Google first asks you to create a free ID, once for all five. |
+| ⚡ **Wait less** | While you type your question, Perlia starts the engine and already reads the chat and the attached documents, so the answer starts sooner. |
 | 🛡️ **Choose when it asks** | In automatic mode, the model searches and reads without waiting. It always asks for your approval before changing a file, and once per chat before a search if the chat contains your data. |
 | 🔎 **Find a chat again** | Chats are saved. You can reopen them, search them for a word, correct a question or redo an answer. |
 | 🌍 **In your language** | English, French, Dutch, German and Spanish. Light or dark theme. |
@@ -103,9 +106,9 @@ Before downloading the model, Perlia tests the card and warns you if it is not s
 
 | Radeon RX 7800 XT | Writing speed |
 |---|---|
-| With its full 16 GB | about 58 to 78 tokens per second |
-| Limited to the room of a 12 GB card | about 47 |
-| Limited to the room of an 8 GB card | about 26 |
+| With its full 16 GB | about 60 to 85 tokens per second |
+| Limited to the room of a 12 GB card | about 45 to 57 |
+| Limited to the room of an 8 GB card | about 30 to 40 |
 
 A real smaller card also computes more slowly.
 
