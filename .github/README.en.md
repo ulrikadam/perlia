@@ -112,6 +112,8 @@ Before downloading the model, Perlia tests the card and warns you if it is not s
 
 A real smaller card also computes more slowly.
 
+Perlia keeps on the disk the instructions that the engine has already read. From the second start on, once the model is loaded, the answer begins in less than 2 seconds instead of 3 to 20, depending on the tools turned on.
+
 > [!NOTE]
 > **This is a trial version.** The window has only been tried on one machine: Radeon RX 7800 XT 16 GB, 16 GB of RAM, Windows 11. The engine alone has also [worked for someone else](https://github.com/dialectmaterial/extensa/issues/25), on a Radeon RX 6950 XT 16 GB. Other cards may work, with no guarantee. If you try yours, [tell us how it goes](https://github.com/ulrikadam/perlia/issues), even if all is well.
 
@@ -130,6 +132,7 @@ A real smaller card also computes more slowly.
 - **MCP connections.** A connection receives what the window shows you before you approve, or above the answer in automatic mode. If it is a program, it has the same rights as you on the PC.
 - **Google services.** The model reads your emails and files on this PC. Google only sees the requests, such as a search in your emails. The access key is kept encrypted on the PC, and “Sign out” deletes it.
 - **Your chats** are kept unencrypted in `%LOCALAPPDATA%\perlia`.
+- **Instructions read.** To answer sooner after a start, Perlia also keeps in that folder what the engine has read of its instructions (512 MB at most), with the name of the open folder and the list of tools, but no chats. A setting turns this off and erases these files.
 
 ## Questions
 

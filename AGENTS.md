@@ -57,7 +57,7 @@ One row per file or directory; public headers mirror `src/` under `include/exten
 | `src/models/qwen4_moe/weights.cpp`, `config.cpp`, `lora*.{cpp,cu}` | Weight loading/packing, config parsing, LoRA |
 | `src/models/qwen4_moe/vk_layers.cpp`, `vk_model.cpp` | Decoder layers, sparse attention indexer, expert cache, DFlash2 drafter, vision encoder and full model on a discrete Vulkan GPU, no CUDA (built only with `--vulkan` or `--vulkan-test-only`) |
 | `src/models/qwen4_moe/vk_read_ahead.hpp` | Reads the experts that the next layer will probably need from disk, on two threads (used by `vk_layers.cpp`) |
-| `src/models/qwen4_moe/vk_engine.cpp` | Vulkan model behind the HTTP server: state snapshots, prefix reuse, images, sampling (built only with `--vulkan`) |
+| `src/models/qwen4_moe/vk_engine.cpp` | Vulkan model behind the HTTP server: state snapshots, prefix reuse, system prompts kept on disk (`--prefix-cache-dir`, files of `radix_prefix_cache.cpp`), images, sampling (built only with `--vulkan`) |
 | `src/models/qwen4_moe/vision.cpp`, `vision_ops.cu`, `vision_npu.cpp` | Vision encoder, image decoding and resizing (the `--vulkan` build uses only the latter two); `vision_npu.cpp` is built only with `--enable-npu-vision` |
 | `src/server/` | OpenAI/Anthropic-compatible HTTP server (`http_server.cpp`), Anthropic protocol, tool calling, JSON grammar |
 | `src/tokenizer/` | tiktoken-style BPE tokenizer (`tiktoken_bpe.cpp`, PCRE2) |

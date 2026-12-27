@@ -112,6 +112,8 @@ Avant de télécharger le modèle, Perlia essaie la carte et prévient si elle n
 
 Une vraie carte plus petite calcule aussi moins vite.
 
+Perlia garde sur le disque les consignes que le moteur a déjà lues. À partir du deuxième démarrage, une fois le modèle chargé, la réponse commence en moins de 2 secondes au lieu de 3 à 20, selon les outils activés.
+
 > [!NOTE]
 > **Cette version est un essai.** La fenêtre n’a été essayée que sur une seule machine : Radeon RX 7800 XT 16 Go, 16 Go de mémoire vive, Windows 11. Le moteur seul a aussi [fonctionné chez une autre personne](https://github.com/dialectmaterial/extensa/issues/25), sur une Radeon RX 6950 XT 16 Go. D’autres cartes peuvent fonctionner, sans garantie. Si vous essayez la vôtre, [dites-nous ce que cela donne](https://github.com/ulrikadam/perlia/issues), même si tout va bien.
 
@@ -130,6 +132,7 @@ Une vraie carte plus petite calcule aussi moins vite.
 - **Connexions MCP.** Une connexion reçoit ce que la fenêtre vous montre avant votre accord, ou au-dessus de la réponse en mode automatique. Si c’est un programme, il a les mêmes droits que vous sur le PC.
 - **Services Google.** Le modèle lit vos mails et vos fichiers sur ce PC. Google voit seulement les demandes, comme une recherche dans vos mails. La clé d’accès est gardée chiffrée sur le PC, et « Se déconnecter » l’efface.
 - **Vos discussions** sont gardées sans chiffrement dans `%LOCALAPPDATA%\perlia`.
+- **Consignes lues.** Pour répondre plus vite après un démarrage, Perlia garde aussi dans ce dossier ce que le moteur a lu de ses consignes (512 Mo au plus), avec le nom du dossier ouvert et la liste des outils, mais aucune discussion. Un réglage permet de s’en passer et d’effacer ces fichiers.
 
 ## Questions fréquentes
 
