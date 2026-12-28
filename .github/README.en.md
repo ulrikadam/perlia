@@ -109,6 +109,7 @@ Edits that Perlia made during the tests, asked for in French, from pictures that
 | ⚡ **Wait less** | While you type your question, Perlia starts the engine and already reads the chat and the attached documents, so the answer starts sooner. |
 | 🛡️ **Choose when it asks** | In automatic mode, the model searches and reads without waiting. It always asks for your approval before changing a file, and once per chat before a search if the chat contains your data. |
 | 🧠 **Teach it your habits** | Say “Remember that my name is Anna” or “Always answer in three sentences”: Perlia takes it into account in all your chats. It does not remember anything on its own. The list is in Settings, where you can correct it and erase it. |
+| 📝 **See and complete its instructions** | Settings, “Instructions”, shows everything that Perlia tells the model (its system prompt), piece by piece. Add instructions of your own, such as “Keep it short”, and turn off the habits you do not like. The rules that protect people can be read, but not turned off. |
 | 🔎 **Find a chat again** | Chats are saved. You can reopen them, search them for a word, correct a question or redo an answer. |
 | 📌 **Keep it at hand** | If you like, Perlia opens with Windows and stays near the clock when you close its window. It uses the graphics card only when needed, then releases it after a delay you choose. |
 | 🌍 **In your language** | English, French, Dutch, German and Spanish. Light or dark theme. |
@@ -176,6 +177,7 @@ Perlia keeps on the disk the instructions that the engine has already read. From
 - **Programs of the model.** They run separately, without Internet, and only receive the attached documents and a copy of the open folder. The copies are erased at the end of the answer.
 - **Your chats** are kept unencrypted in `%LOCALAPPDATA%\perlia`.
 - **What Perlia remembers for you** is a list of sentences, kept in the same folder and unencrypted too. The model receives it with your questions. A word of it may leave with a web search if the question needs it, such as your town for the weather.
+- **Your instructions** are a text file in the same folder, unencrypted. The model receives them with each question. Do not put a password in them.
 - **Instructions read.** To answer sooner after a start, Perlia also keeps in that folder what the engine has read of its instructions (512 MB at most), with the name of the open folder and the list of tools, but no chats. A setting turns this off and erases these files.
 
 ## Questions

@@ -109,6 +109,7 @@ Retouches faites par Perlia pendant les essais, à partir d’images qu’elle a
 | ⚡ **Attendre moins** | Pendant que vous écrivez votre question, Perlia démarre le moteur et lit déjà la discussion et les documents joints. La réponse commence donc plus tôt. |
 | 🛡️ **Choisir quand il demande** | En mode automatique, le modèle cherche et lit sans attendre. Il demande toujours votre accord avant de changer un fichier, et une fois par discussion avant une recherche si elle contient vos données. |
 | 🧠 **Lui apprendre vos habitudes** | Dites « Retiens que je m’appelle Anna » ou « Réponds toujours en trois phrases » : Perlia en tient compte dans toutes les discussions. Il ne retient rien de lui-même. La liste est dans Réglages, où vous pouvez la corriger et l’effacer. |
+| 📝 **Voir et compléter ses consignes** | Réglages, « Consignes », montre tout ce que Perlia dit au modèle, morceau par morceau. Ajoutez vos propres consignes, comme « Tutoie-moi », et coupez les habitudes qui ne vous plaisent pas. Les règles qui protègent se lisent, mais ne se coupent pas. |
 | 🔎 **Retrouver une discussion** | Elles sont enregistrées. On peut les rouvrir, y chercher un mot, corriger une question ou refaire une réponse. |
 | 📌 **Le garder sous la main** | Si vous le voulez, Perlia s’ouvre avec Windows et reste près de l’horloge quand vous fermez sa fenêtre. Il n’occupe la carte graphique que s’il sert, puis la libère après un délai que vous choisissez. |
 | 🌍 **Dans votre langue** | Français, anglais, néerlandais, allemand et espagnol. Thème clair ou sombre. |
@@ -176,6 +177,7 @@ Perlia garde sur le disque les consignes que le moteur a déjà lues. À partir 
 - **Programmes du modèle.** Ils tournent à part, sans Internet, et ne reçoivent que les documents joints et une copie du dossier ouvert. Les copies s’effacent à la fin de la réponse.
 - **Vos discussions** sont gardées sans chiffrement dans `%LOCALAPPDATA%\perlia`.
 - **Ce que Perlia retient pour vous** est une liste de phrases, gardée dans le même dossier, sans chiffrement non plus. Le modèle la reçoit avec vos questions. Un mot peut en partir avec une recherche web si la question en a besoin, comme votre ville pour la météo.
+- **Vos consignes** sont un fichier texte du même dossier, sans chiffrement. Le modèle les reçoit avec chaque question. N’y mettez pas de mot de passe.
 - **Consignes lues.** Pour répondre plus vite après un démarrage, Perlia garde aussi dans ce dossier ce que le moteur a lu de ses consignes (512 Mo au plus), avec le nom du dossier ouvert et la liste des outils, mais aucune discussion. Un réglage permet de s’en passer et d’effacer ces fichiers.
 
 ## Questions fréquentes
