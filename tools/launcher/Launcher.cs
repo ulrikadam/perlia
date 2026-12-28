@@ -1159,6 +1159,7 @@ namespace Perlia
             if (lacks != null) { ShowModel(); return; }
             var draft = Path.Combine(Path.GetDirectoryName(folder) ?? folder, ModelDownload.DraftName);
             if (Folder(draftBox).Length == 0 && ModelDownload.Missing(draft, ModelDownload.DraftName) == null) draftBox.Text = draft;
+            if (wanted == ModelDownload.UnguardedName) agreedFolder = folder;  // the page has already asked
             modelBox.Text = folder;
             SaveSettings();
         }

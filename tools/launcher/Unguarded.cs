@@ -13,10 +13,13 @@ namespace Perlia
     {
         TextBlock unguardedNote;
         Button unguardedButton, unguardedRemoveButton;
+        ComboBox modelPick;              // the usual model, then this one
+        bool filling;                    // it is not the user who changes it
         bool unguarded;                  // it is the model in use
         bool unguardedAccepted;          // the user has read the warning
         string unguardedFolder = "";     // where it is, or where its download began
         string usualFolder = "";         // the usual model, to come back to
+        string knownFolder = "", agreedFolder;  // the last folder of the model, and one that the user has just accepted
         string unguardedProblem;         // why its download stopped
         ModelDownload unguardedDownload; // beside the model in use; null when none is in progress
         readonly System.Windows.Threading.DispatcherTimer unguardedTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -32,6 +35,20 @@ namespace Perlia
             unguardedButton.Click += (s, e) => PressUnguarded();
             unguardedRemoveButton.Click += (s, e) => RemoveUnguarded();
             Find<Button>("ModelOtherButton").Click += (s, e) => ChooseOther();
+            modelPick = Find<ComboBox>("ModelPickBox");
+            Fill(modelPick, Lang.T("Modèle habituel"), "usual", Lang.T("Modèle sans barrière"), "unguarded");
+            modelPick.DropDownOpened += (s, e) => ShowPick(true);
+            modelPick.PreviewMouseWheel += (s, e) => { if (!modelPick.IsDropDownOpen) e.Handled = true; };  // the wheel must not change the model
+            modelPick.SelectionChanged += (s, e) =>
+            {
+                if (filling) return;
+                bool other = Value(modelPick) == "unguarded";
+                window.Dispatcher.BeginInvoke(new Action(() =>  // once the list is closed
+                {
+                    ShowPick(false);  // the one in use, until the other is accepted
+                    if (other != unguarded) Pick();
+                }));
+            };
         }
 
         // "size" and "place" when it must be downloaded first.
@@ -47,20 +64,34 @@ namespace Perlia
             return true;
         }
 
+        // Each time that this model is chosen: shorter once the user has read all of it.
+        bool AgreeUnguarded(string folder)
+        {
+            if (!unguardedAccepted ? !AcceptUnguarded(null, null)
+                : MessageBox.Show(window, Lang.T("Passer au modèle sans barrière ?\n\nIl ne refuse presque rien, même ce qui est dangereux ou illégal, et il peut se tromper sans vous prévenir. Il est réservé aux adultes : ne le laissez pas à la portée d’un enfant.\n\nIl répondra à partir de votre prochaine question, dans toutes les discussions."),
+                    "Perlia", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return false;
+            agreedFolder = folder;
+            return true;
+        }
+
         // Called when the folder of the model has changed. False if this model may not be used: another folder was then put in the settings.
         bool KnowModel(string folder)
         {
             unguarded = missing == null && ModelDownload.Unguarded(folder);
             if (missing == null && !unguarded) usualFolder = folder;
-            if (unguarded && !unguardedAccepted && !(window.IsLoaded && AcceptUnguarded(null, null)))
+            bool chosen = window.IsLoaded && folder != knownFolder && folder != agreedFolder;  // by hand, in the settings
+            knownFolder = folder;
+            agreedFolder = null;
+            if (unguarded && (chosen || !unguardedAccepted) && !(window.IsLoaded && AgreeUnguarded(folder)))
             {
                 unguarded = false;
                 unguardedFolder = folder;
+                knownFolder = "";
                 modelBox.Text = Usual();
                 return false;
             }
             if (unguarded || NameOf(folder) == ModelDownload.UnguardedName) unguardedFolder = folder;
-            Find<FrameworkElement>("UnguardedMark").Visibility = unguarded ? Visibility.Visible : Visibility.Collapsed;
+            ShowPick(false);
             ShowUnguarded();
             return true;
         }
@@ -104,7 +135,11 @@ namespace Perlia
                 SwitchTo(Usual());
                 return;
             }
-            if (ModelDownload.Missing(unguardedFolder) == null && ModelDownload.Unguarded(unguardedFolder)) { SwitchTo(unguardedFolder); return; }
+            if (ModelDownload.Missing(unguardedFolder) == null && ModelDownload.Unguarded(unguardedFolder))
+            {
+                if (AgreeUnguarded(unguardedFolder)) SwitchTo(unguardedFolder);
+                return;
+            }
             if (missing != null)  // the page of the download can also choose the disk, and brings the small model
             {
                 if (wanted != ModelDownload.UnguardedName) ChooseOther();
@@ -113,6 +148,37 @@ namespace Perlia
             }
             var next = Unguarded();
             if (next.Begun && unguardedAccepted || AcceptUnguarded(ModelDownload.Size(next.Total - next.Done), Path.GetDirectoryName(next.Model))) DownloadUnguarded(next);
+        }
+
+        // The user has chosen the other model in the list, at the bottom left.
+        void Pick()
+        {
+            if (unguardedDownload == null) PressUnguarded();
+            if (unguardedDownload == null) return;
+            Find<RadioButton>("EngineTab").IsChecked = true;  // its download shows there
+            Find<RadioButton>("SettingsNav").IsChecked = true;
+        }
+
+        // "open": says what is missing beside the model that is not in use.
+        void ShowPick(bool open)
+        {
+            string usual = Lang.T("Modèle habituel"), other = Lang.T("Modèle sans barrière");
+            if (open && unguarded && Usual().Length == 0) usual = Lang.T("{0} (à télécharger)", usual);
+            if (open && !unguarded)
+            {
+                var now = unguardedDownload;
+                if (now != null) other = Lang.T("{0} (téléchargement : {1} %)", other, ((int)(100.0 * now.Done / now.Total)).ToString(Lang.Culture));
+                else if (ModelDownload.Missing(unguardedFolder) != null) other = Lang.T("{0} (à télécharger)", other);
+            }
+            filling = true;
+            var labels = new[] { usual, other };
+            for (int i = 0; i < 2; i++)
+                if (((Choice)modelPick.Items[i]).Label != labels[i]) modelPick.Items[i] = new Choice(labels[i], ((Choice)modelPick.Items[i]).Value);
+            modelPick.SelectedIndex = unguarded ? 1 : 0;
+            filling = false;
+            modelPick.SetResourceReference(Control.ForegroundProperty, unguarded ? "Warn" : "Ink");
+            Find<FrameworkElement>("UnguardedMark").Visibility = unguarded ? Visibility.Visible : Visibility.Collapsed;
+            Find<FrameworkElement>("ModelPick").Visibility = missing == null ? Visibility.Visible : Visibility.Collapsed;  // else the page of the download has the choice
         }
 
         void ShowDownloadPage()
@@ -154,7 +220,7 @@ namespace Perlia
             StayAwake();
             if (closing) return;
             ShowUnguarded();
-            if (complete || unguardedProblem != null) CallUser(unguardedProblem ?? Lang.T("Le modèle sans barrière est téléchargé. Pour l’utiliser, ouvrez Réglages, « Moteur »."));
+            if (complete || unguardedProblem != null) CallUser(unguardedProblem ?? Lang.T("Le modèle sans barrière est téléchargé. Pour l’utiliser, choisissez-le en bas à gauche."));
         }
 
         void RemoveUnguarded()
@@ -190,7 +256,11 @@ namespace Perlia
             AutomationProperties.SetName(unguardedRemoveButton, Lang.T("Modèle sans barrière") + " : " + unguardedRemoveButton.Content);
         }
 
-        void AllowUnguarded() { unguardedButton.IsEnabled = unguardedDownload != null || download == null && answering == null && state != State.Stopping; }
+        void AllowUnguarded()
+        {
+            modelPick.IsEnabled = download == null && answering == null && state != State.Stopping;
+            unguardedButton.IsEnabled = unguardedDownload != null || modelPick.IsEnabled;
+        }
 
         // ---- On the page of the first download ----
 
@@ -202,6 +272,7 @@ namespace Perlia
             wanted = other ? ModelDownload.UnguardedName : ModelDownload.ModelName;
             modelProblem = null;
             var folder = Path.Combine(place, wanted);
+            agreedFolder = other ? folder : null;
             modelBox.Text = Directory.Exists(folder) ? folder : "";
             if (missing != null) ShowModel();
         }

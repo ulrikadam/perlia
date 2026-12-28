@@ -5851,6 +5851,30 @@ es Queda recordado para todas las conversaciones. Confírmalo en una frase y res
 
 # ---- Unguarded.cs ----
 
+fr Modèle habituel
+en Usual model
+nl Gewoon model
+de Übliches Modell
+es Modelo habitual
+
+fr {0} (à télécharger)
+en {0} (to download)
+nl {0} (te downloaden)
+de {0} (herunterzuladen)
+es {0} (por descargar)
+
+fr {0} (téléchargement : {1} %)
+en {0} (downloading: {1}%)
+nl {0} (download: {1} %)
+de {0} (Download: {1} %)
+es {0} (descarga: {1} %)
+
+fr Passer au modèle sans barrière ?\n\nIl ne refuse presque rien, même ce qui est dangereux ou illégal, et il peut se tromper sans vous prévenir. Il est réservé aux adultes : ne le laissez pas à la portée d’un enfant.\n\nIl répondra à partir de votre prochaine question, dans toutes les discussions.
+en Switch to the model without guardrails?\n\nIt refuses almost nothing, even what is dangerous or illegal, and it can be wrong without any warning. It is for adults only: do not leave it within reach of a child.\n\nIt will answer from your next question on, in all the chats.
+nl Overschakelen naar het model zonder beperkingen?\n\nHet weigert bijna niets, zelfs niet wat gevaarlijk of illegaal is, en het kan zich vergissen zonder waarschuwing. Het is alleen voor volwassenen: houd het buiten bereik van kinderen.\n\nHet antwoordt vanaf je volgende vraag, in alle gesprekken.
+de Zum Modell ohne Schranken wechseln?\n\nEs lehnt fast nichts ab, auch nicht Gefährliches oder Illegales, und es kann sich ohne Warnung irren. Es ist nur für Erwachsene: Lassen Sie es nicht in Reichweite von Kindern.\n\nEs antwortet ab Ihrer nächsten Frage, in allen Chats.
+es ¿Cambiar al modelo sin barreras?\n\nNo rechaza casi nada, ni siquiera lo peligroso o ilegal, y puede equivocarse sin avisar. Es solo para adultos: no lo dejes al alcance de un niño.\n\nResponderá a partir de tu próxima pregunta, en todas las conversaciones.
+
 fr Ce modèle est sans barrière.\n\nLe modèle habituel refuse les demandes dangereuses ou illégales. Celui-ci a été modifié pour ne presque rien refuser. Ses réponses peuvent être dangereuses, illégales, choquantes ou fausses, souvent sans vous prévenir.\n\n•  Il est réservé aux adultes. Ne le laissez pas à la portée d’un enfant.\n•  Vous êtes responsable de ce que vous lui demandez et de ce que vous en faites.\n•  Ne suivez pas ses conseils sur la santé, la sécurité ou le droit sans les vérifier ailleurs.\n\nIl vient de DealignAI, et non des auteurs du modèle ni de Perlia. Sa licence permet un usage personnel ou dans votre entreprise. Elle interdit d’en faire un service pour d’autres personnes, même gratuit.
 en This model has no guardrails.\n\nThe usual model refuses dangerous or illegal requests. This one was modified to refuse almost nothing. Its answers can be dangerous, illegal, shocking or wrong, often without any warning.\n\n•  It is for adults only. Do not leave it within reach of a child.\n•  You are responsible for what you ask it and for what you do with it.\n•  Do not follow its advice on health, safety or law without checking it elsewhere.\n\nIt comes from DealignAI, not from the authors of the model nor from Perlia. Its license allows personal use or use inside your company. It forbids making it a service for other people, even a free one.
 nl Dit model heeft geen beperkingen.\n\nHet gewone model weigert gevaarlijke of illegale verzoeken. Dit model is aangepast om bijna niets te weigeren. De antwoorden kunnen gevaarlijk, illegaal, schokkend of onjuist zijn, vaak zonder waarschuwing.\n\n•  Het is alleen voor volwassenen. Houd het buiten bereik van kinderen.\n•  Je bent zelf verantwoordelijk voor wat je vraagt en voor wat je ermee doet.\n•  Volg adviezen over gezondheid, veiligheid of recht niet op zonder ze elders te controleren.\n\nHet komt van DealignAI, niet van de makers van het model en ook niet van Perlia. De licentie staat persoonlijk gebruik en gebruik binnen je bedrijf toe. Ze verbiedt er een dienst voor anderen van te maken, ook als die gratis is.
@@ -5875,11 +5899,11 @@ nl Wil je het gebruiken?
 de Möchten Sie es verwenden?
 es ¿Quieres usarlo?
 
-fr Le modèle sans barrière est téléchargé. Pour l’utiliser, ouvrez Réglages, « Moteur ».
-en The model without guardrails has been downloaded. To use it, open Settings, “Engine”.
-nl Het model zonder beperkingen is gedownload. Open Instellingen, ‘Engine’ om het te gebruiken.
-de Das Modell ohne Schranken ist heruntergeladen. Um es zu verwenden, öffnen Sie die Einstellungen, „Engine“.
-es El modelo sin barreras se ha descargado. Para usarlo, abre Ajustes, «Motor».
+fr Le modèle sans barrière est téléchargé. Pour l’utiliser, choisissez-le en bas à gauche.
+en The model without guardrails has been downloaded. To use it, choose it at the bottom left.
+nl Het model zonder beperkingen is gedownload. Kies het linksonder om het te gebruiken.
+de Das Modell ohne Schranken ist heruntergeladen. Um es zu verwenden, wählen Sie es unten links aus.
+es El modelo sin barreras se ha descargado. Para usarlo, elígelo abajo a la izquierda.
 
 fr Supprimer le modèle sans barrière ?\n\nSes fichiers seront effacés de {0}, ce qui libère {1}. Il faudra les télécharger à nouveau pour s’en resservir. Le modèle habituel n’est pas touché.
 en Delete the model without guardrails?\n\nIts files will be erased from {0}, which frees {1}. They will have to be downloaded again to use it. The usual model is not touched.
@@ -6071,11 +6095,11 @@ nl Een apart model zonder beperkingen
 de Ein separates Modell ohne Schranken
 es Un modelo sin barreras, aparte
 
-fr Pour les adultes qui le veulent : une version du modèle qui ne refuse presque rien. Elle se télécharge à part, après un avertissement. Rien ne change si vous n’y touchez pas.
-en For adults who want it: a version of the model that refuses almost nothing. It is downloaded separately, after a warning. Nothing changes if you leave it alone.
-nl Voor volwassenen die het willen: een versie van het model die bijna niets weigert. Ze wordt apart gedownload, na een waarschuwing. Er verandert niets als je er niet aankomt.
-de Für Erwachsene, die es möchten: eine Version des Modells, die fast nichts ablehnt. Sie wird getrennt heruntergeladen, nach einer Warnung. Wenn Sie nichts tun, ändert sich nichts.
-es Para los adultos que lo quieran: una versión del modelo que no rechaza casi nada. Se descarga aparte, tras una advertencia. Nada cambia si no la tocas.
+fr Pour les adultes qui le veulent : une version du modèle qui ne refuse presque rien. Elle se télécharge à part, après un avertissement. Le modèle se choisit ensuite en bas à gauche. Rien ne change si vous n’y touchez pas.
+en For adults who want it: a version of the model that refuses almost nothing. It is downloaded separately, after a warning. You then choose the model at the bottom left. Nothing changes if you leave it alone.
+nl Voor volwassenen die het willen: een versie van het model die bijna niets weigert. Ze wordt apart gedownload, na een waarschuwing. Daarna kies je het model linksonder. Er verandert niets als je er niet aankomt.
+de Für Erwachsene, die es möchten: eine Version des Modells, die fast nichts ablehnt. Sie wird getrennt heruntergeladen, nach einer Warnung. Danach wählen Sie das Modell unten links aus. Wenn Sie nichts tun, ändert sich nichts.
+es Para los adultos que lo quieran: una versión del modelo que no rechaza casi nada. Se descarga aparte, tras una advertencia. Después, el modelo se elige abajo a la izquierda. Nada cambia si no la tocas.
 
 fr Des calculs, des tableaux et des graphiques
 en Calculations, tables and charts
@@ -6121,11 +6145,11 @@ nl Model zonder beperkingen
 de Modell ohne Schranken
 es Modelo sin barreras
 
-fr Il ne refuse presque rien. Pour revenir au modèle habituel, ouvrez Réglages, « Moteur ».
-en It refuses almost nothing. To return to the usual model, open Settings, “Engine”.
-nl Het weigert bijna niets. Open Instellingen, ‘Engine’ om terug te gaan naar het gewone model.
-de Es lehnt fast nichts ab. Um zum üblichen Modell zurückzukehren, öffnen Sie die Einstellungen, „Engine“.
-es No rechaza casi nada. Para volver al modelo habitual, abre Ajustes, «Motor».
+fr Le modèle qui répond
+en The model that answers
+nl Het model dat antwoordt
+de Das Modell, das antwortet
+es El modelo que responde
 
 fr Renommer ou supprimer
 en Rename or delete
