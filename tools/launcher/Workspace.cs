@@ -203,6 +203,15 @@ namespace Perlia
             catch (IOException e) { throw new FileProblem(Problem(e)); }
         }
 
+        // The full path of a picture named by the model.
+        public string PictureAt(string path)
+        {
+            var full = Full(path);
+            if (!File.Exists(full)) throw new FileProblem(Lang.T("ce fichier n’existe pas"));
+            if (!Documents.Picture(full)) throw new FileProblem(Lang.T("ce n’est pas une image"));
+            return full;
+        }
+
         // "pictures" is how many scanned pages can be shown with their text. They are left in the scan.
         public string Read(string path, int line, int tokens, Scan scan = null, int pictures = 0)
         {

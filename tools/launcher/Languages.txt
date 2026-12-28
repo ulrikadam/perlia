@@ -4065,6 +4065,12 @@ nl er staat al een ander bestand met deze naam in de map, of het is intussen gew
 de eine andere Datei mit diesem Namen ist schon im Ordner, oder sie hat sich inzwischen geändert. Wähle einen anderen Namen
 es ya hay otro archivo con ese nombre en la carpeta, o ha cambiado entretanto. Elige otro nombre
 
+fr ce n’est pas une image
+en this is not a picture
+nl dit is geen afbeelding
+de das ist kein Bild
+es no es una imagen
+
 # ---- Backstage.cs ----
 
 fr {0} s
@@ -5167,11 +5173,11 @@ nl Hervatten
 de Fortsetzen
 es Reanudar
 
-fr Pour toute autre image, comme une photo, une illustration, un dessin d’art, une affiche ou un fond d’écran, appelle create_image dès qu’on te la demande, sans demander d’accord ni donner la description dans ta réponse. Une fois l’image créée, une phrase suffit. L’application la montre déjà : ne mets pas de lien, et ne dis pas que tu la vois. Tu ne peux pas retoucher une photo de l’utilisateur : dis-le si c’est demandé. Ne crée ni image sexuelle ni image d’une personne réelle.
-en For any other picture, such as a photo, an illustration, an artistic drawing, a poster or a wallpaper, call create_image as soon as you are asked for it, without asking for agreement or giving the description in your answer. Once the picture is created, one sentence is enough. The application already shows it: do not put a link, and do not say that you see it. You cannot retouch a photo of the user: say so if you are asked. Do not create sexual pictures or pictures of a real person.
-nl Roep voor elke andere afbeelding, zoals een foto, een illustratie, een artistieke tekening, een affiche of een achtergrond voor het scherm, create_image aan zodra erom wordt gevraagd, zonder toestemming te vragen of de beschrijving in je antwoord te geven. Als de afbeelding klaar is, volstaat één zin. De applicatie toont haar al: zet er geen link bij en zeg niet dat je haar ziet. Je kunt een foto van de gebruiker niet bewerken: zeg dat als erom wordt gevraagd. Maak geen seksuele afbeeldingen en geen afbeeldingen van een echte persoon.
-de Rufe für jedes andere Bild, etwa ein Foto, eine Illustration, eine künstlerische Zeichnung, ein Plakat oder ein Hintergrundbild, create_image auf, sobald man dich darum bittet, ohne um Zustimmung zu fragen und ohne die Beschreibung in deiner Antwort zu nennen. Ist das Bild erstellt, genügt ein Satz. Die Anwendung zeigt es schon: Setze keinen Link und sage nicht, dass du es siehst. Du kannst kein Foto des Benutzers bearbeiten: Sag das, wenn man dich darum bittet. Erstelle weder sexuelle Bilder noch Bilder einer realen Person.
-es Para cualquier otra imagen, como una foto, una ilustración, un dibujo artístico, un cartel o un fondo de pantalla, llama a create_image en cuanto te la pidan, sin pedir acuerdo ni dar la descripción en tu respuesta. Una vez creada la imagen, basta una frase. La aplicación ya la muestra: no pongas ningún enlace ni digas que la ves. No puedes retocar una foto del usuario: dilo si te lo piden. No crees imágenes sexuales ni imágenes de una persona real.
+fr Pour toute autre image, comme une photo, une illustration, un dessin d’art, une affiche ou un fond d’écran, appelle create_image dès qu’on te la demande, sans demander d’accord ni donner la description dans ta réponse. Une fois l’image créée, une phrase suffit. L’application la montre déjà : ne mets pas de lien, et ne dis pas que tu la vois. Ne crée ni image sexuelle ni image d’une personne réelle.
+en For any other picture, such as a photo, an illustration, an artistic drawing, a poster or a wallpaper, call create_image as soon as you are asked for it, without asking for agreement or giving the description in your answer. Once the picture is created, one sentence is enough. The application already shows it: do not put a link, and do not say that you see it. Do not create sexual pictures or pictures of a real person.
+nl Roep voor elke andere afbeelding, zoals een foto, een illustratie, een artistieke tekening, een affiche of een achtergrond voor het scherm, create_image aan zodra erom wordt gevraagd, zonder toestemming te vragen of de beschrijving in je antwoord te geven. Als de afbeelding klaar is, volstaat één zin. De applicatie toont haar al: zet er geen link bij en zeg niet dat je haar ziet. Maak geen seksuele afbeeldingen en geen afbeeldingen van een echte persoon.
+de Rufe für jedes andere Bild, etwa ein Foto, eine Illustration, eine künstlerische Zeichnung, ein Plakat oder ein Hintergrundbild, create_image auf, sobald man dich darum bittet, ohne um Zustimmung zu fragen und ohne die Beschreibung in deiner Antwort zu nennen. Ist das Bild erstellt, genügt ein Satz. Die Anwendung zeigt es schon: Setze keinen Link und sage nicht, dass du es siehst. Erstelle weder sexuelle Bilder noch Bilder einer realen Person.
+es Para cualquier otra imagen, como una foto, una ilustración, un dibujo artístico, un cartel o un fondo de pantalla, llama a create_image en cuanto te la pidan, sin pedir acuerdo ni dar la descripción en tu respuesta. Una vez creada la imagen, basta una frase. La aplicación ya la muestra: no pongas ningún enlace ni digas que la ves. No crees imágenes sexuales ni imágenes de una persona real.
 
 fr L’image reste dans la discussion : elle n’est pas dans le dossier de travail.
 en The picture stays in the chat: it is not in the working folder.
@@ -5286,6 +5292,200 @@ en Pictures
 nl Afbeeldingen
 de Bilder
 es Imágenes
+
+fr Retouche d’images
+en Editing pictures
+nl Afbeeldingen bewerken
+de Bilder bearbeiten
+es Retoque de imágenes
+
+fr Activer la retouche d’images ?\n\nVous joignez une photo, vous dites ce qu’il faut changer, et Perlia le fait. Il faut d’abord télécharger un modèle de retouche, une seule fois : {0}, depuis Hugging Face. Il ira dans {1}.\n\nEnsuite, tout se passe sur ce PC, sans Internet : vos photos ne le quittent pas.\n\nCe modèle, FLUX.2 klein 4B, est de Black Forest Labs, en Allemagne (licence Apache 2.0).
+en Turn on the editing of pictures?\n\nYou attach a photo, you say what to change, and Perlia does it. An editing model has to be downloaded first, only once: {0}, from Hugging Face. It will go to {1}.\n\nAfter that, everything happens on this PC, without the Internet: your photos do not leave it.\n\nThis model, FLUX.2 klein 4B, is by Black Forest Labs, in Germany (Apache 2.0 license).
+nl Afbeeldingen bewerken inschakelen?\n\nJij voegt een foto toe, zegt wat er moet veranderen, en Perlia doet het. Eerst moet er eenmalig een bewerkingsmodel worden gedownload: {0}, van Hugging Face. Het komt in {1}.\n\nDaarna gebeurt alles op deze pc, zonder internet: je foto’s verlaten hem niet.\n\nDit model, FLUX.2 klein 4B, is van Black Forest Labs, in Duitsland (licentie Apache 2.0).
+de Das Bearbeiten von Bildern einschalten?\n\nSie fügen ein Foto an, sagen, was geändert werden soll, und Perlia macht es. Dafür muss einmalig ein Bearbeitungsmodell heruntergeladen werden: {0}, von Hugging Face. Es kommt nach {1}.\n\nDanach geschieht alles auf diesem PC, ohne Internet: Ihre Fotos verlassen ihn nicht.\n\nDieses Modell, FLUX.2 klein 4B, stammt von Black Forest Labs in Deutschland (Lizenz Apache 2.0).
+es ¿Activar el retoque de imágenes?\n\nTú adjuntas una foto, dices qué hay que cambiar, y Perlia lo hace. Antes hay que descargar un modelo de retoque, una sola vez: {0}, desde Hugging Face. Irá a {1}.\n\nDespués, todo ocurre en este PC, sin Internet: tus fotos no salen de él.\n\nEste modelo, FLUX.2 klein 4B, es de Black Forest Labs, en Alemania (licencia Apache 2.0).
+
+fr Supprimer le modèle de retouche ? Il faudra le télécharger à nouveau pour retoucher des images. Celles de vos discussions restent.
+en Delete the editing model? You will have to download it again to edit pictures. Those in your chats stay.
+nl Het bewerkingsmodel verwijderen? Je moet het opnieuw downloaden om afbeeldingen te bewerken. Die in je gesprekken blijven.
+de Das Bearbeitungsmodell löschen? Um Bilder zu bearbeiten, müssen Sie es erneut herunterladen. Die Bilder in Ihren Chats bleiben.
+es ¿Borrar el modelo de retoque? Tendrás que descargarlo de nuevo para retocar imágenes. Las de tus conversaciones se quedan.
+
+fr Le modèle de retouche est téléchargé.
+en The editing model is downloaded.
+nl Het bewerkingsmodel is gedownload.
+de Das Bearbeitungsmodell ist heruntergeladen.
+es El modelo de retoque está descargado.
+
+fr Pas avec le modèle sans barrière : il pourrait s’en prendre à l’image de vraies personnes. Elle marche avec le modèle habituel.
+en Not with the model without guardrails: it could harm the image of real people. It works with the usual model.
+nl Niet met het model zonder beperkingen: het zou echte mensen kunnen schaden via hun foto. Het werkt met het gewone model.
+de Nicht mit dem Modell ohne Schranken: Es könnte Bilder echter Menschen missbrauchen. Mit dem üblichen Modell funktioniert es.
+es No con el modelo sin barreras: podría dañar la imagen de personas reales. Funciona con el modelo habitual.
+
+fr Prête. Joignez une image et demandez par exemple « Enlève le fond » ou « Ajoute de la neige ». L’original reste intact. Le modèle occupe {0} sur ce PC.
+en Ready. Attach a picture and ask, for example, “Remove the background” or “Add snow”. The original stays as it is. The model takes up {0} on this PC.
+nl Klaar. Voeg een afbeelding toe en vraag bijvoorbeeld “Haal de achtergrond weg” of “Voeg sneeuw toe”. Het origineel blijft onaangeroerd. Het model neemt {0} in op deze pc.
+de Bereit. Fügen Sie ein Bild an und bitten Sie zum Beispiel: „Entferne den Hintergrund“ oder „Füge Schnee hinzu“. Das Original bleibt unverändert. Das Modell belegt {0} auf diesem PC.
+es Lista. Adjunta una imagen y pide, por ejemplo, «Quita el fondo» o «Añade nieve». El original queda intacto. El modelo ocupa {0} en este PC.
+
+fr Joignez une image et demandez par exemple « Enlève le fond » ou « Ajoute de la neige ». Perlia la retouche en une demi-minute environ, et l’original reste intact. Il faut télécharger une fois un modèle de {0}. Ensuite, tout se passe sur ce PC, sans Internet.
+en Attach a picture and ask, for example, “Remove the background” or “Add snow”. Perlia edits it in about half a minute, and the original stays as it is. A model of {0} has to be downloaded once. After that, everything happens on this PC, without the Internet.
+nl Voeg een afbeelding toe en vraag bijvoorbeeld “Haal de achtergrond weg” of “Voeg sneeuw toe”. Perlia bewerkt haar in ongeveer een halve minuut, en het origineel blijft onaangeroerd. Eenmalig moet er een model van {0} worden gedownload. Daarna gebeurt alles op deze pc, zonder internet.
+de Fügen Sie ein Bild an und bitten Sie zum Beispiel: „Entferne den Hintergrund“ oder „Füge Schnee hinzu“. Perlia bearbeitet es in etwa einer halben Minute, und das Original bleibt unverändert. Dafür muss einmalig ein Modell von {0} heruntergeladen werden. Danach geschieht alles auf diesem PC, ohne Internet.
+es Adjunta una imagen y pide, por ejemplo, «Quita el fondo» o «Añade nieve». Perlia la retoca en medio minuto aproximadamente, y el original queda intacto. Hay que descargar una vez un modelo de {0}. Después, todo ocurre en este PC, sin Internet.
+
+fr Image en cours de retouche
+en Picture being edited
+nl Afbeelding wordt bewerkt
+de Bild wird bearbeitet
+es Imagen en proceso de retoque
+
+fr Retouche de l’image : étape {0} sur {1}…
+en Editing the picture: step {0} of {1}…
+nl De afbeelding wordt bewerkt: stap {0} van {1}…
+de Das Bild wird bearbeitet: Schritt {0} von {1}…
+es Retocando la imagen: paso {0} de {1}…
+
+fr Voir l’original
+en Show the original
+nl Het origineel tonen
+de Original zeigen
+es Ver el original
+
+fr Comparer avec l’image avant la retouche
+en Compare with the picture before the edit
+nl Vergelijken met de afbeelding voor de bewerking
+de Mit dem Bild vor der Bearbeitung vergleichen
+es Comparar con la imagen antes del retoque
+
+fr Voir la retouche
+en Show the edit
+nl De bewerking tonen
+de Bearbeitung zeigen
+es Ver el retoque
+
+# ---- Retouch.cs ----
+
+fr Tu ne peux pas retoucher une image : dis-le si c’est demandé, sans faire un dessin à la place.
+en You cannot edit a picture: say so if you are asked, without making a drawing instead.
+nl Je kunt een afbeelding niet bewerken: zeg dat als erom wordt gevraagd, zonder in plaats daarvan een tekening te maken.
+de Du kannst kein Bild bearbeiten: Sag das, wenn man dich darum bittet, ohne stattdessen eine Zeichnung zu machen.
+es No puedes retocar una imagen: dilo si te lo piden, sin hacer un dibujo en su lugar.
+
+fr Tu ne peux pas encore retoucher une image. Si c’est demandé, dis que cela s’active dans Réglages, « Images », sans faire un dessin à la place. Sinon, n’en parle pas.
+en You cannot edit a picture yet. If you are asked, say that this is turned on in Settings, “Pictures”, without making a drawing instead. Otherwise, do not mention it.
+nl Je kunt een afbeelding nog niet bewerken. Als erom wordt gevraagd, zeg dan dat dit wordt ingeschakeld in Instellingen, “Afbeeldingen”, zonder in plaats daarvan een tekening te maken. Noem het anders niet.
+de Du kannst noch kein Bild bearbeiten. Wenn man dich darum bittet, sag, dass das in den Einstellungen unter „Bilder“ eingeschaltet wird, ohne stattdessen eine Zeichnung zu machen. Erwähne es sonst nicht.
+es Todavía no puedes retocar una imagen. Si te lo piden, di que eso se activa en Ajustes, «Imágenes», sin hacer un dibujo en su lugar. Si no, no lo menciones.
+
+fr Pour retoucher une image jointe, du dossier ou déjà créée ici, appelle edit_image dès qu’on te le demande, sans demander d’accord ni donner la consigne dans ta réponse. Ne change que ce qui est demandé. Sur la photo d’une personne réelle, tu peux changer le fond, la lumière, les couleurs ou enlever un objet. Ne change ni son visage ni son corps, ne la déshabille pas, et refuse ce qui l’humilie ou ferait croire à un fait qui n’a pas eu lieu.
+en To edit a picture that is attached, in the folder or already created here, call edit_image as soon as you are asked, without asking for agreement or giving the instruction in your answer. Change only what is asked. In a photo of a real person, you may change the background, the light, the colors or remove an object. Do not change their face or their body, do not undress them, and refuse what humiliates them or would make people believe something that did not happen.
+nl Om een afbeelding te bewerken die is toegevoegd, in de map staat of hier al is gemaakt, roep je edit_image aan zodra erom wordt gevraagd, zonder toestemming te vragen of de opdracht in je antwoord te geven. Verander alleen wat wordt gevraagd. Op de foto van een echte persoon mag je de achtergrond, het licht of de kleuren veranderen of een voorwerp weghalen. Verander het gezicht en het lichaam niet, kleed de persoon niet uit, en weiger wat hem of haar vernedert of iets zou doen geloven dat niet is gebeurd.
+de Um ein Bild zu bearbeiten, das angefügt ist, im Ordner liegt oder hier schon erstellt wurde, rufe edit_image auf, sobald man dich darum bittet, ohne um Zustimmung zu fragen und ohne die Anweisung in deiner Antwort zu nennen. Ändere nur, was verlangt wird. Auf dem Foto einer realen Person darfst du den Hintergrund, das Licht oder die Farben ändern oder einen Gegenstand entfernen. Ändere weder ihr Gesicht noch ihren Körper, entkleide sie nicht, und lehne ab, was sie demütigt oder etwas glauben machen würde, das nicht geschehen ist.
+es Para retocar una imagen adjunta, de la carpeta o ya creada aquí, llama a edit_image en cuanto te lo pidan, sin pedir acuerdo ni dar la instrucción en tu respuesta. Cambia solo lo que se pide. En la foto de una persona real, puedes cambiar el fondo, la luz, los colores o quitar un objeto. No cambies su cara ni su cuerpo, no la desnudes, y rechaza lo que la humille o haga creer un hecho que no ocurrió.
+
+fr Pour seulement recadrer, tourner, redimensionner ou convertir une image, sers-toi de run_python.
+en To only crop, rotate, resize or convert a picture, use run_python.
+nl Gebruik run_python om een afbeelding alleen bij te snijden, te draaien, van grootte te veranderen of om te zetten.
+de Um ein Bild nur zuzuschneiden, zu drehen, in der Größe zu ändern oder umzuwandeln, benutze run_python.
+es Para solo recortar, girar, cambiar el tamaño o convertir una imagen, usa run_python.
+
+fr L’application montre déjà le résultat : ne mets pas de lien.
+en The application already shows the result: do not put a link.
+nl De applicatie toont het resultaat al: zet er geen link bij.
+de Die Anwendung zeigt das Ergebnis schon: Setze keinen Link.
+es La aplicación ya muestra el resultado: no pongas ningún enlace.
+
+fr aucune image ne s’appelle {0}. Il y a : {1}
+en no picture is called {0}. There are: {1}
+nl geen enkele afbeelding heet {0}. Er zijn: {1}
+de kein Bild heißt {0}. Vorhanden sind: {1}
+es ninguna imagen se llama {0}. Hay: {1}
+
+fr il n’y a pas d’image dans cette discussion. L’utilisateur doit la joindre avec le bouton « Document »
+en there is no picture in this chat. The user has to attach it with the “Document” button
+nl er is geen afbeelding in dit gesprek. De gebruiker moet haar toevoegen met de knop “Document”
+de in diesem Chat gibt es kein Bild. Der Benutzer muss es mit der Schaltfläche „Dokument“ anfügen
+es no hay ninguna imagen en esta conversación. El usuario debe adjuntarla con el botón «Documento»
+
+fr l’image précédente
+en the previous picture
+nl de vorige afbeelding
+de das vorherige Bild
+es la imagen anterior
+
+fr cette image est trop grosse
+en this picture is too large
+nl deze afbeelding is te groot
+de dieses Bild ist zu groß
+es esta imagen es demasiado grande
+
+fr cette image a plusieurs pages, ou elle est trop étroite
+en this picture has several pages, or it is too narrow
+nl deze afbeelding heeft meerdere pagina’s, of ze is te smal
+de dieses Bild hat mehrere Seiten, oder es ist zu schmal
+es esta imagen tiene varias páginas, o es demasiado estrecha
+
+fr Dis ce qu’il faut changer dans « change ».
+en Say what to change in “change”.
+nl Zeg wat er moet veranderen in “change”.
+de Sag in „change“, was geändert werden soll.
+es Di lo que hay que cambiar en «change».
+
+fr Retouche impossible : {0}.
+en The edit is not possible: {0}.
+nl Bewerken is niet mogelijk: {0}.
+de Bearbeitung nicht möglich: {0}.
+es Retoque imposible: {0}.
+
+fr le fond n’a pas pu être séparé du sujet
+en the background could not be separated from the subject
+nl de achtergrond kon niet van het onderwerp worden gescheiden
+de der Hintergrund konnte nicht vom Motiv getrennt werden
+es no se ha podido separar el fondo del sujeto
+
+fr L’image n’a pas pu être retouchée : {0}.
+en The picture could not be edited: {0}.
+nl De afbeelding kon niet worden bewerkt: {0}.
+de Das Bild konnte nicht bearbeitet werden: {0}.
+es No se ha podido retocar la imagen: {0}.
+
+fr Image retouchée : {0}
+en Picture edited: {0}
+nl Afbeelding bewerkt: {0}
+de Bild bearbeitet: {0}
+es Imagen retocada: {0}
+
+fr L’image est retouchée, et l’application la montre à l’utilisateur. Dis-le en une phrase courte, sans lien.
+en The picture is edited, and the application shows it to the user. Say so in one short sentence, without a link.
+nl De afbeelding is bewerkt en de applicatie toont haar aan de gebruiker. Zeg dat in één korte zin, zonder link.
+de Das Bild ist bearbeitet, und die Anwendung zeigt es dem Benutzer. Sag es in einem kurzen Satz, ohne Link.
+es La imagen está retocada y la aplicación se la muestra al usuario. Dilo en una frase corta, sin enlace.
+
+fr Le résultat du détourage. Le quadrillage gris et blanc est le fond transparent :
+en The cut-out. The gray and white checkerboard is the transparent background:
+nl De uitgesneden afbeelding. Het grijs-witte ruitpatroon is de doorzichtige achtergrond:
+de Das freigestellte Bild. Das grau-weiße Karomuster ist der transparente Hintergrund:
+es El resultado del recorte. La cuadrícula gris y blanca es el fondo transparente:
+
+fr Le résultat de la retouche :
+en The result of the edit:
+nl Het resultaat van de bewerking:
+de Das Ergebnis der Bearbeitung:
+es El resultado del retoque:
+
+fr L’image est retouchée, et l’application la montre à l’utilisateur. Elle t’est montrée juste après. Si le changement demandé manque ou est raté, recommence une seule fois avec les mêmes images et une consigne plus précise, puis dis franchement ce qui manque. Ne recommence pas pour un détail. Sinon, une phrase courte suffit, sans lien.
+en The picture is edited, and the application shows it to the user. It is shown to you right after this. If the requested change is missing or failed, start again only once with the same pictures and a more precise instruction, then say frankly what is missing. Do not start again for a detail. Otherwise, one short sentence is enough, without a link.
+nl De afbeelding is bewerkt en de applicatie toont haar aan de gebruiker. Je krijgt haar hierna te zien. Als de gevraagde verandering ontbreekt of mislukt is, begin dan één keer opnieuw met dezelfde afbeeldingen en een nauwkeurigere opdracht, en zeg daarna eerlijk wat er ontbreekt. Begin niet opnieuw voor een detail. Anders volstaat één korte zin, zonder link.
+de Das Bild ist bearbeitet, und die Anwendung zeigt es dem Benutzer. Es wird dir gleich danach gezeigt. Wenn die gewünschte Änderung fehlt oder misslungen ist, beginne nur einmal neu, mit denselben Bildern und einer genaueren Anweisung, und sag dann offen, was fehlt. Beginne nicht wegen einer Kleinigkeit neu. Sonst genügt ein kurzer Satz, ohne Link.
+es La imagen está retocada y la aplicación se la muestra al usuario. Se te muestra justo después. Si el cambio pedido falta o ha salido mal, vuelve a empezar una sola vez con las mismas imágenes y una instrucción más precisa, y luego di con franqueza lo que falta. No vuelvas a empezar por un detalle. Si no, basta una frase corta, sin enlace.
+
+fr (Note de l’application, pour mémoire. Pendant cette réponse, edit_image a retouché {0}, et l’utilisateur voit le résultat. Changement : {1})
+en (Note from the application, for the record. During this answer, edit_image edited {0}, and the user sees the result. Change: {1})
+nl (Opmerking van de applicatie, ter herinnering. Tijdens dit antwoord heeft edit_image {0} bewerkt, en de gebruiker ziet het resultaat. Verandering: {1})
+de (Hinweis der Anwendung, zur Erinnerung. Während dieser Antwort hat edit_image {0} bearbeitet, und der Benutzer sieht das Ergebnis. Änderung: {1})
+es (Nota de la aplicación, como recordatorio. Durante esta respuesta, edit_image retocó {0}, y el usuario ve el resultado. Cambio: {1})
 
 # ---- Python.cs ----
 
@@ -6204,6 +6404,18 @@ en Ask for example “Create a small game”. Perlia first asks you where you wi
 nl Vraag bijvoorbeeld ‘Maak een klein spel’. Perlia vraagt je eerst waar je het gaat spelen en wat je wilt: klik op je antwoorden. Een webpagina sla je daarna op met één klik.
 de Fragen Sie zum Beispiel „Erstelle ein kleines Spiel“. Perlia fragt Sie zuerst, wo Sie es spielen werden und was Sie möchten: Klicken Sie auf Ihre Antworten. Eine Webseite speichern Sie danach mit einem Klick.
 es Pide por ejemplo «Crea un juego pequeño». Perlia te pregunta primero dónde jugarás y qué quieres: haz clic en tus respuestas. Después, una página web se guarda con un clic.
+
+fr La retouche d’images
+en Editing pictures
+nl Afbeeldingen bewerken
+de Bilder bearbeiten
+es El retoque de imágenes
+
+fr Joignez une photo et demandez par exemple « Enlève le fond », « Ajoute de la neige » ou « Mets la porte en bleu ». L’original reste intact. Il faut d’abord télécharger un modèle, une seule fois.
+en Attach a photo and ask, for example, “Remove the background”, “Add snow” or “Make the door blue”. The original stays as it is. A model has to be downloaded first, only once.
+nl Voeg een foto toe en vraag bijvoorbeeld “Haal de achtergrond weg”, “Voeg sneeuw toe” of “Maak de deur blauw”. Het origineel blijft onaangeroerd. Eerst moet er eenmalig een model worden gedownload.
+de Fügen Sie ein Foto an und bitten Sie zum Beispiel: „Entferne den Hintergrund“, „Füge Schnee hinzu“ oder „Mach die Tür blau“. Das Original bleibt unverändert. Dafür muss einmalig ein Modell heruntergeladen werden.
+es Adjunta una foto y pide, por ejemplo, «Quita el fondo», «Añade nieve» o «Pon la puerta azul». El original queda intacto. Antes hay que descargar un modelo, una sola vez.
 
 # ---- Launcher.xaml ----
 
@@ -7923,11 +8135,11 @@ nl Schakel eerst afbeeldingen maken in bij Instellingen. Vraag daarna om een fot
 de Schalten Sie zuerst in den Einstellungen das Erstellen von Bildern ein. Bitten Sie dann um ein Foto, eine Illustration oder ein Plakat. Wenn Sie etwas ändern möchten, sagen Sie es: „Dasselbe, aber im Schnee.“
 es Activa primero la creación de imágenes en Ajustes. Pide después una foto, una ilustración o un cartel. Para cambiar un detalle, dilo: «La misma, pero con nieve.»
 
-fr Un texte court s’écrit bien dans une image, un long texte presque jamais. Perlia ne retouche pas vos photos. Une image peut sembler vraie : quand vous la partagez, dites qu’elle vient d’une IA. Le fichier le dit aussi, mais certains sites effacent cette mention.
-en A short text comes out well in a picture, a long one almost never. Perlia does not retouch your photos. A picture can look real: when you share it, say that it comes from an AI. The file says so too, but some websites erase this mention.
-nl Een korte tekst lukt goed in een afbeelding, een lange bijna nooit. Perlia bewerkt je foto’s niet. Een afbeelding kan echt lijken: zeg erbij dat ze van een AI komt als je haar deelt. Het bestand zegt dat ook, maar sommige websites wissen die vermelding.
-de Ein kurzer Text gelingt in einem Bild gut, ein langer fast nie. Perlia bearbeitet Ihre Fotos nicht. Ein Bild kann echt wirken: Sagen Sie beim Teilen, dass es von einer KI stammt. Die Datei sagt es auch, aber manche Websites löschen diesen Hinweis.
-es Un texto corto sale bien en una imagen, uno largo casi nunca. Perlia no retoca tus fotos. Una imagen puede parecer real: cuando la compartas, di que viene de una IA. El archivo también lo dice, pero algunos sitios borran esa mención.
+fr Un texte court s’écrit bien dans une image, un long texte presque jamais. Une image peut sembler vraie : quand vous la partagez, dites qu’elle vient d’une IA. Le fichier le dit aussi, mais certains sites effacent cette mention.
+en A short text comes out well in a picture, a long one almost never. A picture can look real: when you share it, say that it comes from an AI. The file says so too, but some websites erase this mention.
+nl Een korte tekst lukt goed in een afbeelding, een lange bijna nooit. Een afbeelding kan echt lijken: zeg erbij dat ze van een AI komt als je haar deelt. Het bestand zegt dat ook, maar sommige websites wissen die vermelding.
+de Ein kurzer Text gelingt in einem Bild gut, ein langer fast nie. Ein Bild kann echt wirken: Sagen Sie beim Teilen, dass es von einer KI stammt. Die Datei sagt es auch, aber manche Websites löschen diesen Hinweis.
+es Un texto corto sale bien en una imagen, uno largo casi nunca. Una imagen puede parecer real: cuando la compartas, di que viene de una IA. El archivo también lo dice, pero algunos sitios borran esa mención.
 
 fr Parler et écouter
 en Speaking and listening
@@ -8114,3 +8326,21 @@ en The model can misunderstand your question or your table: check what matters. 
 nl Het model kan je vraag of je tabel verkeerd begrijpen: controleer wat belangrijk is. Een programma stopt na twee minuten en ziet geen internet en ook de rest van je bestanden niet.
 de Das Modell kann Ihre Frage oder Ihre Tabelle falsch verstehen: Prüfen Sie, was wichtig ist. Ein Programm wird nach zwei Minuten angehalten und sieht weder das Internet noch Ihre übrigen Dateien.
 es El modelo puede entender mal tu pregunta o tu tabla: comprueba lo que importa. Un programa se detiene a los dos minutos, y no ve ni Internet ni el resto de tus archivos.
+
+fr Retoucher une image
+en Editing a picture
+nl Een afbeelding bewerken
+de Ein Bild bearbeiten
+es Retocar una imagen
+
+fr Activez d’abord la retouche d’images dans Réglages. Joignez ensuite une image et dites ce qu’il faut changer : « Enlève le fond », « Mets la porte en bleu », « Fais-en une aquarelle ». Vous pouvez continuer sur le résultat, ou joindre deux images pour les réunir. Votre fichier n’est jamais modifié.
+en First turn on the editing of pictures in Settings. Then attach a picture and say what to change: “Remove the background”, “Make the door blue”, “Turn it into a watercolor”. You can go on with the result, or attach two pictures to bring them together. Your file is never changed.
+nl Schakel eerst het bewerken van afbeeldingen in bij Instellingen. Voeg daarna een afbeelding toe en zeg wat er moet veranderen: “Haal de achtergrond weg”, “Maak de deur blauw”, “Maak er een aquarel van”. Je kunt verdergaan met het resultaat, of twee afbeeldingen toevoegen om ze samen te brengen. Je bestand wordt nooit gewijzigd.
+de Schalten Sie zuerst das Bearbeiten von Bildern in den Einstellungen ein. Fügen Sie dann ein Bild an und sagen Sie, was geändert werden soll: „Entferne den Hintergrund“, „Mach die Tür blau“, „Mach ein Aquarell daraus“. Sie können mit dem Ergebnis weitermachen oder zwei Bilder anfügen, um sie zu vereinen. Ihre Datei wird nie verändert.
+es Activa primero el retoque de imágenes en Ajustes. Adjunta después una imagen y di qué hay que cambiar: «Quita el fondo», «Pon la puerta azul», «Conviértela en una acuarela». Puedes seguir con el resultado, o adjuntar dos imágenes para reunirlas. Tu archivo nunca se modifica.
+
+fr Le résultat compte deux millions de pixels au plus : une grande photo en sort plus petite. De petits détails peuvent changer, surtout les visages et les textes : comparez avec « Voir l’original ». Ne retouchez pas la photo de quelqu’un pour lui nuire ou pour tromper.
+en The result has two million pixels at most: a large photo comes out smaller. Small details may change, above all faces and texts: compare with “Show the original”. Do not edit someone’s photo to harm them or to deceive.
+nl Het resultaat telt hoogstens twee miljoen pixels: een grote foto komt er kleiner uit. Kleine details kunnen veranderen, vooral gezichten en teksten: vergelijk met “Het origineel tonen”. Bewerk iemands foto niet om die persoon te schaden of om te misleiden.
+de Das Ergebnis hat höchstens zwei Millionen Pixel: Ein großes Foto wird dabei kleiner. Kleine Details können sich ändern, vor allem Gesichter und Texte: Vergleichen Sie mit „Original zeigen“. Bearbeiten Sie kein Foto von jemandem, um dieser Person zu schaden oder um zu täuschen.
+es El resultado tiene como máximo dos millones de píxeles: una foto grande sale más pequeña. Pueden cambiar pequeños detalles, sobre todo las caras y los textos: compara con «Ver el original». No retoques la foto de alguien para perjudicarle o para engañar.

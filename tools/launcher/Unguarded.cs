@@ -93,6 +93,7 @@ namespace Perlia
             if (unguarded || NameOf(folder) == ModelDownload.UnguardedName) unguardedFolder = folder;
             ShowPick(false);
             ShowUnguarded();
+            ShowPictures();
             return true;
         }
 

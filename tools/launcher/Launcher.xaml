@@ -1208,6 +1208,14 @@
                 <TextBlock x:Name="PictureNote" Style="{StaticResource Hint}"/>
               </StackPanel>
             </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
+              <Button x:Name="RetouchButton" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center"/>
+              <StackPanel>
+                <TextBlock Text="Retouche d’images" Style="{StaticResource Name}"/>
+                <TextBlock x:Name="RetouchNote" Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
           </StackPanel>
           </Border>
         </StackPanel>
@@ -1498,7 +1506,18 @@
             <TextBlock Style="{StaticResource Hint}" Text="Activez d’abord la création d’images dans Réglages. Demandez ensuite une photo, une illustration ou une affiche. Pour changer un détail, dites-le : « La même, mais sous la neige. »"/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Limites" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Un texte court s’écrit bien dans une image, un long texte presque jamais. Perlia ne retouche pas vos photos. Une image peut sembler vraie : quand vous la partagez, dites qu’elle vient d’une IA. Le fichier le dit aussi, mais certains sites effacent cette mention."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Un texte court s’écrit bien dans une image, un long texte presque jamais. Une image peut sembler vraie : quand vous la partagez, dites qu’elle vient d’une IA. Le fichier le dit aussi, mais certains sites effacent cette mention."/>
+          </StackPanel>
+        </Border>
+
+        <TextBlock Text="Retoucher une image" Style="{StaticResource SectionTitle}"/>
+        <Border Style="{StaticResource Card}" Padding="22,18">
+          <StackPanel>
+            <TextBlock Text="Comment faire" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Activez d’abord la retouche d’images dans Réglages. Joignez ensuite une image et dites ce qu’il faut changer : « Enlève le fond », « Mets la porte en bleu », « Fais-en une aquarelle ». Vous pouvez continuer sur le résultat, ou joindre deux images pour les réunir. Votre fichier n’est jamais modifié."/>
+            <Border Style="{StaticResource Rule}" Margin="0,14"/>
+            <TextBlock Text="Limites" Style="{StaticResource Name}"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Le résultat compte deux millions de pixels au plus : une grande photo en sort plus petite. De petits détails peuvent changer, surtout les visages et les textes : comparez avec « Voir l’original ». Ne retouchez pas la photo de quelqu’un pour lui nuire ou pour tromper."/>
           </StackPanel>
         </Border>
 

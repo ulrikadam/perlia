@@ -234,7 +234,7 @@ namespace Perlia
         }
 
         // A picture for the model. Null for a document of several pages, or a strip that would show nothing.
-        public static Photo Show(byte[] bytes)
+        public static Photo Show(byte[] bytes, int least = 64 << 10, int largest = 2 << 20)
         {
             using (var file = new InMemoryRandomAccessStream())
             {
@@ -247,7 +247,7 @@ namespace Perlia
                     frame = Wait(decoder.GetFrameAsync(0));
                 }
                 catch (Exception) { throw new FileProblem(Lang.T("Windows ne sait pas ouvrir cette image. Enregistrez-la en JPG ou en PNG")); }
-                return Reduce(frame, BitmapRotation.None, false);
+                return Reduce(frame, BitmapRotation.None, false, least, largest);
             }
         }
 
@@ -309,17 +309,17 @@ namespace Perlia
         }
 
         // About two million pixels at most, with sides that the engine takes as they are.
-        static Photo Reduce(BitmapFrame frame, BitmapRotation turn, bool page)
+        static Photo Reduce(BitmapFrame frame, BitmapRotation turn, bool page, int least = 64 << 10, int largest = 2 << 20)  // as in the engine
         {
-            const double Side = 32, Least = 64 << 10, Largest = 2 << 20;  // as in the engine
+            const double Side = 32;
             double width = frame.PixelWidth, height = frame.PixelHeight;
             if (Math.Max(width, height) > 100 * Math.Min(width, height)) return null;
             Func<double, Func<double, double>, double> fit = (length, round) => Math.Max(1, round(length / Side)) * Side;
             double across = fit(width, Math.Round), down = fit(height, Math.Round);
-            if (across * down > Largest || across * down < Least)
+            if (across * down > largest || across * down < least)
             {
-                bool large = across * down > Largest;
-                double scale = Math.Sqrt((large ? Largest : Least) / (width * height));
+                bool large = across * down > largest;
+                double scale = Math.Sqrt((large ? largest : (double)least) / (width * height));
                 across = fit(width * scale, large ? (Func<double, double>)Math.Floor : Math.Ceiling);
                 down = fit(height * scale, large ? (Func<double, double>)Math.Floor : Math.Ceiling);
             }

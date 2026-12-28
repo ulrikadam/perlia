@@ -528,7 +528,7 @@ namespace Perlia
         {
             bool web = webButton.IsChecked == true;
             int end;
-            double rules = Documents.Tokens(Rules(web, chat.Folder, new Extras()), int.MaxValue, out end) + Estimate(AskTool) * 3 / 4 + (Remembers ? Estimate(RememberTool) * 3 / 4 : 0) + (web ? Estimate(WebTools) * 3 / 4 : 0) + (chat.Folder != null ? Estimate(FolderTools) * 3 / 4 : 0) + (Paints ? Estimate(PictureTool) * 3 / 4 : 0) + (Computes ? Estimate(PythonTool) * 3 / 4 : 0);
+            double rules = Documents.Tokens(Rules(web, chat.Folder, new Extras()), int.MaxValue, out end) + Estimate(AskTool) * 3 / 4 + (Remembers ? Estimate(RememberTool) * 3 / 4 : 0) + (web ? Estimate(WebTools) * 3 / 4 : 0) + (chat.Folder != null ? Estimate(FolderTools) * 3 / 4 : 0) + (Paints || Retouches ? Estimate(PictureTools) * 3 / 4 : 0) + (Computes ? Estimate(PythonTool) * 3 / 4 : 0);
             rules += Linked.Except(Crowded()).Sum(s => WeightOf(s));
             var used = skills.Where(s => !skillsOff.Contains(s.Name)).ToList();
             if (used.Count > 0) rules += 260 + used.Sum(s => Estimate(s.Name) + Math.Min(Estimate(s.Description), 200));
@@ -704,10 +704,10 @@ namespace Perlia
             rows.Add(Row("web", "\uE774", Lang.T("Recherche web"), busy == "search" || busy == "page" ? working : !web && searches + pages == 0 ? Lang.T("Désactivée") : Sent(searches, pages), web, "Accent", on => webButton.IsChecked = on));
             if (current.Folder != null)
                 rows.Add(Row("folder", "\uE8B7", System.IO.Path.GetFileName(current.Folder), busy == "folder" ? working : Lang.T("Dossier ouvert au modèle"), true, "Accent", null));
-            if (Painter.Possible && pictureDownload == null && Painter.Ready(picturePlace))
+            if (CanUse(ImageModel.Creator) || CanUse(ImageModel.Editor) && !unguarded)
             {
                 int made = Uses(current, "picture");
-                rows.Add(Row("picture", "\uEB9F", Lang.T("Création d’images"), busy == "picture" ? working : !picturesOn ? Lang.T("Désactivée") : made == 0 ? Lang.T("Prête") : made == 1 ? Lang.T("1 image demandée") : Lang.T("{0} images demandées", made), picturesOn, "Accent",
+                rows.Add(Row("picture", "\uEB9F", CanUse(ImageModel.Creator) ? Lang.T("Création d’images") : Lang.T("Retouche d’images"), busy == "picture" ? working : !picturesOn ? Lang.T("Désactivée") : made == 0 ? Lang.T("Prête") : made == 1 ? Lang.T("1 image demandée") : Lang.T("{0} images demandées", made), picturesOn, "Accent",
                              on => { picturesOn = on; ReadAheadSoon(); }));
             }
             if (pythonDownload == null && !pythonInstalling && Python.Ready(PythonPlace))

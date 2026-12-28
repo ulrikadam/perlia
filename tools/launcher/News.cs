@@ -24,6 +24,9 @@ namespace Perlia
 
         public static IEnumerable<News> All()
         {
+            if (Painter.Possible)
+                yield return Of("0.12.0", "\uE771", Lang.T("La retouche d’images"),
+                                Lang.T("Joignez une photo et demandez par exemple « Enlève le fond », « Ajoute de la neige » ou « Mets la porte en bleu ». L’original reste intact. Il faut d’abord télécharger un modèle, une seule fois."), "Pictures");
             if (Natural.Possible)
                 yield return Of("0.11.0", "\uE767", Lang.T("Une voix naturelle"),
                                 Lang.T("Perlia peut lire ses réponses avec une voix bien plus agréable que celles de Windows. Elle se télécharge une seule fois : {0}.", ModelDownload.Size(Natural.Size(Lang.Code))), "Voice");

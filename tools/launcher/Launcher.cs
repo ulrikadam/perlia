@@ -227,7 +227,8 @@ namespace Perlia
     // "web", the calls made for it. A question about documents also has "files", with the text that was sent. Pictures
     // are files next to the discussion, and "image" is the name of one. The "pages" of a scanned document have one each.
     // An answer written while a folder was open has "work", what the model did there and how to undo it. The pictures it
-    // created are there too, with "image", their description, their format and the number they were drawn from. So are the programs
+    // created are there too, with "image", their description, their format and the number they were drawn from. Those that it
+    // changed have their "source" and the picture as it was, "before"; "clear" ones have no background. So are the programs
     // that it ran, with "code", and what these made, with "image" or "file". The many changes of one program share a "batch".
     sealed class Chat
     {
@@ -883,7 +884,7 @@ namespace Perlia
             FoldedSections = get("folded", "");
             picturesOn = get("pictures", "") != "off";
             picturePlace = get("pictureplace", "");
-            if (!Painter.Ready(picturePlace) && !Painter.Begun(picturePlace)) picturePlace = Painter.Find(model);  // from an earlier installation, perhaps
+            if (!ImageModel.Known(picturePlace)) picturePlace = ImageModel.Find(model);  // from an earlier installation, perhaps
             ShowPictures();
             pythonOn = get("python", "") != "off";
             ShowPython();
@@ -3546,7 +3547,7 @@ namespace Perlia
             if (Retold(message).Length > 0) messages.Add(Message("user", Retold(message)));
             // With its description, for when the user wants something else in it.
             foreach (var step in Work(message).Where(Painted))
-                messages.Add(Message("user", Lang.T("(Note de l’application, pour mémoire. Pendant cette réponse, create_image a créé cette image, que l’utilisateur voit. Format : {0}. Description : {1})", Get(step, "format"), Get(step, "description"))));
+                messages.Add(Message("user", Get(step, "source") is string ? Repainted(step) : Lang.T("(Note de l’application, pour mémoire. Pendant cette réponse, create_image a créé cette image, que l’utilisateur voit. Format : {0}. Description : {1})", Get(step, "format"), Get(step, "description"))));
         }
 
         // The documents go in a message of their own: the engine can start again from the end of the one before last,
@@ -3851,7 +3852,7 @@ namespace Perlia
                 if (reply.Text.Length == 0)
                 {
                     if (reply.Calls.Count > 0 && reply.Calls.Last().Name == "write_file") wait(Lang.T("Rédaction du fichier…"));
-                    else if (reply.Calls.Count > 0 && reply.Calls.Last().Name == "create_image") wait(Lang.T("L’image se prépare…"));
+                    else if (reply.Calls.Count > 0 && (reply.Calls.Last().Name == "create_image" || reply.Calls.Last().Name == "edit_image")) wait(Lang.T("L’image se prépare…"));
                     else if (reply.Calls.Count > 0 && reply.Calls.Last().Name == "ask_user") wait(Lang.T("Préparation des questions…"));
                     else if (reply.Calls.Count > 0 && reply.Calls.Last().Name == "run_python") wait(Lang.T("Rédaction du programme…"));
                     else if (reply.Reasoning.Length > 0) wait(Lang.T("Réflexion en cours…"));
@@ -3994,6 +3995,13 @@ namespace Perlia
                         else if (call.Name == "create_image" && Paints)
                         {
                             results[i] = await Paint(chat, arguments, trail, done, wait, cancel.Token);
+                            if (done.Any(Painted)) SaveUnfinished(chat, at, replaced, done);
+                        }
+                        else if (call.Name == "edit_image" && Retouches)
+                        {
+                            int before = seen.Count;
+                            results[i] = await Retouch(chat, work, arguments, trail, done, seen, pictures > 0 && room > LookCost, wait, cancel.Token);
+                            if (seen.Count > before) room -= GlanceCost;
                             if (done.Any(Painted)) SaveUnfinished(chat, at, replaced, done);
                         }
                         else if (call.Name == "run_python" && Computes)

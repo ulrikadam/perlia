@@ -108,11 +108,11 @@ fr.Kept=Perlia est désinstallé. Ceci reste sur ce PC, au cas où vous reviendr
 nl.Kept=Perlia is verwijderd. Dit blijft op deze pc staan, voor het geval je terugkomt:%n%n- het model (44 GB): %1%n- je gesprekken, je instellingen en de modellen voor dicteren en stemmen, als je ze hebt gebruikt: %2%n%nVerwijder deze mappen zelf als je ze niet meer nodig hebt.
 de.Kept=Perlia wurde entfernt. Dies bleibt auf diesem PC, falls Sie zurückkommen:%n%n- das Modell (44 GB): %1%n- Ihre Chats, Ihre Einstellungen und die Modelle für Diktat und Stimmen, falls Sie sie verwendet haben: %2%n%nLöschen Sie diese Ordner selbst, wenn Sie sie nicht mehr brauchen.
 es.Kept=Perlia se ha desinstalado. Esto se queda en este PC, por si vuelves:%n%n- el modelo (44 GB): %1%n- tus conversaciones, tus ajustes y los modelos de dictado y de voces, si los has usado: %2%n%nBorra estas carpetas si ya no las necesitas.
-en.KeptPictures=- the image model (6 GB): %1
-fr.KeptPictures=- le modèle d’image (6 Go) : %1
-nl.KeptPictures=- het beeldmodel (6 GB): %1
-de.KeptPictures=- das Bildmodell (6 GB): %1
-es.KeptPictures=- el modelo de imagen (6 GB): %1
+en.KeptPictures=- the image models (up to 9 GB): %1
+fr.KeptPictures=- les modèles d’image (jusqu’à 9 Go) : %1
+nl.KeptPictures=- de beeldmodellen (tot 9 GB): %1
+de.KeptPictures=- die Bildmodelle (bis zu 9 GB): %1
+es.KeptPictures=- los modelos de imagen (hasta 9 GB): %1
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked; Check: not OldIcon
