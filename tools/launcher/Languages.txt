@@ -207,11 +207,29 @@ nl Je grafische kaart, {0}, heeft {1} geheugen. Het model past erin, maar antwoo
 de Ihre Grafikkarte, {0}, hat {1} Speicher. Das Modell passt hinein, antwortet aber langsamer als mit 16 GB.
 es Tu tarjeta gráfica, {0}, tiene {1} de memoria. El modelo cabe, pero responderá más despacio que con 16 GB.
 
-fr Votre carte graphique, {0}, semble convenir. Perlia n’a toutefois été essayé que sur une carte AMD.
-en Your graphics card, {0}, seems suitable. However, Perlia has only been tried on an AMD card.
-nl Je grafische kaart, {0}, lijkt geschikt. Perlia is echter alleen op een AMD-kaart geprobeerd.
-de Ihre Grafikkarte, {0}, scheint geeignet zu sein. Perlia wurde jedoch nur mit einer AMD-Karte ausprobiert.
-es Tu tarjeta gráfica, {0}, parece adecuada. Sin embargo, Perlia solo se ha probado con una tarjeta AMD.
+fr Votre carte graphique, {0}, semble convenir.
+en Your graphics card, {0}, seems suitable.
+nl Je grafische kaart, {0}, lijkt geschikt.
+de Ihre Grafikkarte, {0}, scheint geeignet zu sein.
+es Tu tarjeta gráfica, {0}, parece adecuada.
+
+fr Perlia n’a encore été essayé sous Windows que sur des cartes AMD. Dites-nous ce que cela donne sur la vôtre, même si tout va bien : Aide, « Signaler un problème ».
+en On Windows, Perlia has only been tried on AMD cards so far. Tell us how it goes on yours, even if all is well: Help, “Report a problem”.
+nl Onder Windows is Perlia tot nu toe alleen op AMD-kaarten geprobeerd. Laat ons weten hoe het op die van jou gaat, ook als alles goed gaat: Help, “Een probleem melden”.
+de Unter Windows wurde Perlia bisher nur mit AMD-Karten ausprobiert. Sagen Sie uns, wie es mit Ihrer läuft, auch wenn alles gut geht: Hilfe, „Ein Problem melden“.
+es En Windows, Perlia solo se ha probado hasta ahora con tarjetas AMD. Cuéntanos qué tal va con la tuya, aunque todo vaya bien: Ayuda, «Informar de un problema».
+
+fr Le pilote de votre carte graphique, {0}, est trop ancien. Installez le dernier pilote de son fabricant, puis rouvrez Perlia. Si rien ne change, la carte est trop ancienne.
+en The driver of your graphics card, {0}, is too old. Install the latest driver from its maker, then reopen Perlia. If nothing changes, the card is too old.
+nl Het stuurprogramma van je grafische kaart, {0}, is te oud. Installeer het nieuwste stuurprogramma van de fabrikant en open Perlia opnieuw. Als er niets verandert, is de kaart te oud.
+de Der Treiber Ihrer Grafikkarte, {0}, ist zu alt. Installieren Sie den neuesten Treiber des Herstellers und öffnen Sie Perlia dann erneut. Wenn sich nichts ändert, ist die Karte zu alt.
+es El controlador de tu tarjeta gráfica, {0}, es demasiado antiguo. Instala el último controlador de su fabricante y vuelve a abrir Perlia. Si nada cambia, la tarjeta es demasiado antigua.
+
+fr Votre carte graphique, {0}, est trop ancienne pour le moteur de Perlia. Il faut par exemple une Radeon RX 6000, une GeForce RTX 20 ou une carte plus récente, avec 8 Go de mémoire ou plus.
+en Your graphics card, {0}, is too old for the engine of Perlia. It takes, for example, a Radeon RX 6000, a GeForce RTX 20 or a newer card, with 8 GB of memory or more.
+nl Je grafische kaart, {0}, is te oud voor de motor van Perlia. Er is bijvoorbeeld een Radeon RX 6000, een GeForce RTX 20 of een nieuwere kaart nodig, met 8 GB geheugen of meer.
+de Ihre Grafikkarte, {0}, ist zu alt für die Engine von Perlia. Nötig ist zum Beispiel eine Radeon RX 6000, eine GeForce RTX 20 oder eine neuere Karte mit mindestens 8 GB Speicher.
+es Tu tarjeta gráfica, {0}, es demasiado antigua para el motor de Perlia. Hace falta, por ejemplo, una Radeon RX 6000, una GeForce RTX 20 o una tarjeta más reciente, con 8 GB de memoria o más.
 
 fr Ce PC a {0} de mémoire vive. Le modèle est prévu pour 16 Go : il risque de ne pas démarrer.
 en This PC has {0} of RAM. The model is made for 16 GB: it may not start.

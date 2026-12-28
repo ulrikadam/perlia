@@ -229,6 +229,7 @@ bool VkIgpuNvfp4::init(void* host_arena_base, uint64_t host_arena_bytes, std::st
     uint64_t max_alloc_bytes = 0;
     bool use_req_sg32 = false;
     std::string dev_name;
+    std::string refused;  // the cards that cannot do the work, each with what it lacks
 
     for (VkPhysicalDevice pd : pdevs) {
         VkPhysicalDeviceSubgroupSizeControlProperties sg_ctrl{1000225000, nullptr, 0, 0, 0, 0};
@@ -238,11 +239,21 @@ bool VkIgpuNvfp4::init(void* host_arena_base, uint64_t host_arena_bytes, std::st
         p2.sType = 1000059001;
         p2.pNext = &m3;
         vkGetPhysicalDeviceProperties2(pd, &p2);
+        if (p2.deviceType != (discrete ? 2u : 1u)) continue;
+        const auto refuse = [&](const std::string& lacks) {
+            refused += (refused.empty() ? "; found: " : ", ") + std::string(p2.deviceName) + " (" + lacks + ")";
+        };
         // The embedded shaders are SPIR-V 1.6 (Vulkan 1.3).
-        if (p2.deviceType != (discrete ? 2u : 1u) || p2.apiVersion < app.apiVersion) continue;
+        if (p2.apiVersion < app.apiVersion) {
+            refuse("Vulkan " + std::to_string((p2.apiVersion >> 22) & 0x7Fu) + "." + std::to_string((p2.apiVersion >> 12) & 0x3FFu));
+            continue;
+        }
         constexpr VkFlags kRequiredOps = 0x4u | 0x10u;  // arithmetic, shuffle
         if (!(sg_props.supportedStages & 0x20u) ||
-            (sg_props.supportedOperations & kRequiredOps) != kRequiredOps) continue;
+            (sg_props.supportedOperations & kRequiredOps) != kRequiredOps) {
+            refuse("no subgroup arithmetic or shuffle");
+            continue;
+        }
 
         VkPhysicalDeviceSubgroupSizeControlFeatures sg{1000225002, nullptr, 0, 0};
         VkPhysicalDeviceBufferDeviceAddressFeatures addr{1000257000, &sg, 0, 0, 0};
@@ -250,11 +261,17 @@ bool VkIgpuNvfp4::init(void* host_arena_base, uint64_t host_arena_bytes, std::st
         VkPhysicalDeviceFeatures2 supported{1000059000, &fp16, {}};
         vkGetPhysicalDeviceFeatures2(pd, &supported);
         if (!supported.features.shaderInt64 || !supported.features.shaderInt16 ||
-            !fp16.shaderFloat16 || !addr.bufferDeviceAddress) continue;
+            !fp16.shaderFloat16 || !addr.bufferDeviceAddress) {
+            refuse(!fp16.shaderFloat16 ? "no FP16" : !addr.bufferDeviceAddress ? "no BDA" : "no INT16/64");
+            continue;
+        }
         const bool can_req_sg32 = sg.subgroupSizeControl && sg_ctrl.minSubgroupSize <= 32u &&
                                   sg_ctrl.maxSubgroupSize >= 32u &&
                                   (sg_ctrl.requiredSubgroupSizeStages & 0x20u) != 0u;
-        if (!can_req_sg32 && sg_props.subgroupSize != 32u) continue;
+        if (!can_req_sg32 && sg_props.subgroupSize != 32u) {
+            refuse("subgroupSize=" + std::to_string(sg_props.subgroupSize));
+            continue;
+        }
 
         if (!discrete) {
             uint32_t n_ext = 0;
@@ -305,6 +322,7 @@ bool VkIgpuNvfp4::init(void* host_arena_base, uint64_t host_arena_bytes, std::st
         extensa::compat::dl_close(lib);
         info = discrete ? "no discrete Vulkan 1.3 GPU with FP16, INT16/64, BDA and subgroupSize=32"
                         : "no compatible Vulkan 1.3 iGPU with external host memory and subgroupSize=32";
+        info += refused;
         return false;
     }
 

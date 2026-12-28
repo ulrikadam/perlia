@@ -211,6 +211,15 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
         {
             if (Regex.IsMatch(error, "vulkan-1.dll not available|Vulkan 1.3 symbols missing|vkCreateInstance failed"))
                 return Lang.T("Le pilote de la carte graphique est absent ou trop ancien. Installez le dernier pilote du fabricant de la carte, puis rouvrez Perlia.");
+            // "found: NVIDIA GeForce GTX 1070 (no FP16)": the first card of the PC and what it lacks.
+            var found = Regex.Match(error, @"no discrete Vulkan 1\.3 GPU.*?; found: (.+?) \((no |subgroupSize=|Vulkan )[^)]*\)(?=,|\s|$)");
+            if (found.Success)
+            {
+                var card = Regex.Replace(found.Groups[1].Value, @"\s+", " ");
+                return found.Groups[2].Value == "Vulkan "
+                    ? Lang.T("Le pilote de votre carte graphique, {0}, est trop ancien. Installez le dernier pilote de son fabricant, puis rouvrez Perlia. Si rien ne change, la carte est trop ancienne.", card)
+                    : Lang.T("Votre carte graphique, {0}, est trop ancienne pour le moteur de Perlia. Il faut par exemple une Radeon RX 6000, une GeForce RTX 20 ou une carte plus récente, avec 8 Go de mémoire ou plus.", card);
+            }
             return error.Contains("no discrete Vulkan 1.3 GPU")
                 ? Lang.T("Perlia n’a pas trouvé de carte graphique compatible. Il en faut une séparée du processeur, avec 8 Go de mémoire ou plus et un pilote à jour.") : null;
         }
@@ -269,8 +278,9 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
             if (size < 7L << 30) return Lang.T("Votre carte graphique, {0}, a {1} de mémoire. Il en faut 8 Go : le modèle risque de ne pas démarrer.", card, Size(size));
             if (memory > 0 && memory < 15L << 30)
                 return Lang.T("Ce PC a {0} de mémoire vive. Le modèle est prévu pour 16 Go : il risque de ne pas démarrer.", Size(memory));
-            if (size < 15L << 30) return Lang.T("Votre carte graphique, {0}, a {1} de mémoire. Le modèle y tient, mais il répondra moins vite qu’avec 16 Go.", card, Size(size));
-            return Regex.IsMatch(card, "AMD|Radeon") ? null : Lang.T("Votre carte graphique, {0}, semble convenir. Perlia n’a toutefois été essayé que sur une carte AMD.", card);
+            var ask = Regex.IsMatch(card, "AMD|Radeon") ? null : " " + Lang.T("Perlia n’a encore été essayé sous Windows que sur des cartes AMD. Dites-nous ce que cela donne sur la vôtre, même si tout va bien : Aide, « Signaler un problème ».");
+            if (size < 15L << 30) return Lang.T("Votre carte graphique, {0}, a {1} de mémoire. Le modèle y tient, mais il répondra moins vite qu’avec 16 Go.", card, Size(size)) + ask;
+            return ask == null ? null : Lang.T("Votre carte graphique, {0}, semble convenir.", card) + ask;
         }
 
         // As in the Windows Explorer.
