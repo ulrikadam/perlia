@@ -1418,6 +1418,16 @@ void run_generation(socket_t fd,
             in_think = true;
             return true;
         }
+        if (in_think && !in_tool && tool_call_open_id >= 0 && next_tok == tool_call_open_id &&
+            !params.grammar_runner && !params.tool_choice_runner) {
+            // The model sometimes calls a tool without closing its <think> block: the call ends it. Kept as reasoning,
+            // it would be lost, with an empty answer. The runners above wait for </think>.
+            if (!utf8_pending.empty()) {
+                if (!emit_delta_text(/*is_reasoning=*/true, utf8_pending)) return false;
+                utf8_pending.clear();
+            }
+            in_think = false;
+        }
         if (!in_think && tool_call_open_id >= 0 && next_tok == tool_call_open_id) {
             if (!in_tool) {
                 if (!utf8_pending.empty()) {
