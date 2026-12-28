@@ -1160,17 +1160,24 @@
                 <TextBlock Text="La lecture commence dès les premières phrases, pendant que le modèle écrit. Échap l’arrête." Style="{StaticResource Hint}"/>
               </StackPanel>
             </DockPanel>
+            <StackPanel x:Name="NaturalPanel">
+              <Border Style="{StaticResource Rule}"/>
+              <TextBlock Text="Voix naturelles" Style="{StaticResource Name}" Margin="0,16,0,3"/>
+              <TextBlock Text="Bien plus agréables à écouter que celles de Windows. Chaque langue se télécharge une fois, puis la voix est créée sur ce PC." Style="{StaticResource Hint}" Margin="0,0,0,14"/>
+              <StackPanel x:Name="NaturalList"/>
+              <Button x:Name="NaturalAllButton" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="-8,-4,0,12"/>
+            </StackPanel>
             <Border Style="{StaticResource Rule}"/>
             <DockPanel Style="{StaticResource Row}">
               <Grid Style="{StaticResource Control}"><ComboBox x:Name="VoiceBox" AutomationProperties.Name="Voix"/></Grid>
               <StackPanel>
                 <TextBlock Text="Voix" Style="{StaticResource Name}"/>
-                <TextBlock Text="Ce sont les voix de Windows. Si une réponse est dans une autre langue, Perlia prend une voix de cette langue." Style="{StaticResource Hint}"/>
+                <TextBlock Text="« Automatique » suit la langue de la réponse : la voix naturelle si vous l’avez, sinon une voix de Windows." Style="{StaticResource Hint}"/>
               </StackPanel>
             </DockPanel>
             <DockPanel Margin="0,0,0,16">
               <Button x:Name="VoicesButton" DockPanel.Dock="Right" Content="Ajouter des voix" Margin="16,0,0,0"/>
-              <TextBlock Text="Vous pouvez en ajouter dans les paramètres de Windows. Perlia les trouve à sa prochaine ouverture." Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+              <TextBlock Text="Windows en propose d’autres dans ses paramètres. Perlia les trouve à sa prochaine ouverture." Style="{StaticResource Hint}" VerticalAlignment="Center"/>
             </DockPanel>
             <Border Style="{StaticResource Rule}"/>
             <DockPanel Style="{StaticResource Row}">

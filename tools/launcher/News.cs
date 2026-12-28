@@ -24,6 +24,9 @@ namespace Perlia
 
         public static IEnumerable<News> All()
         {
+            if (Natural.Possible)
+                yield return Of("0.11.0", "\uE767", Lang.T("Une voix naturelle"),
+                                Lang.T("Perlia peut lire ses réponses avec une voix bien plus agréable que celles de Windows. Elle se télécharge une seule fois : {0}.", ModelDownload.Size(Natural.Size(Lang.Code))), "Voice");
             yield return Of("0.11.0", "\uE70B", Lang.T("Une mémoire entre les discussions"),
                             Lang.T("Dites par exemple « Retiens que je m’appelle Anna ». Perlia s’en sert dans toutes les discussions. Vous pouvez voir la liste, la corriger et l’effacer."), "Remember");
             yield return Of("0.11.0", "\uE7BA", Lang.T("Un modèle sans barrière, à part"),

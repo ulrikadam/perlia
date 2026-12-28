@@ -1,6 +1,6 @@
 ﻿; Installer of Perlia, made with Inno Setup 6.7 or later:
 ;   ISCC.exe [/DPcre2Dir=C:\pcre2] tools\installer\Perlia.iss    ->  build\Perlia-Setup-<version>.exe
-; It holds the window, the engine, the language adapter and the programs of the dictation and of the pictures, not the models: Perlia downloads them.
+; It holds the window, the engine, the language adapter and the programs of the dictation, of the natural voices and of the pictures, not the models: Perlia downloads them.
 ; It installs for the current user, without administrator rights.
 
 #define Root SourcePath + "..\.."
@@ -40,6 +40,12 @@
     GetSHA256OfFile(Build + "\dictation\vcruntime140.dll") != "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066" || \
     GetSHA256OfFile(Build + "\dictation\vcruntime140_1.dll") != "1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f"
   #error the files of build\dictation are not the versions that were tested
+#endif
+
+; The natural voices: pocket-tts from https://github.com/kyutai-labs/pocket-tts/releases/tag/v4.0.2, pocket-tts-4.0.1-x86_64-pc-windows-msvc.zip
+; (SHA-256 db301fa2fc146f9e7c05a2e14338ff7080cd0a6fd0611a7e80d3915f33726623)
+#if GetSHA256OfFile(Build + "\voice\pocket-tts.exe") != "a18c7a1e366629db14e679d8751af79fd9373168d35b37093324699897e2d36a"
+  #error build\voice\pocket-tts.exe is not the version that was tested
 #endif
 
 ; The pictures: sd-cli and its libraries from https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1348-d0c29f3,
@@ -97,11 +103,11 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [CustomMessages]
-en.Kept=Perlia has been removed. This stays on this PC, in case you come back:%n%n- the model (44 GB): %1%n- your discussions, your settings and the dictation model, if you used it: %2%n%nDelete these folders yourself if you no longer need them.
-fr.Kept=Perlia est désinstallé. Ceci reste sur ce PC, au cas où vous reviendriez :%n%n- le modèle (44 Go) : %1%n- vos discussions, vos réglages et le modèle de dictée, si vous l’avez utilisé : %2%n%nSupprimez ces dossiers vous-même si vous n’en avez plus besoin.
-nl.Kept=Perlia is verwijderd. Dit blijft op deze pc staan, voor het geval je terugkomt:%n%n- het model (44 GB): %1%n- je gesprekken, je instellingen en het dicteermodel, als je het hebt gebruikt: %2%n%nVerwijder deze mappen zelf als je ze niet meer nodig hebt.
-de.Kept=Perlia wurde entfernt. Dies bleibt auf diesem PC, falls Sie zurückkommen:%n%n- das Modell (44 GB): %1%n- Ihre Chats, Ihre Einstellungen und das Diktiermodell, falls Sie es verwendet haben: %2%n%nLöschen Sie diese Ordner selbst, wenn Sie sie nicht mehr brauchen.
-es.Kept=Perlia se ha desinstalado. Esto se queda en este PC, por si vuelves:%n%n- el modelo (44 GB): %1%n- tus conversaciones, tus ajustes y el modelo de dictado, si lo has usado: %2%n%nBorra estas carpetas si ya no las necesitas.
+en.Kept=Perlia has been removed. This stays on this PC, in case you come back:%n%n- the model (44 GB): %1%n- your discussions, your settings and the dictation and voice models, if you used them: %2%n%nDelete these folders yourself if you no longer need them.
+fr.Kept=Perlia est désinstallé. Ceci reste sur ce PC, au cas où vous reviendriez :%n%n- le modèle (44 Go) : %1%n- vos discussions, vos réglages et les modèles de la dictée et des voix, si vous les avez utilisés : %2%n%nSupprimez ces dossiers vous-même si vous n’en avez plus besoin.
+nl.Kept=Perlia is verwijderd. Dit blijft op deze pc staan, voor het geval je terugkomt:%n%n- het model (44 GB): %1%n- je gesprekken, je instellingen en de modellen voor dicteren en stemmen, als je ze hebt gebruikt: %2%n%nVerwijder deze mappen zelf als je ze niet meer nodig hebt.
+de.Kept=Perlia wurde entfernt. Dies bleibt auf diesem PC, falls Sie zurückkommen:%n%n- das Modell (44 GB): %1%n- Ihre Chats, Ihre Einstellungen und die Modelle für Diktat und Stimmen, falls Sie sie verwendet haben: %2%n%nLöschen Sie diese Ordner selbst, wenn Sie sie nicht mehr brauchen.
+es.Kept=Perlia se ha desinstalado. Esto se queda en este PC, por si vuelves:%n%n- el modelo (44 GB): %1%n- tus conversaciones, tus ajustes y los modelos de dictado y de voces, si los has usado: %2%n%nBorra estas carpetas si ya no las necesitas.
 en.KeptPictures=- the image model (6 GB): %1
 fr.KeptPictures=- le modèle d’image (6 Go) : %1
 nl.KeptPictures=- het beeldmodel (6 GB): %1
@@ -120,8 +126,10 @@ Source: "{#Build}\{#Adapter}\adapter_model.safetensors"; DestDir: "{app}\{#Adapt
 Source: "{#Build}\{#Adapter}\adapter_config.json"; DestDir: "{app}\{#Adapter}"; Flags: ignoreversion
 Source: "{#Build}\dictation\*.exe"; DestDir: "{app}\dictation"; Flags: ignoreversion
 Source: "{#Build}\dictation\*.dll"; DestDir: "{app}\dictation"; Flags: ignoreversion
+Source: "{#Build}\voice\pocket-tts.exe"; DestDir: "{app}\voice"; Flags: ignoreversion
 Source: "{#Build}\pictures\*.exe"; DestDir: "{app}\pictures"; Flags: ignoreversion
 Source: "{#Build}\pictures\*.dll"; DestDir: "{app}\pictures"; Flags: ignoreversion
+Source: "{#Root}\tools\installer\LICENSE-pocket-tts.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Root}\tools\installer\LICENSE-stable-diffusion.cpp.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Root}\tools\installer\LICENSE-whisper.cpp.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Root}\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion

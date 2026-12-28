@@ -4811,6 +4811,62 @@ nl old_text komt meerdere keren voor. Voeg de woorden ernaast toe, in dezelfde a
 de old_text kommt mehrmals vor. Füge die Wörter daneben im selben Absatz hinzu, um eine einzige Stelle zu bezeichnen
 es old_text aparece varias veces. Añade las palabras vecinas, en el mismo párrafo, para señalar un solo pasaje
 
+# ---- Natural.cs ----
+
+fr La voix naturelle n’a pas pu démarrer : {0}
+en The natural voice could not start: {0}
+nl De natuurlijke stem kon niet starten: {0}
+de Die natürliche Stimme konnte nicht starten: {0}
+es La voz natural no ha podido arrancar: {0}
+
+fr La voix naturelle n’a pas marché. Supprimez-la dans Réglages, « Voix », puis téléchargez-la à nouveau.
+en The natural voice did not work. Delete it in Settings, “Voice”, then download it again.
+nl De natuurlijke stem werkte niet. Verwijder ze in Instellingen, ‘Stem’, en download ze opnieuw.
+de Die natürliche Stimme hat nicht funktioniert. Löschen Sie sie in den Einstellungen unter „Stimme“ und laden Sie sie erneut herunter.
+es La voz natural no ha funcionado. Elimínala en Ajustes, «Voz», y vuelve a descargarla.
+
+fr Essayer
+en Try it
+nl Proberen
+de Anhören
+es Probar
+
+fr Supprimer cette voix ? Il faudra la télécharger à nouveau pour l’entendre.
+en Delete this voice? You will have to download it again to hear it.
+nl Deze stem verwijderen? Je moet ze dan opnieuw downloaden om ze te horen.
+de Diese Stimme löschen? Um sie zu hören, müssen Sie sie dann erneut herunterladen.
+es ¿Eliminar esta voz? Tendrás que volver a descargarla para oírla.
+
+fr La voix naturelle est prête.
+en The natural voice is ready.
+nl De natuurlijke stem is klaar.
+de Die natürliche Stimme ist bereit.
+es La voz natural está lista.
+
+fr Bonjour ! C’est avec cette voix que je vous lirai les réponses de Perlia.
+en Hello! This is the voice I will use to read you Perlia’s answers.
+nl Hallo! Met deze stem lees ik je de antwoorden van Perlia voor.
+de Hallo! Mit dieser Stimme lese ich Ihnen die Antworten von Perlia vor.
+es ¡Hola! Con esta voz te leeré las respuestas de Perlia.
+
+fr Prête. Elle occupe {0} sur ce PC.
+en Ready. It takes up {0} on this PC.
+nl Klaar. Ze neemt {0} in op deze pc.
+de Bereit. Sie belegt {0} auf diesem PC.
+es Lista. Ocupa {0} en este PC.
+
+fr Moins de langues
+en Fewer languages
+nl Minder talen
+de Weniger Sprachen
+es Menos idiomas
+
+fr Autres langues
+en Other languages
+nl Andere talen
+de Andere Sprachen
+es Otros idiomas
+
 # ---- Trial.cs ----
 
 fr la page ne répond plus : une boucle sans fin, sans doute
@@ -6004,6 +6060,18 @@ de Das Bildmodell ist heruntergeladen.
 es El modelo de imagen se ha descargado.
 
 # ---- News.cs ----
+
+fr Une voix naturelle
+en A natural voice
+nl Een natuurlijke stem
+de Eine natürliche Stimme
+es Una voz natural
+
+fr Perlia peut lire ses réponses avec une voix bien plus agréable que celles de Windows. Elle se télécharge une seule fois : {0}.
+en Perlia can read its answers with a much more pleasant voice than those of Windows. It is downloaded only once: {0}.
+nl Perlia kan zijn antwoorden voorlezen met een veel aangenamere stem dan die van Windows. Je downloadt ze maar één keer: {0}.
+de Perlia kann seine Antworten mit einer viel angenehmeren Stimme vorlesen als die von Windows. Sie wird nur einmal heruntergeladen: {0}.
+es Perlia puede leer sus respuestas con una voz mucho más agradable que las de Windows. Se descarga una sola vez: {0}.
 
 fr Une mémoire entre les discussions
 en A memory between chats
@@ -7783,11 +7851,23 @@ nl Het voorlezen begint bij de eerste zinnen, terwijl het model nog schrijft. Es
 de Das Vorlesen beginnt mit den ersten Sätzen, während das Modell noch schreibt. Esc beendet es.
 es La lectura empieza con las primeras frases, mientras el modelo escribe. Esc la detiene.
 
-fr Ce sont les voix de Windows. Si une réponse est dans une autre langue, Perlia prend une voix de cette langue.
-en These are the voices of Windows. If an answer is in another language, Perlia uses a voice for that language.
-nl Dit zijn de stemmen van Windows. Als een antwoord in een andere taal is, neemt Perlia een stem voor die taal.
-de Das sind die Stimmen von Windows. Ist eine Antwort in einer anderen Sprache, nimmt Perlia eine Stimme für diese Sprache.
-es Son las voces de Windows. Si una respuesta está en otro idioma, Perlia usa una voz de ese idioma.
+fr Voix naturelles
+en Natural voices
+nl Natuurlijke stemmen
+de Natürliche Stimmen
+es Voces naturales
+
+fr Bien plus agréables à écouter que celles de Windows. Chaque langue se télécharge une fois, puis la voix est créée sur ce PC.
+en Much more pleasant to listen to than those of Windows. Each language is downloaded once, then the voice is created on this PC.
+nl Veel aangenamer om naar te luisteren dan die van Windows. Elke taal download je één keer, daarna wordt de stem op deze pc gemaakt.
+de Viel angenehmer anzuhören als die von Windows. Jede Sprache wird einmal heruntergeladen, danach entsteht die Stimme auf diesem PC.
+es Mucho más agradables de escuchar que las de Windows. Cada idioma se descarga una vez y después la voz se crea en este PC.
+
+fr « Automatique » suit la langue de la réponse : la voix naturelle si vous l’avez, sinon une voix de Windows.
+en “Automatic” follows the language of the answer: the natural voice if you have it, otherwise a voice of Windows.
+nl ‘Automatisch’ volgt de taal van het antwoord: de natuurlijke stem als je die hebt, anders een stem van Windows.
+de „Automatisch“ richtet sich nach der Sprache der Antwort: die natürliche Stimme, falls vorhanden, sonst eine Stimme von Windows.
+es «Automática» sigue el idioma de la respuesta: la voz natural si la tienes, o si no una voz de Windows.
 
 fr Ajouter des voix
 en Add voices
@@ -7795,11 +7875,11 @@ nl Stemmen toevoegen
 de Stimmen hinzufügen
 es Añadir voces
 
-fr Vous pouvez en ajouter dans les paramètres de Windows. Perlia les trouve à sa prochaine ouverture.
-en You can add more in the Windows settings. Perlia finds them the next time it opens.
-nl Je kunt er meer toevoegen in de instellingen van Windows. Perlia vindt ze de volgende keer dat je het opent.
-de Weitere können Sie in den Windows-Einstellungen hinzufügen. Perlia findet sie beim nächsten Öffnen.
-es Puedes añadir más en la configuración de Windows. Perlia las encuentra la próxima vez que se abre.
+fr Windows en propose d’autres dans ses paramètres. Perlia les trouve à sa prochaine ouverture.
+en Windows offers more of its own voices in its settings. Perlia finds them the next time it opens.
+nl Windows biedt er in zijn instellingen nog meer aan. Perlia vindt ze de volgende keer dat het opent.
+de Windows bietet in seinen Einstellungen weitere Stimmen an. Perlia findet sie beim nächsten Öffnen.
+es Windows ofrece otras en su configuración. Perlia las encuentra la próxima vez que se abra.
 
 fr Vitesse de lecture
 en Reading speed

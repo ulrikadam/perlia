@@ -1,5 +1,5 @@
-// Reads the answers aloud with the voices of Windows, and writes down what the user says with a model of its own.
-// Both work on this PC, without the network: only the model of the dictation is downloaded, once. The voice of the user
+// Reads the answers aloud with the natural voices of Natural.cs or those of Windows, and writes down what the user says with
+// a model of its own. Both work on this PC, without the network: only the models are downloaded, once. The voice of the user
 // goes from the microphone to that model through memory, and never to the disk.
 using System;
 using System.Collections.Concurrent;
@@ -21,7 +21,7 @@ using Windows.Storage.Streams;
 namespace Perlia
 {
     // What the user can do something about. The message stands alone.
-    sealed class VoiceProblem : Exception { public VoiceProblem(string message) : base(message) { } }
+    class VoiceProblem : Exception { public VoiceProblem(string message) : base(message) { } }
 
     // ---- What is said of an answer ----
 
@@ -217,6 +217,7 @@ namespace Perlia
         readonly IntPtr device;
         readonly AutoResetEvent moved = new AutoResetEvent(false);
         readonly Queue<IntPtr> queued = new Queue<IntPtr>();
+        long left;  // bytes still to play, the ones being played included
 
         public Player(Wave.Format format)
         {
@@ -225,13 +226,21 @@ namespace Perlia
                 throw new VoiceProblem(Lang.T("Aucun haut-parleur ni casque ne fonctionne sur ce PC."));
         }
 
-        // Comes back once at most "ahead" pieces are left to play.
-        public void Wait(int ahead, CancellationToken cancel)
+        // Seconds left to play.
+        public double Left
         {
-            while (true)
+            get
             {
                 while (queued.Count > 0 && (Wave.Read(queued.Peek()).Flags & Wave.Done) != 0) Free(queued.Dequeue());
-                if (queued.Count <= ahead) return;
+                return (double)left / Format.Bytes;
+            }
+        }
+
+        // Comes back once at most "ahead" pieces, or that many seconds, are left to play.
+        public void Wait(int ahead, CancellationToken cancel, double seconds = 0)
+        {
+            while (Left > seconds && queued.Count > ahead)
+            {
                 cancel.ThrowIfCancellationRequested();
                 moved.WaitOne(100);
             }
@@ -243,7 +252,8 @@ namespace Perlia
             var place = Wave.Buffer(samples.Length);
             Marshal.Copy(samples, 0, place + Wave.HeaderSize, samples.Length);
             Wave.waveOutPrepareHeader(device, place, Wave.HeaderSize);
-            if (Wave.waveOutWrite(device, place, Wave.HeaderSize) == 0) { queued.Enqueue(place); return; }
+            if (Wave.waveOutWrite(device, place, Wave.HeaderSize) == 0) { queued.Enqueue(place); left += samples.Length; return; }
+            left += samples.Length;
             Free(place);
             throw new VoiceProblem(Lang.T("Aucun haut-parleur ni casque ne fonctionne sur ce PC."));  // unplugged
         }
@@ -251,6 +261,7 @@ namespace Perlia
         void Free(IntPtr place)
         {
             Wave.waveOutUnprepareHeader(device, place, Wave.HeaderSize);
+            left -= Wave.Read(place).Length;
             Marshal.FreeHGlobal(place);
         }
 
@@ -292,19 +303,23 @@ namespace Perlia
 
         readonly BlockingCollection<Spoken.Piece> pieces = new BlockingCollection<Spoken.Piece>();
         readonly CancellationTokenSource cancel = new CancellationTokenSource();
-        readonly string chosen;
+        readonly string folder, chosen;
         readonly double speed;
+        Player player;
+        Spoken.Piece? held;          // taken too soon
+        double reserve = 0.3;        // seconds of a natural voice that are ready before it starts: more if this PC is too slow
         public string Lacking { get; private set; }  // a language that no voice speaks
 
         // "ended" gets what went wrong, or null. It is not called after Stop.
-        public Reader(string chosen, double speed, Action<string> ended)
+        public Reader(string folder, string chosen, double speed, Action<string> ended)
         {
+            this.folder = folder;
             this.chosen = chosen;
             this.speed = speed;
             new Thread(() =>
             {
                 string problem = null;
-                try { Run(); }
+                try { problem = Run(); }
                 catch (OperationCanceledException) { return; }
                 catch (VoiceProblem e) { problem = e.Message; }
                 catch (Exception e) { problem = Lang.T("La lecture à voix haute s’est arrêtée : {0}", e.Message.Trim()); }
@@ -316,36 +331,115 @@ namespace Perlia
         public void End() { pieces.CompleteAdding(); }
         public void Stop() { cancel.Cancel(); }
 
-        void Run()
+        // The next piece, with those that follow it if they are short: a natural voice takes a moment to start. False at the end.
+        bool Take(out Spoken.Piece piece, out bool natural)
         {
-            Player player = null;
-            using (var synthesizer = new SpeechSynthesizer())
-                try
+            natural = false;
+            if (held != null) piece = held.Value;
+            else if (!pieces.TryTake(out piece, Timeout.Infinite, cancel.Token)) return false;
+            held = null;
+            natural = !Broken && Natural.Ready(folder, piece.Language) && !Chosen(piece.Language);
+            if (!natural) return true;
+            piece.Text = Natural.Readable(piece.Text, piece.Language);
+            for (Spoken.Piece more; held == null && piece.Text.Length < 200 && pieces.TryTake(out more); )
+                if (more.Language == piece.Language) piece.Text += " " + Natural.Readable(more.Text, more.Language);
+                else held = more;
+            return true;
+        }
+
+        public static bool Broken;  // the natural voices do not work on this PC
+
+        // Whether the user prefers a voice of Windows for this language.
+        bool Chosen(string language)
+        {
+            var voice = chosen.Length == 0 ? null : For(language, chosen);
+            return voice != null && voice.DisplayName == chosen;
+        }
+
+        // Returns what went wrong without stopping the reading, or null.
+        string Run()
+        {
+            string trouble = null, last = null;  // the last language that a natural voice spoke
+            SpeechSynthesizer synthesizer = null;
+            try
+            {
+                Spoken.Piece piece;
+                for (bool natural; Take(out piece, out natural); )
                 {
-                    synthesizer.Options.SpeakingRate = speed;
-                    foreach (var piece in pieces.GetConsumingEnumerable(cancel.Token))
+                    if (natural)
                     {
-                        var voice = For(piece.Language, chosen);
-                        if (voice == null && player == null) { Lacking = piece.Language; continue; }
-                        if (voice != null) synthesizer.Voice = voice;  // else a few words in another language, read with the accent of this one
-                        Wave.Format format;
-                        byte[] samples;
-                        using (var stream = Ocr.Wait(synthesizer.SynthesizeTextToStreamAsync(piece.Text)))
-                        using (var bytes = new DataReader(stream.GetInputStreamAt(0)))
+                        try { Speak(piece.Text, piece.Language); last = piece.Language; continue; }
+                        catch (NaturalProblem e)
                         {
-                            var file = new byte[stream.Size];
-                            Ocr.Wait<uint>(bytes.LoadAsync((uint)file.Length));
-                            bytes.ReadBytes(file);
-                            samples = Wave.Samples(file, out format);
+                            if (last != null || For(piece.Language, chosen) == null) throw;
+                            Broken = true;
+                            trouble = e.Message;
                         }
-                        if (player != null && !player.Format.Equals(format)) { player.Wait(0, cancel.Token); player.Dispose(); player = null; }
-                        if (player == null) player = new Player(format);
-                        player.Wait(1, cancel.Token);
-                        player.Play(samples);
                     }
-                    if (player != null) player.Wait(0, cancel.Token);
+                    var voice = For(piece.Language, chosen);
+                    if (voice == null && player == null) { Lacking = piece.Language; continue; }
+                    // A few words in a language that no voice speaks are read with the accent of the one before.
+                    if (voice == null && last != null) { Speak(Natural.Readable(piece.Text, last), last); continue; }
+                    if (synthesizer == null) { synthesizer = new SpeechSynthesizer(); synthesizer.Options.SpeakingRate = speed; }
+                    if (voice != null) synthesizer.Voice = voice;
+                    Wave.Format format;
+                    byte[] samples;
+                    using (var stream = Ocr.Wait(synthesizer.SynthesizeTextToStreamAsync(piece.Text)))
+                    using (var bytes = new DataReader(stream.GetInputStreamAt(0)))
+                    {
+                        var file = new byte[stream.Size];
+                        Ocr.Wait<uint>(bytes.LoadAsync((uint)file.Length));
+                        bytes.ReadBytes(file);
+                        samples = Wave.Samples(file, out format);
+                    }
+                    Open(format);
+                    player.Wait(1, cancel.Token);
+                    player.Play(samples);
                 }
-                finally { if (player != null) player.Dispose(); }
+                if (player != null) player.Wait(0, cancel.Token);
+                return trouble;
+            }
+            finally
+            {
+                if (player != null) player.Dispose();
+                if (synthesizer != null) synthesizer.Dispose();
+            }
+        }
+
+        void Open(Wave.Format format)
+        {
+            if (player != null && player.Format.Equals(format)) return;
+            if (player != null) { player.Wait(0, cancel.Token); player.Dispose(); player = null; }
+            player = new Player(format);
+        }
+
+        // With a natural voice, played while it is made.
+        void Speak(string text, string language)
+        {
+            const double Ahead = 12, Pause = 0.1;  // seconds: the next words are made once this much is left, and come after a silence
+            if (player != null) player.Wait(0, cancel.Token, Ahead);
+            var pace = new Pace(speed);
+            var ready = new MemoryStream();
+            bool begun = false;
+            Action<bool> play = all =>
+            {
+                double left = player.Left;
+                if (begun && left == 0 && !all) { reserve = Math.Min(6, reserve * 2); begun = false; }  // it could not follow
+                if (ready.Length == 0 || !all && left == 0 && ready.Length < reserve * player.Format.Bytes) return;
+                player.Play(ready.ToArray());
+                ready.SetLength(0);
+                begun = true;
+            };
+            Natural.Speak(folder, language, text, speed, slice =>
+            {
+                Open(Wave.Pcm(Natural.Rate, 1, 16));
+                var samples = pace.Pass(slice, false);
+                ready.Write(samples, 0, samples.Length);
+                play(false);
+            }, cancel.Token);
+            var rest = pace.Pass(new byte[0], true).Concat(new byte[(int)(Natural.Rate * Pause) * 2]).ToArray();
+            ready.Write(rest, 0, rest.Length);
+            play(true);
         }
     }
 
@@ -589,6 +683,7 @@ namespace Perlia
             voiceNote = Find<TextBlock>("VoiceNote");
             dictationNote = Find<TextBlock>("DictationNote");
             dictationButton = Find<Button>("DictationButton");
+            WireNatural();
             Fill(voiceBox, Lang.T("Automatique"), "");
             foreach (var voice in Reader.Voices)
                 Fill(voiceBox, voice.DisplayName.Replace("Microsoft ", "") + " (" + CultureInfo.GetCultureInfo(voice.Language).NativeName + ")", voice.DisplayName);
@@ -661,13 +756,26 @@ namespace Perlia
             foreach (var button in current.Panel.Children.OfType<Panel>().SelectMany(p => p.Children.OfType<Button>()).Where(b => b.Tag is Dictionary<string, object>)) Label(button);
         }
 
-        // Whether Windows can read this language. If not, says how to add a voice.
+        // Whether a voice speaks this language. If not, says how to add one.
         bool Voiced(string language)
         {
-            if (Reader.For(language, "") != null) return true;
+            if (Natural.Ready(VoiceFolder, language) || Reader.For(language, "") != null) return true;
             if (MessageBox.Show(window, Lang.T("Windows n’a pas encore de voix pour cette langue ({0}). Vous pouvez en ajouter une dans ses paramètres : « Gérer les voix », puis « Ajouter des voix ». Perlia la trouvera à sa prochaine ouverture.\n\nOuvrir les paramètres de Windows ?", Lang.Names[Array.IndexOf(Lang.Codes, language)]),
                                 "Perlia", MessageBoxButton.OKCancel, MessageBoxImage.Information) == MessageBoxResult.OK) OpenSettings("ms-settings:speech");
             return false;
+        }
+
+        Reader NewReader(string voice)
+        {
+            Reader started = null;
+            return started = new Reader(VoiceFolder, voice, double.Parse(Value(speedBox), Invariant), problem => window.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (reader != started) return;
+                var lacking = started.Lacking;
+                StopReading();
+                if (problem != null) Tell(problem);
+                else if (lacking != null) Tell(Lang.T("Windows n’a pas de voix pour lire cette langue ({0}). Vous pouvez en ajouter une : voyez Réglages, « Voix ».", Lang.Names[Array.IndexOf(Lang.Codes, lacking)]));
+            })));
         }
 
         // Reads what came of an answer since the last call.
@@ -677,16 +785,8 @@ namespace Perlia
             if (reader == null)
             {
                 if (pieces.Count == 0) return;
-                Reader started = null;
                 readPieces = 0;
-                started = reader = new Reader(Value(voiceBox), double.Parse(Value(speedBox), Invariant), problem => window.Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    if (reader != started) return;
-                    var lacking = started.Lacking;
-                    StopReading();
-                    if (problem != null) Tell(problem);
-                    else if (lacking != null) Tell(Lang.T("Windows n’a pas de voix pour lire cette langue ({0}). Vous pouvez en ajouter une : voyez Réglages, « Voix ».", Lang.Names[Array.IndexOf(Lang.Codes, lacking)]));
-                })));
+                reader = NewReader(Value(voiceBox));
             }
             foreach (var piece in pieces.Skip(readPieces)) reader.Say(piece);
             readPieces = Math.Max(readPieces, pieces.Count);
@@ -702,8 +802,10 @@ namespace Perlia
             reader.Stop();
             reader = null;
             read = null;
+            naturalTried = null;
             LabelAll();
             ShowDictation();
+            ShowNatural();
         }
 
         // Escape: stops what is listening or speaking. False if nothing was.

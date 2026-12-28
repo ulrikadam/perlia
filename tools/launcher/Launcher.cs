@@ -751,6 +751,7 @@ namespace Perlia
                 SaveSettings();
                 if (download != null) download.Stop();
                 CloseVoice();
+                CloseNatural();
                 ClosePictures();
                 CloseUnguarded();
                 ClosePython();
@@ -1136,7 +1137,7 @@ namespace Perlia
         void StayAwake()
         {
             const uint Continuous = 0x80000000, SystemRequired = 1;
-            SetThreadExecutionState(download != null || pictureDownload != null || unguardedDownload != null ? Continuous | SystemRequired : Continuous);
+            SetThreadExecutionState(download != null || pictureDownload != null || unguardedDownload != null || naturalDownload != null ? Continuous | SystemRequired : Continuous);
         }
 
         void ChoosePlace()

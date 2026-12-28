@@ -36,6 +36,7 @@ namespace Perlia
             { DraftName, "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8" }, { ModelName, "b5e5f103d0413640b83981af5b9cb932fd0e6d53" },
             { UnguardedName, "d5c7e9e04dd78be803bea6836f82159aa1dc822e" },
             { "parakeet-GGUF", "35156454d1a39de06863303dd209fd2bed6ee079" },  // the dictation: see Voice.cs
+            { "kyutai/pocket-tts-without-voice-cloning", "0fc18535ef60b43603130f82832a2b6dbbe6b04b" },  // the natural voices: see Natural.cs
             // The pictures: see Picture.cs
             { "leejet/Z-Image-Turbo-GGUF", "c61c0e422dc8b541b7548cf33a4ef8302b0f8085" }, { "unsloth/Qwen3-4B-GGUF", "22c9fc8a8c7700b76a1789366280a6a5a1ad1120" },
             { "Comfy-Org/Z-Image-Turbo", "6fc90a3b1b653e935a0d175e260736de25b84df5" }
