@@ -299,6 +299,30 @@ es no se puede acceder a {0}. Comprueba tu conexión a Internet
 
 # ---- Launcher.cs ----
 
+fr Modèle sans barrière : il ne refuse presque rien. Réservé aux adultes. C’est Qwen4-35B-A3B modifié par DealignAI, sous une licence qui interdit d’en faire un service pour d’autres personnes. Il vient du site Hugging Face, sans compte à créer. Perlia vérifie chaque fichier reçu.
+en Model without guardrails: it refuses almost nothing. For adults only. It is Qwen4-35B-A3B modified by DealignAI, under a license that forbids making it a service for other people. It comes from the Hugging Face site, with no account to create. Perlia checks each file it receives.
+nl Model zonder beperkingen: het weigert bijna niets. Alleen voor volwassenen. Het is Qwen4-35B-A3B, aangepast door DealignAI, met een licentie die verbiedt er een dienst voor anderen van te maken. Het komt van de site Hugging Face, zonder account. Perlia controleert elk ontvangen bestand.
+de Modell ohne Schranken: Es lehnt fast nichts ab. Nur für Erwachsene. Es ist Qwen4-35B-A3B, verändert von DealignAI, unter einer Lizenz, die verbietet, daraus einen Dienst für andere zu machen. Es kommt von der Website Hugging Face, ohne dass Sie ein Konto brauchen. Perlia prüft jede empfangene Datei.
+es Modelo sin barreras: no rechaza casi nada. Solo para adultos. Es Qwen4-35B-A3B modificado por DealignAI, con una licencia que prohíbe convertirlo en un servicio para otras personas. Viene del sitio Hugging Face, sin crear ninguna cuenta. Perlia comprueba cada archivo recibido.
+
+fr Revenir au modèle habituel
+en Return to the usual model
+nl Terug naar het gewone model
+de Zurück zum üblichen Modell
+es Volver al modelo habitual
+
+fr Choisir le modèle sans barrière
+en Choose the model without guardrails
+nl Het model zonder beperkingen kiezen
+de Das Modell ohne Schranken wählen
+es Elegir el modelo sin barreras
+
+fr {0} Ce modèle est sans barrière : vérifiez tout ce qu’il dit.
+en {0} This model has no guardrails: check everything it says.
+nl {0} Dit model heeft geen beperkingen: controleer alles wat het zegt.
+de {0} Dieses Modell hat keine Schranken: Prüfen Sie alles, was es sagt.
+es {0} Este modelo no tiene barreras: comprueba todo lo que dice.
+
 fr limite gratuite du service de recherche atteinte, réessayez plus tard
 en free limit of the search service reached, try again later
 nl gratis limiet van de zoekdienst bereikt, probeer het later opnieuw
@@ -5825,6 +5849,68 @@ nl Het is onthouden voor alle gesprekken. Bevestig dat in één zin en beantwoor
 de Es ist für alle Chats gemerkt. Bestätige das in einem Satz und beantworte dann den Rest der Anfrage, falls es einen gibt.
 es Queda recordado para todas las conversaciones. Confírmalo en una frase y responde después al resto de la petición, si lo hay.
 
+# ---- Unguarded.cs ----
+
+fr Ce modèle est sans barrière.\n\nLe modèle habituel refuse les demandes dangereuses ou illégales. Celui-ci a été modifié pour ne presque rien refuser. Ses réponses peuvent être dangereuses, illégales, choquantes ou fausses, souvent sans vous prévenir.\n\n•  Il est réservé aux adultes. Ne le laissez pas à la portée d’un enfant.\n•  Vous êtes responsable de ce que vous lui demandez et de ce que vous en faites.\n•  Ne suivez pas ses conseils sur la santé, la sécurité ou le droit sans les vérifier ailleurs.\n\nIl vient de DealignAI, et non des auteurs du modèle ni de Perlia. Sa licence permet un usage personnel ou dans votre entreprise. Elle interdit d’en faire un service pour d’autres personnes, même gratuit.
+en This model has no guardrails.\n\nThe usual model refuses dangerous or illegal requests. This one was modified to refuse almost nothing. Its answers can be dangerous, illegal, shocking or wrong, often without any warning.\n\n•  It is for adults only. Do not leave it within reach of a child.\n•  You are responsible for what you ask it and for what you do with it.\n•  Do not follow its advice on health, safety or law without checking it elsewhere.\n\nIt comes from DealignAI, not from the authors of the model nor from Perlia. Its license allows personal use or use inside your company. It forbids making it a service for other people, even a free one.
+nl Dit model heeft geen beperkingen.\n\nHet gewone model weigert gevaarlijke of illegale verzoeken. Dit model is aangepast om bijna niets te weigeren. De antwoorden kunnen gevaarlijk, illegaal, schokkend of onjuist zijn, vaak zonder waarschuwing.\n\n•  Het is alleen voor volwassenen. Houd het buiten bereik van kinderen.\n•  Je bent zelf verantwoordelijk voor wat je vraagt en voor wat je ermee doet.\n•  Volg adviezen over gezondheid, veiligheid of recht niet op zonder ze elders te controleren.\n\nHet komt van DealignAI, niet van de makers van het model en ook niet van Perlia. De licentie staat persoonlijk gebruik en gebruik binnen je bedrijf toe. Ze verbiedt er een dienst voor anderen van te maken, ook als die gratis is.
+de Dieses Modell hat keine Schranken.\n\nDas übliche Modell lehnt gefährliche oder illegale Anfragen ab. Dieses wurde so verändert, dass es fast nichts ablehnt. Seine Antworten können gefährlich, illegal, schockierend oder falsch sein, oft ohne Warnung.\n\n•  Es ist nur für Erwachsene. Lassen Sie es nicht in Reichweite von Kindern.\n•  Sie sind verantwortlich für das, was Sie fragen, und für das, was Sie damit tun.\n•  Folgen Sie seinem Rat zu Gesundheit, Sicherheit oder Recht nicht, ohne ihn anderswo zu prüfen.\n\nEs kommt von DealignAI, nicht von den Autoren des Modells und nicht von Perlia. Die Lizenz erlaubt die private Nutzung und die Nutzung in Ihrem Unternehmen. Sie verbietet, daraus einen Dienst für andere zu machen, auch einen kostenlosen.
+es Este modelo no tiene barreras.\n\nEl modelo habitual rechaza las peticiones peligrosas o ilegales. Este se ha modificado para no rechazar casi nada. Sus respuestas pueden ser peligrosas, ilegales, chocantes o falsas, a menudo sin avisar.\n\n•  Es solo para adultos. No lo dejes al alcance de un niño.\n•  Eres responsable de lo que le pides y de lo que haces con ello.\n•  No sigas sus consejos sobre salud, seguridad o derecho sin comprobarlos en otra parte.\n\nViene de DealignAI, no de los autores del modelo ni de Perlia. Su licencia permite un uso personal o dentro de tu empresa. Prohíbe convertirlo en un servicio para otras personas, aunque sea gratuito.
+
+fr À télécharger : {0}, depuis Hugging Face, dans {1}.
+en To download: {0}, from Hugging Face, into {1}.
+nl Te downloaden: {0}, van Hugging Face, naar {1}.
+de Herunterzuladen: {0}, von Hugging Face, nach {1}.
+es Para descargar: {0}, desde Hugging Face, en {1}.
+
+fr Voulez-vous le télécharger ?
+en Do you want to download it?
+nl Wil je het downloaden?
+de Möchten Sie es herunterladen?
+es ¿Quieres descargarlo?
+
+fr Voulez-vous l’utiliser ?
+en Do you want to use it?
+nl Wil je het gebruiken?
+de Möchten Sie es verwenden?
+es ¿Quieres usarlo?
+
+fr Le modèle sans barrière est téléchargé. Pour l’utiliser, ouvrez Réglages, « Moteur ».
+en The model without guardrails has been downloaded. To use it, open Settings, “Engine”.
+nl Het model zonder beperkingen is gedownload. Open Instellingen, ‘Engine’ om het te gebruiken.
+de Das Modell ohne Schranken ist heruntergeladen. Um es zu verwenden, öffnen Sie die Einstellungen, „Engine“.
+es El modelo sin barreras se ha descargado. Para usarlo, abre Ajustes, «Motor».
+
+fr Supprimer le modèle sans barrière ?\n\nSes fichiers seront effacés de {0}, ce qui libère {1}. Il faudra les télécharger à nouveau pour s’en resservir. Le modèle habituel n’est pas touché.
+en Delete the model without guardrails?\n\nIts files will be erased from {0}, which frees {1}. They will have to be downloaded again to use it. The usual model is not touched.
+nl Het model zonder beperkingen verwijderen?\n\nDe bestanden worden gewist uit {0}, dat maakt {1} vrij. Je moet ze opnieuw downloaden om het weer te gebruiken. Het gewone model blijft ongemoeid.
+de Das Modell ohne Schranken löschen?\n\nSeine Dateien werden aus {0} gelöscht, das macht {1} frei. Um es wieder zu verwenden, müssen sie erneut heruntergeladen werden. Das übliche Modell bleibt unberührt.
+es ¿Eliminar el modelo sin barreras?\n\nSus archivos se borrarán de {0}, lo que libera {1}. Habrá que descargarlos de nuevo para volver a usarlo. El modelo habitual no se toca.
+
+fr C’est lui qui répond en ce moment. Il ne refuse presque rien : ne le laissez pas à un enfant, et vérifiez tout ce qu’il dit.
+en It is the one answering now. It refuses almost nothing: do not leave it to a child, and check everything it says.
+nl Dit model antwoordt nu. Het weigert bijna niets: laat het niet aan een kind over en controleer alles wat het zegt.
+de Es antwortet gerade. Es lehnt fast nichts ab: Überlassen Sie es keinem Kind und prüfen Sie alles, was es sagt.
+es Es el que responde ahora. No rechaza casi nada: no se lo dejes a un niño y comprueba todo lo que dice.
+
+fr Il est sur ce PC, mais il ne sert pas en ce moment.
+en It is on this PC but not in use at the moment.
+nl Het staat op deze pc, maar wordt nu niet gebruikt.
+de Es ist auf diesem PC, wird aber gerade nicht verwendet.
+es Está en este PC, pero no se usa en este momento.
+
+fr Une version du modèle qui ne refuse presque rien, même ce qui est dangereux ou illégal. Réservée aux adultes. Elle s’ajoute au modèle habituel.
+en A version of the model that refuses almost nothing, even what is dangerous or illegal. For adults only. It is added beside the usual model.
+nl Een versie van het model die bijna niets weigert, ook niet wat gevaarlijk of illegaal is. Alleen voor volwassenen. Ze komt naast het gewone model.
+de Eine Version des Modells, die fast nichts ablehnt, auch nichts Gefährliches oder Illegales. Nur für Erwachsene. Sie kommt zum üblichen Modell hinzu.
+es Una versión del modelo que no rechaza casi nada, ni siquiera lo peligroso o ilegal. Solo para adultos. Se añade al modelo habitual.
+
+fr Utiliser
+en Use
+nl Gebruiken
+de Verwenden
+es Usar
+
 # ---- Tray.cs ----
 
 fr Windows a refusé ce changement.
@@ -5979,6 +6065,18 @@ nl Instelling bekijken
 de Einstellung ansehen
 es Ver el ajuste
 
+fr Un modèle sans barrière, à part
+en A model without guardrails, kept apart
+nl Een apart model zonder beperkingen
+de Ein separates Modell ohne Schranken
+es Un modelo sin barreras, aparte
+
+fr Pour les adultes qui le veulent : une version du modèle qui ne refuse presque rien. Elle se télécharge à part, après un avertissement. Rien ne change si vous n’y touchez pas.
+en For adults who want it: a version of the model that refuses almost nothing. It is downloaded separately, after a warning. Nothing changes if you leave it alone.
+nl Voor volwassenen die het willen: een versie van het model die bijna niets weigert. Ze wordt apart gedownload, na een waarschuwing. Er verandert niets als je er niet aankomt.
+de Für Erwachsene, die es möchten: eine Version des Modells, die fast nichts ablehnt. Sie wird getrennt heruntergeladen, nach einer Warnung. Wenn Sie nichts tun, ändert sich nichts.
+es Para los adultos que lo quieran: una versión del modelo que no rechaza casi nada. Se descarga aparte, tras una advertencia. Nada cambia si no la tocas.
+
 fr Des calculs, des tableaux et des graphiques
 en Calculations, tables and charts
 nl Berekeningen, tabellen en grafieken
@@ -6016,6 +6114,18 @@ de Fragen Sie zum Beispiel „Erstelle ein kleines Spiel“. Perlia fragt Sie zu
 es Pide por ejemplo «Crea un juego pequeño». Perlia te pregunta primero dónde jugarás y qué quieres: haz clic en tus respuestas. Después, una página web se guarda con un clic.
 
 # ---- Launcher.xaml ----
+
+fr Modèle sans barrière
+en Model without guardrails
+nl Model zonder beperkingen
+de Modell ohne Schranken
+es Modelo sin barreras
+
+fr Il ne refuse presque rien. Pour revenir au modèle habituel, ouvrez Réglages, « Moteur ».
+en It refuses almost nothing. To return to the usual model, open Settings, “Engine”.
+nl Het weigert bijna niets. Open Instellingen, ‘Engine’ om terug te gaan naar het gewone model.
+de Es lehnt fast nichts ab. Um zum üblichen Modell zurückzukehren, öffnen Sie die Einstellungen, „Engine“.
+es No rechaza casi nada. Para volver al modelo habitual, abre Ajustes, «Motor».
 
 fr Renommer ou supprimer
 en Rename or delete
@@ -6389,11 +6499,11 @@ nl Map van het model
 de Ordner des Modells
 es Carpeta del modelo
 
-fr Le dossier Qwen4-35B-A3B-NVFP4 sur votre disque. Un SSD est nécessaire pour de bonnes vitesses.
-en The folder Qwen4-35B-A3B-NVFP4 on your drive. An SSD is needed for good speeds.
-nl De map Qwen4-35B-A3B-NVFP4 op je schijf. Voor een goede snelheid is een ssd nodig.
-de Der Ordner Qwen4-35B-A3B-NVFP4 auf Ihrem Laufwerk. Für eine gute Geschwindigkeit ist eine SSD nötig.
-es La carpeta Qwen4-35B-A3B-NVFP4 en tu disco. Hace falta un SSD para una buena velocidad.
+fr Le dossier du modèle utilisé. Un SSD est nécessaire pour de bonnes vitesses.
+en The folder of the model in use. An SSD is needed for good speeds.
+nl De map van het gebruikte model. Een SSD is nodig voor goede snelheden.
+de Der Ordner des verwendeten Modells. Für gute Geschwindigkeiten ist eine SSD nötig.
+es La carpeta del modelo en uso. Hace falta un SSD para tener buenas velocidades.
 
 fr Accélération DFlash2
 en DFlash2 acceleration

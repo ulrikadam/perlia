@@ -663,6 +663,10 @@
               <TextBlock x:Name="StateText" Text="Arrêté" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
             </DockPanel>
             <TextBlock x:Name="StateDetail" Style="{StaticResource Hint}" FontSize="12.5" LineHeight="17" Margin="0,6,0,0"/>
+            <DockPanel x:Name="UnguardedMark" Margin="0,8,0,0" Visibility="Collapsed" ToolTip="Il ne refuse presque rien. Pour revenir au modèle habituel, ouvrez Réglages, « Moteur ».">
+              <TextBlock Text="&#xE7BA;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" Foreground="{DynamicResource Warn}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+              <TextBlock Text="Modèle sans barrière" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Warn}" TextWrapping="Wrap"/>
+            </DockPanel>
           </StackPanel>
         </Border>
         <Border x:Name="NoticePanel" DockPanel.Dock="Bottom" Background="{DynamicResource Raised}" CornerRadius="10" Padding="14,10,8,12" Margin="0,8,0,0" Visibility="Collapsed">
@@ -782,8 +786,8 @@
                 <Button x:Name="ModelButton" Style="{StaticResource Primary}" Padding="18,9"/>
                 <Button x:Name="ModelHaveButton" Style="{StaticResource Quiet}" Content="J’ai déjà le modèle" Margin="10,0,0,0"/>
               </StackPanel>
-              <TextBlock Style="{StaticResource Hint}" FontSize="12.5" LineHeight="18" Margin="0,18,0,0"
-                         Text="Modèle Qwen4-35B-A3B préparé par RadixArk, sous licence Apache 2.0. Il vient du site Hugging Face, sans compte à créer. Perlia vérifie chaque fichier reçu."/>
+              <TextBlock x:Name="ModelCredit" Style="{StaticResource Hint}" FontSize="12.5" LineHeight="18" Margin="0,18,0,0"/>
+              <Button x:Name="ModelOtherButton" Style="{StaticResource Quiet}" FontSize="12.5" HorizontalAlignment="Left" Margin="-8,6,0,0"/>
             </StackPanel>
           </Grid>
         </ScrollViewer>
@@ -1258,13 +1262,24 @@
             </DockPanel>
             <Border Style="{StaticResource Rule}"/>
             <DockPanel Style="{StaticResource Row}">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+                <Button x:Name="UnguardedRemoveButton" Style="{StaticResource Quiet}" Content="Supprimer" Margin="0,0,8,0"/>
+                <Button x:Name="UnguardedButton"/>
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Modèle sans barrière" Style="{StaticResource Name}"/>
+                <TextBlock x:Name="UnguardedNote" Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
               <DockPanel Style="{StaticResource Control}">
                 <Button x:Name="BrowseButton" DockPanel.Dock="Right" Content="Choisir" Margin="8,0,0,0"/>
                 <TextBox x:Name="ModelBox" AutomationProperties.Name="Dossier du modèle"/>
               </DockPanel>
               <StackPanel>
                 <TextBlock Text="Dossier du modèle" Style="{StaticResource Name}"/>
-                <TextBlock Text="Le dossier Qwen4-35B-A3B-NVFP4 sur votre disque. Un SSD est nécessaire pour de bonnes vitesses." Style="{StaticResource Hint}"/>
+                <TextBlock Text="Le dossier du modèle utilisé. Un SSD est nécessaire pour de bonnes vitesses." Style="{StaticResource Hint}"/>
               </StackPanel>
             </DockPanel>
             <Border Style="{StaticResource Rule}"/>

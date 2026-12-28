@@ -380,6 +380,7 @@ namespace Perlia
         CancellationTokenSource answering;  // null when no answer is being written
         string missing;                // a file that the model lacks, null if it can be used
         string place, modelProblem;    // the folder to download into, and what stopped the last attempt
+        string wanted = ModelDownload.ModelName;  // the model to download
         string doubts;                 // about this PC, looked for once
         bool unfit;                    // the model cannot start on it
         ModelDownload download;        // null when none is in progress
@@ -496,6 +497,7 @@ namespace Perlia
             BuildBackstage();
             WireVoice();
             WirePictures();
+            WireUnguarded();
             WirePython();
             effortBox.Items.Add(new Choice(Lang.T("Sans réflexion"), "off", Lang.T("Répond tout de suite. Pour les questions simples.")));
             effortBox.Items.Add(new Choice(Lang.T("Réflexion légère"), "low", Lang.T("Réfléchit un peu avant de répondre. Convient à la plupart des questions.")));
@@ -593,8 +595,7 @@ namespace Perlia
             {
                 if (engine.Running) StopEngine();
                 else if (missing == null) StartEngine();
-                else if (chatNav.IsChecked == true) Open(Blank());
-                else chatNav.IsChecked = true;  // the page of the download
+                else ShowDownloadPage();
             };
             modelButton.Click += (s, e) => { if (download == null) DownloadModel(); else download.Stop(); };
             modelHaveButton.Click += (s, e) => UseModel();
@@ -751,6 +752,7 @@ namespace Perlia
                 if (download != null) download.Stop();
                 CloseVoice();
                 ClosePictures();
+                CloseUnguarded();
                 ClosePython();
                 // The programs of the connections get a moment to finish. Windows ends the others with this one.
                 if (!closing) Task.WaitAll(servers.Select(c => c.Close()).ToArray(), 1000);
@@ -856,6 +858,9 @@ namespace Perlia
             Select(languageBox, Lang.Code, "en");
             double t;
             temperatureSlider.Value = double.TryParse(get("temperature", ""), NumberStyles.Float, Invariant, out t) ? t : 0.7;
+            unguardedAccepted = get("unguarded", "") == "yes";
+            unguardedFolder = get("unguardedfolder", "");
+            usualFolder = get("usualfolder", "");
             var model = get("model", "");
             draftBox.Text = model.Length == 0 ? FindModel(ModelDownload.DraftName) : get("dflash", "");  // empty: none
             if (ModelDownload.Missing(model) != null)
@@ -898,6 +903,7 @@ namespace Perlia
                     "effort=" + Value(effortBox), "length=" + Value(lengthBox), "compact=" + Value(compactBox), "trial=" + Value(trialBox), "ahead=" + Value(aheadBox), "context=" + Value(contextBox),
                     "sleep=" + Value(sleepBox), "keep=" + Value(keepBox), "temperature=" + temperatureSlider.Value.ToString("0.0", Invariant),
                     "model=" + modelBox.Text.Trim(), "dflash=" + draftBox.Text.Trim(), "slots=" + slotsBox.Text.Trim(), "port=" + portBox.Text.Trim(),
+                    "unguarded=" + (unguardedAccepted ? "yes" : "no"), "unguardedfolder=" + unguardedFolder, "usualfolder=" + usualFolder,
                     "theme=" + (dark ? "dark" : "light"), "web=" + (webButton.IsChecked == true ? "on" : "off"), "webaccepted=" + (webAccepted ? "yes" : "no"),
                     "consent=" + Value(consentBox), "autoaccepted=" + (autoAccepted ? "yes" : "no"),
                     "skillsoff=" + string.Join(",", skillsOff), "language=" + Value(languageBox), "updates=" + Value(updatesBox),
@@ -1023,7 +1029,7 @@ namespace Perlia
             fetching = false;
             ShowNotice();
             // Closing now must not lose anything. Otherwise the button "Installer" waits.
-            bool busy = answering != null || download != null || skillEditor.Visibility == Visibility.Visible || current.Files.Count > 0 || inputBox.Text.Trim().Length > 0 ||
+            bool busy = answering != null || download != null || unguardedDownload != null || skillEditor.Visibility == Visibility.Visible || current.Files.Count > 0 || inputBox.Text.Trim().Length > 0 ||
                         reportStory.Text.Trim().Length > 0 || chats.Any(c => c != current && !string.IsNullOrWhiteSpace(c.Draft));
             if (setup != null && !busy) InstallUpdate();
         }
@@ -1107,30 +1113,46 @@ namespace Perlia
             var before = missing;
             var folder = Folder(modelBox);
             missing = ModelDownload.Missing(folder);
+            if (!KnowModel(folder)) return;
             if (missing != null && download == null)
             {
                 // A download begun earlier goes on in the same place.
-                bool begun = folder.EndsWith("\\" + ModelDownload.ModelName, StringComparison.OrdinalIgnoreCase) && Directory.Exists(folder);
+                var name = NameOf(folder);
+                bool begun = name != null && Directory.Exists(folder);
                 place = begun ? Path.GetDirectoryName(folder) : place ?? ModelDownload.Suggest();
+                if (begun) wanted = name;
                 ShowModel();
             }
             if (before != missing && !engine.Running) SetState(State.Stopped);
+        }
+
+        // The model that has a folder of this name, or null.
+        static string NameOf(string folder)
+        {
+            return new[] { ModelDownload.ModelName, ModelDownload.UnguardedName }.FirstOrDefault(n => folder.EndsWith("\\" + n, StringComparison.OrdinalIgnoreCase));
+        }
+
+        // The PC must not go to sleep during a download.
+        void StayAwake()
+        {
+            const uint Continuous = 0x80000000, SystemRequired = 1;
+            SetThreadExecutionState(download != null || pictureDownload != null || unguardedDownload != null ? Continuous | SystemRequired : Continuous);
         }
 
         void ChoosePlace()
         {
             var folder = FolderPicker.Show(window, Lang.T("Dossier où ranger le modèle"), place);
             if (folder == null) return;
-            place = Path.GetFileName(folder) == ModelDownload.ModelName ? Path.GetDirectoryName(folder) : folder;
+            place = NameOf(folder) != null ? Path.GetDirectoryName(folder) : folder;
             modelProblem = null;
             ShowModel();
         }
 
         void UseModel()
         {
-            var folder = FolderPicker.Show(window, Lang.T("Dossier qui contient le modèle {0}", ModelDownload.ModelName), place);
+            var folder = FolderPicker.Show(window, Lang.T("Dossier qui contient le modèle {0}", wanted), place);
             if (folder == null) return;
-            var inside = Path.Combine(folder, ModelDownload.ModelName);
+            var inside = Path.Combine(folder, wanted);
             if (ModelDownload.Missing(folder) != null && ModelDownload.Missing(inside) == null) folder = inside;
             var lacks = ModelDownload.Missing(folder);
             modelProblem = lacks == null ? null : Lang.T("« {0} » ne contient pas le modèle complet : il manque « {1} ».", folder, lacks);
@@ -1143,14 +1165,13 @@ namespace Perlia
 
         async void DownloadModel()
         {
-            const uint Continuous = 0x80000000, SystemRequired = 1;
             modelProblem = null;
-            var started = download = new ModelDownload(place);
+            var started = download = new ModelDownload(place, wanted);
             modelBox.Text = started.Model;  // to go on from there after a restart
             SaveSettings();
             arrivals.Clear();
             downloadTimer.Start();
-            SetThreadExecutionState(Continuous | SystemRequired);  // the PC must not go to sleep meanwhile
+            StayAwake();
             SetState(state);
             try
             {
@@ -1161,7 +1182,7 @@ namespace Perlia
             catch (DownloadProblem stop) { modelProblem = Lang.T("Le téléchargement s’est arrêté : {0}.", stop.Message); }
             download = null;
             downloadTimer.Stop();
-            SetThreadExecutionState(Continuous);
+            StayAwake();
             window.TaskbarItemInfo = null;
             SaveSettings();
             LookForModel();
@@ -1173,7 +1194,7 @@ namespace Perlia
         void ShowModel()
         {
             bool running = download != null;
-            var now = download ?? new ModelDownload(place);
+            var now = download ?? new ModelDownload(place, wanted);
             bool begun = now.Done > 0 && Directory.Exists(now.Model), lost = !begun && !running && Folder(modelBox).Length > 0;
             modelTitle.Text = running ? Lang.T("Téléchargement du modèle") : begun ? Lang.T("Téléchargement en pause") : lost ? Lang.T("Modèle introuvable") : Lang.T("Bienvenue dans Perlia");
             modelHint.Text = running ? Lang.T("Vous pouvez faire autre chose en attendant. Si vous fermez Perlia, vous reprendrez le téléchargement plus tard.")
@@ -1188,6 +1209,14 @@ namespace Perlia
             modelProgress.Margin = new Thickness(0, running ? 4 : 16, 0, 0);
             modelButton.Content = running ? Lang.T("Mettre en pause") : begun ? Lang.T("Reprendre le téléchargement") : unfit ? Lang.T("Télécharger quand même") : Lang.T("Télécharger le modèle");
             modelHaveButton.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
+            bool other = wanted == ModelDownload.UnguardedName;
+            var credit = Find<TextBlock>("ModelCredit");
+            credit.Text = other ? Lang.T("Modèle sans barrière : il ne refuse presque rien. Réservé aux adultes. C’est Qwen4-35B-A3B modifié par DealignAI, sous une licence qui interdit d’en faire un service pour d’autres personnes. Il vient du site Hugging Face, sans compte à créer. Perlia vérifie chaque fichier reçu.")
+                                : Lang.T("Modèle Qwen4-35B-A3B préparé par RadixArk, sous licence Apache 2.0. Il vient du site Hugging Face, sans compte à créer. Perlia vérifie chaque fichier reçu.");
+            credit.SetResourceReference(TextBlock.ForegroundProperty, other ? "Warn" : "Muted");
+            var choice = Find<Button>("ModelOtherButton");
+            choice.Content = other ? Lang.T("Revenir au modèle habituel") : Lang.T("Choisir le modèle sans barrière");
+            choice.Visibility = modelHaveButton.Visibility;
             if (doubts == null) LookForDoubts();
             ShowNote(running ? null
                    : modelProblem ?? (free >= 0 && free < left ? Lang.T("Il n’y a pas assez de place sur ce disque. Choisissez un autre dossier, ou libérez {0}.", ModelDownload.Size(left - free))
@@ -1299,6 +1328,7 @@ namespace Perlia
             modelPanel.Visibility = lacking ? Visibility.Visible : Visibility.Collapsed;
             welcomeStart.Visibility = lacking ? Visibility.Collapsed : Visibility.Visible;
             powerButton.IsEnabled = state != State.Stopping;
+            AllowUnguarded();
             foreach (var control in engineControls) control.IsEnabled = !on && download == null;
             portNote.Text = download != null ? Lang.T("Attendez la fin du téléchargement du modèle pour le changer.") : Lang.T("Arrêtez le moteur pour le changer.");
             portNote.Visibility = on || download != null ? Visibility.Visible : Visibility.Collapsed;
@@ -1327,15 +1357,14 @@ namespace Perlia
             bool light = Value(effortBox) == "off";
             var all = asked.Count < 2 ? asked.FirstOrDefault() : Lang.T("{0} et {1}", string.Join(", ", asked.Take(asked.Count - 1)), asked.Last());
             bool documents = files || current.Messages.Any(m => m.ContainsKey("files"));
-            composerHint.Text = Lang.T("{0}" +
-                                " Le modèle peut se tromper : vérifiez ce qui compte.",
-                                asked.Count > 0 && Freely ? Lang.T("Mode automatique : le modèle lit et cherche sans demander, et attend votre accord avant un changement.")
+            var how = asked.Count > 0 && Freely ? Lang.T("Mode automatique : le modèle lit et cherche sans demander, et attend votre accord avant un changement.")
                                : folder ? Lang.T("Le modèle peut lire « {0} » et demande votre accord avant {1}.", Cut(Path.GetFileName(current.Folder), 40), all)
                                : asked.Count > 0 ? Lang.T("Le modèle demande votre accord avant {0}.", all)
                                : web ? (light ? Lang.T("Recherche web activée, avec une réflexion légère.") : Lang.T("Recherche web activée.")) +
                                        (documents ? Lang.T(" Les mots cherchés, parfois tirés de vos documents, et les adresses lues passent par Internet.") : Lang.T(" Les mots cherchés et les adresses lues passent par Internet."))
                                : light && Extended ? Lang.T("Vos compétences demandent une réflexion légère.")
-                                                   : Lang.T("Entrée pour envoyer, Maj+Entrée pour aller à la ligne."));
+                                                   : Lang.T("Entrée pour envoyer, Maj+Entrée pour aller à la ligne.");
+            composerHint.Text = unguarded ? Lang.T("{0} Ce modèle est sans barrière : vérifiez tout ce qu’il dit.", how) : Lang.T("{0} Le modèle peut se tromper : vérifiez ce qui compte.", how);
             ShowBackstageSoon();
         }
 

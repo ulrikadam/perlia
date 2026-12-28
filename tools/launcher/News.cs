@@ -26,6 +26,8 @@ namespace Perlia
         {
             yield return Of("0.11.0", "\uE70B", Lang.T("Une mémoire entre les discussions"),
                             Lang.T("Dites par exemple « Retiens que je m’appelle Anna ». Perlia s’en sert dans toutes les discussions. Vous pouvez voir la liste, la corriger et l’effacer."), "Remember");
+            yield return Of("0.11.0", "\uE7BA", Lang.T("Un modèle sans barrière, à part"),
+                            Lang.T("Pour les adultes qui le veulent : une version du modèle qui ne refuse presque rien. Elle se télécharge à part, après un avertissement. Rien ne change si vous n’y touchez pas."), "Engine");
             yield return Of("0.10.0", "\uE8EF", Lang.T("Des calculs, des tableaux et des graphiques"),
                             Lang.T("Le modèle peut écrire un petit programme pour analyser un classeur ou un fichier CSV et en tracer le graphique. Il faut d’abord télécharger Python, une seule fois : 53 Mo."), "Python");
             yield return Of("0.10.0", "\uE8B7", Lang.T("Beaucoup de fichiers à la fois"),

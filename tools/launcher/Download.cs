@@ -22,9 +22,9 @@ namespace Perlia
 
     sealed class ModelDownload
     {
-        internal struct Item { public string Folder, Path, Hash, Address; public long Size; }  // Address: of a file from elsewhere than Hugging Face
+        internal struct Item { public string Owner, Folder, Path, Hash, Address; public long Size; }  // Address: of a file from elsewhere than Hugging Face
 
-        public const string ModelName = "Qwen4-35B-A3B-NVFP4", DraftName = "Qwen4-35B-A3B-Dflash2";
+        public const string ModelName = "Qwen4-35B-A3B-NVFP4", DraftName = "Qwen4-35B-A3B-Dflash2", UnguardedName = "Qwen4-35B-A3B-UNCENSORED-NVFP4";
         internal const string Partial = ".partial";
         const int Lanes = 4;                  // files at once: a single connection is often slower than the line
         const long Unsafe = 16L << 20;        // written since the last flush: a power cut can leave zeros there
@@ -34,6 +34,7 @@ namespace Perlia
         static readonly Dictionary<string, string> Revisions = new Dictionary<string, string>
         {
             { DraftName, "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8" }, { ModelName, "b5e5f103d0413640b83981af5b9cb932fd0e6d53" },
+            { UnguardedName, "d5c7e9e04dd78be803bea6836f82159aa1dc822e" },
             { "parakeet-GGUF", "35156454d1a39de06863303dd209fd2bed6ee079" },  // the dictation: see Voice.cs
             // The pictures: see Picture.cs
             { "leejet/Z-Image-Turbo-GGUF", "c61c0e422dc8b541b7548cf33a4ef8302b0f8085" }, { "unsloth/Qwen3-4B-GGUF", "22c9fc8a8c7700b76a1789366280a6a5a1ad1120" },
@@ -41,10 +42,10 @@ namespace Perlia
         };
 
         // The small model comes first: the program is ready as soon as the large one is complete.
-        internal static readonly Item[] Files = Parse(DraftName, @"
+        static readonly Item[] Files = Parse("RadixArk/", DraftName, @"
 LICENSE 11539 233865af62bb52d7674c43c1478f1744c9022aee9561085296fdfbc7d1b384ea
 config.json 2072 62812584d0cb5a1824a8141d7996cd546a97df952fe785a8e6e0c07e96a0801f
-model.safetensors 790326352 50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d").Concat(Parse(ModelName, @"
+model.safetensors 790326352 50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d").Concat(Parse("RadixArk/", ModelName, @"
 LICENSE 11544 bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a
 config.json 26083 a8ef46632c62dbc4a69372d806da844df0a7add1da899a8c9d4b973666f684e7
 configuration.json 29 8fa209ef18ac53dea0c47cf8d6f4e92c907565a4971bee413c1772e314a251fa
@@ -71,12 +72,40 @@ tokenizer-compat/tokenizer.json 13305274 acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6
 tokenizer-compat/tokenizer_config.json 8645 316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9
 tokenizer-compat/vocab.json 6970804 af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42
 tokenizer_config.json 7334 905ca410d792e6ac350c8b3047f49ea51ab5e9a2e83f054226a68cf458112d15
+video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41b7ddabe399c1628a85a")).Concat(Parse("dealignai/", UnguardedName, @"
+LICENSE 12085 79facc322e818def944974bb425f9418079137940d9ad16a8a20ddb696d6c5d6
+LICENSE.upstream 11544 bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a
+config.json 26083 ced06c3eaf3e688100385c95d014a27118fa496666cf42ff998b73cdcca5ffa5
+configuration.json 29 8fa209ef18ac53dea0c47cf8d6f4e92c907565a4971bee413c1772e314a251fa
+generation_config.json 201 fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc
+hf_quant_config.json 5059 3849d06de4e6199bb3160d9069b10622649d071b5fe2bdab00e2a537012aa720
+model-00001-of-00011.safetensors 4160097564 bfcb6f29e0f10783441b635b8181df87851c82a287efc69a3e03cab45b0fa445
+model-00002-of-00011.safetensors 4160097448 0aff413abe4c75b19fb4b40067a35d3510610413bac5b53417edc5e9baf50640
+model-00003-of-00011.safetensors 4160097448 cfd375a077c095b21684daaca6690ffce595f102743a864bbbc9f9f43166f00d
+model-00004-of-00011.safetensors 4160097448 dbfb6799beeec4f188af52e655448f0f02f670bca3cc8e89308c895171ec4a7a
+model-00005-of-00011.safetensors 3840089976 2067f31968d8a63a3607e25807d7735624bd65f85d3e04c37f7d06121cc6c049
+model-00006-of-00011.safetensors 4796508768 1a93b320dc8df7da302466ae7f9b17a2dbc0280b577de9825f5d2b154cb5fd4d
+model-00007-of-00011.safetensors 3464754824 0d9f5b618438140d8a89743f06ab3f73a1fdff9b4d90eb5fd41a98ae6cd0e7dd
+model-00008-of-00011.safetensors 4534004816 768ea63d6dac1da34483583c84d794486a496eadfd04e55cf1dd5be2e9aacd80
+model-00009-of-00011.safetensors 4534035536 7043edb301304f0b491434fb27a8bcbfd272b157f6ad2d4063cec47b4fbb9c53
+model-00010-of-00011.safetensors 4534035536 c92f2858f981947a0976ebdcd73f7373b649a1042b37519a9d1a07d82b0c40fc
+model-00011-of-00011.safetensors 4534035536 ebb03fa83c47fd8c2ae5e4a96de4e2cbd4206c60f04886f46943a82860113d33
+model.safetensors.index.json 13708824 10df88487ce1085ebb09e806ec148d6787e1d177a7cee67fa5acbef8a9933565
+preprocessor_config.json 476 87f21cf5bc2c54d3932ae6f9c1a7a7bae4fa08f622a78b92242ff291f1aaad3b
+processor_config.json 132 7d9a7834fe6f1b1510142f99002d51cef1654761976925642f08997b4dc276af
+tiktoken.model 4827458 0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315
+tokenizer-compat/chat_template.jinja 11897 33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0
+tokenizer-compat/merges.txt 3600846 c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd
+tokenizer-compat/tokenizer.json 13305274 acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e
+tokenizer-compat/tokenizer_config.json 8645 316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9
+tokenizer-compat/vocab.json 6970804 af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42
+tokenizer_config.json 7334 905ca410d792e6ac350c8b3047f49ea51ab5e9a2e83f054226a68cf458112d15
 video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41b7ddabe399c1628a85a")).ToArray();
 
-        static IEnumerable<Item> Parse(string folder, string list)
+        static IEnumerable<Item> Parse(string owner, string folder, string list)
         {
             return list.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(line => line.Split(' '))
-                       .Select(p => new Item { Folder = folder, Path = p[0], Size = long.Parse(p[1]), Hash = p[2] });
+                       .Select(p => new Item { Owner = owner, Folder = folder, Path = p[0], Size = long.Parse(p[1]), Hash = p[2] });
         }
 
         // ---- What is on the disk ----
@@ -90,6 +119,14 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
                 try { return !File.Exists(Path.Combine(folder + "\\", p)); }
                 catch (ArgumentException) { return true; }  // not a path
             });
+        }
+
+        // The model without guardrails (see Unguarded.cs), wherever the user has put it. Its files have the names of the usual model: only their sizes differ.
+        public static bool Unguarded(string folder)
+        {
+            var first = Files.First(f => f.Folder == UnguardedName && f.Path.EndsWith(".safetensors", StringComparison.Ordinal));
+            try { return folder.Length > 0 && Length(Path.Combine(folder + "\\", first.Path)) == first.Size; }
+            catch (ArgumentException) { return false; }  // not a path
         }
 
         static bool Needed(string path)
@@ -107,10 +144,10 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
         static long Kept(long length, long size) { return length > size ? 0 : Math.Max(0, length - Unsafe); }
 
         // The folder "Models" of the disk that suits best: large enough, not a hard disk, the one of Windows if possible.
-        public static string Suggest()
+        public static string Suggest(string name = ModelName)
         {
             var system = Path.GetPathRoot(Environment.SystemDirectory);
-            long needed = Files.Sum(f => f.Size) + Margin;
+            long needed = Files.Where(f => f.Folder == name || f.Folder == DraftName).Sum(f => f.Size) + Margin;
             var best = DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady && d.DriveFormat != "FAT32")
                 .OrderByDescending(d => d.AvailableFreeSpace >= needed).ThenBy(d => IsHardDisk(d.Name) == true)
                 .ThenByDescending(d => d.Name.Equals(system, StringComparison.OrdinalIgnoreCase)).ThenByDescending(d => d.AvailableFreeSpace).FirstOrDefault();
@@ -243,7 +280,7 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
 
         // ---- The download ----
 
-        readonly string parent, source;
+        readonly string parent, source, name;
         readonly Item[] items;
         readonly CancellationTokenSource cancel = new CancellationTokenSource();
         readonly HttpWebRequest[] active = new HttpWebRequest[Lanes];
@@ -253,8 +290,9 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
         int checking;
         Exception problem;
 
-        // The folders of the two models are made in "parent".
-        public ModelDownload(string parent) : this(parent, "https://huggingface.co/RadixArk/", Files) { }
+        // The folders of the model and of the small one, "draft", are made in "parent".
+        public ModelDownload(string parent, string name, bool draft = true)
+            : this(parent, "https://huggingface.co/", Files.Where(f => f.Folder == name || draft && f.Folder == DraftName).ToArray()) { this.name = name; }
 
         internal ModelDownload(string parent, string source, Item[] items)
         {
@@ -264,7 +302,7 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
             done = items.Sum(f => Has(f) ? f.Size : Kept(Length(Target(f) + Partial), f.Size));
         }
 
-        public string Model { get { return Path.Combine(parent, ModelName); } }
+        public string Model { get { return Path.Combine(parent, name); } }
         public string Draft { get { return Path.Combine(parent, DraftName); } }
         public long Total { get { return items.Sum(f => f.Size); } }
         public long Done { get { return Interlocked.Read(ref done); } }        // on the disk
@@ -273,6 +311,22 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
 
         // Why a connection brings nothing, while it is tried again. Null otherwise.
         public string Trouble { get { return troubles.FirstOrDefault(t => t != null); } }
+
+        // Whether some of it is on the disk, and whether nothing is missing.
+        public bool Begun { get { return items.Any(f => Has(f) || Length(Target(f) + Partial) >= 0); } }
+        public bool Complete { get { return items.All(Has); } }
+
+        // Erases the files of this download, and the folders that are then empty.
+        public void Remove()
+        {
+            foreach (var item in items)
+            {
+                var target = new FileInfo(Target(item));
+                if (Has(item)) target.Delete();
+                if (target.Directory.Exists) File.Delete(target.FullName + Partial);
+                for (var folder = target.Directory; folder.Exists && folder.FullName.Length > Path.GetFullPath(parent).TrimEnd('\\').Length && !folder.EnumerateFileSystemInfos().Any(); folder = folder.Parent) folder.Delete();
+            }
+        }
 
         string Target(Item item) { return Path.Combine(parent, item.Folder.Replace('/', '\\'), item.Path.Replace('/', '\\')); }
         bool Has(Item item) { return Length(Target(item)) == item.Size; }
@@ -427,7 +481,7 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
 
         HttpWebResponse Open(Item item, long from, int lane)
         {
-            var address = new Uri(item.Address ?? source + item.Folder + "/resolve/" + Revisions[item.Folder] + "/" + item.Path);
+            var address = new Uri(item.Address ?? source + item.Owner + item.Folder + "/resolve/" + Revisions[item.Folder] + "/" + item.Path);
             var site = item.Address == null ? "Hugging Face" : address.Host.Replace("www.", "");
             bool local = address.IsLoopback;  // in tests
             for (int hop = 0; hop < 6; hop++)

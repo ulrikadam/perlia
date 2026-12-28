@@ -31,7 +31,7 @@ namespace Perlia
                 if (Registered(card, "DriverDesc") != "?") text.AppendLine("Graphics card: " + Registered(card, "DriverDesc") + ", driver " + Registered(card, "DriverVersion"));
             }
             var disk = ModelDownload.IsHardDisk(model);
-            text.AppendLine("Model: " + (ModelDownload.Missing(model) == null ? "complete" : "missing or incomplete") + (disk == null ? "" : disk == true ? ", on a hard disk" : ", on an SSD"));
+            text.AppendLine("Model: " + (ModelDownload.Missing(model) == null ? "complete" : "missing or incomplete") + (ModelDownload.Unguarded(model) ? ", without guardrails" : "") + (disk == null ? "" : disk == true ? ", on a hard disk" : ", on an SSD"));
             if (engine != null)
             {
                 int code;

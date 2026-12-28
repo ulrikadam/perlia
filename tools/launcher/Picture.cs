@@ -245,19 +245,18 @@ namespace Perlia
 
         async void DownloadPictures()
         {
-            const uint Continuous = 0x80000000, SystemRequired = 1;
             var started = pictureDownload = Painter.Download(Place());
             pictureProblem = null;
             SaveSettings();
             pictureTimer.Start();
-            SetThreadExecutionState(Continuous | SystemRequired);  // the PC must not go to sleep meanwhile
+            StayAwake();
             ShowPictures();
             try { await started.Run(); }
             catch (OperationCanceledException) { }
             catch (DownloadProblem stop) { pictureProblem = Lang.T("Le téléchargement s’est arrêté : {0}.", stop.Message); }
             pictureDownload = null;
             pictureTimer.Stop();
-            if (download == null) SetThreadExecutionState(Continuous);
+            StayAwake();
             if (closing) return;
             picturesOn = true;
             ShowPictures();

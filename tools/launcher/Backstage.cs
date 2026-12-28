@@ -858,7 +858,7 @@ namespace Perlia
         void ShowCard()
         {
             var lines = new List<string> { gpu.Length > 0 ? gpu : Lang.T("Le moteur n’a pas encore démarré.") };
-            if (gpu.Length > 0) lines.Add(Lang.T("{0} : {1}", ModelDownload.ModelName, Lower(stateText.Text)));
+            if (gpu.Length > 0) lines.Add(Lang.T("{0} : {1}", ModelInUse, Lower(stateText.Text)));
             if (lastSpeculation.Length > 0) lines.Add(Lang.T("DFlash2 devine {0} tokens à la fois.", lastSpeculation));
             cardNote.Text = string.Join("\n", lines);
         }
