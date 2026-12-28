@@ -197,7 +197,9 @@ Yes, once the model is downloaded. Only web search and connections to online ser
 <details>
 <summary><b>What about NVIDIA cards?</b></summary>
 
-Perlia is made for AMD cards and has not been tried on an NVIDIA one. For those, see the original engine, [Extensa](https://github.com/dialectmaterial/extensa).
+Perhaps, with a GeForce RTX 20 or newer and 8 GB of memory. The engine of Perlia [has worked on an RTX 5060 laptop card](https://github.com/dialectmaterial/extensa/pull/44), on Linux. Perlia itself has never been tried on an NVIDIA card.
+
+**Do you have one?** Follow [this guide](../docs/NVIDIA_TEST.md) and tell us how it goes. To go as fast as possible on these cards, see the original engine instead, [Extensa](https://github.com/dialectmaterial/extensa), without the window of Perlia. GTX 10 and older cards are not suitable.
 </details>
 
 <details>
