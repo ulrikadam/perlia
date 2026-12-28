@@ -86,6 +86,16 @@ A photo, an illustration, a poster: Perlia creates it on your graphics card, in 
 
 Five pictures that Perlia created during the tests, asked for in French: a lighthouse at sunset, “the same one, but with snow and a storm”, a village poster, a fox in watercolor and a rowing boat early in the morning.
 
+### Have it edit a picture
+
+Attach a photo and say what to change: “remove the background”, “add snow”, “make the door blue”, “put the cat of the second photo in front of the bakery”. The result comes in 20 to 30 seconds on an RX 7800 XT, and you can go on from there. Without a background, the picture is saved as a transparent PNG. Your file is never changed, and “Show the original” lets you compare.
+
+A third model does this, FLUX.2 klein 4B: it takes 2.4 GB if you already create pictures, 4.8 GB otherwise, and is only downloaded if you ask for it in Settings. The result has two million pixels at most. The model sometimes changes a small detail, and is bad at correcting a mistake in a text. Perlia is told not to undress, ridicule or stage a real person, and editing is turned off with the model without guardrails.
+
+<img src="../assets/perlia-retouches.jpg" alt="Six pictures: a cabin by a lake, the same one in the snow, a cat on a roof, the cat without a background, the same with a Christmas hat, and the cat in front of a bakery" width="100%">
+
+Edits that Perlia made during the tests, asked for in French, from pictures that it had created: “add snow and a warm light at the window”, “remove the background, I just want the cat”, “give it a small Christmas hat” and “put the cat on the pavement, in front of the bakery”.
+
 ### And also
 
 | Feature | In short |
@@ -132,7 +142,7 @@ A panel on the right of the window, which you can fold away, shows what the mode
 | **System** | Windows 11 |
 | **Graphics card** | Vulkan 1.3 with an up-to-date driver, at least 8 GB of memory, 16 GB recommended |
 | **RAM** | 16 GB |
-| **Disk** | An SSD, with about 47 GB free for the model and its DFlash2 accelerator, 6.2 GB for pictures, 0.4 GB for dictation, 0.7 GB for a natural voice and 0.2 GB for calculations |
+| **Disk** | An SSD, with about 47 GB free for the model and its DFlash2 accelerator, 6.2 GB to create pictures, 2.4 GB more to edit them, 0.4 GB for dictation, 0.7 GB for a natural voice and 0.2 GB for calculations |
 
 Before downloading the model, Perlia tests the card and warns you if it is not suitable.
 

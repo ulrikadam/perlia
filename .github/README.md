@@ -86,6 +86,16 @@ Une photo, une illustration, une affiche : Perlia la crée sur votre carte grap
 
 Cinq images créées par Perlia pendant les essais : un phare au coucher du soleil, « la même, mais avec de la neige et une tempête », une affiche de village, un renard à l’aquarelle et une barque au petit matin.
 
+### Lui faire retoucher une image
+
+Joignez une photo et dites ce qu’il faut changer : « enlève le fond », « ajoute de la neige », « mets la porte en bleu », « installe le chat de la deuxième photo devant la boulangerie ». Le résultat arrive en 20 à 30 secondes sur une RX 7800 XT, et vous pouvez continuer à partir de lui. Sans fond, l’image s’enregistre en PNG transparent. Votre fichier n’est jamais modifié, et « Voir l’original » permet de comparer.
+
+Un troisième modèle s’en charge, FLUX.2 klein 4B : il pèse 2,4 Go si vous créez déjà des images, 4,8 Go sinon, et ne se télécharge que si vous le demandez dans Réglages. Le résultat compte deux millions de pixels au plus. Le modèle change parfois un petit détail, et corrige mal une faute dans un texte. Perlia a pour consigne de ne pas déshabiller, ridiculiser ou mettre en scène une vraie personne, et la retouche est coupée avec le modèle sans barrière.
+
+<img src="../assets/perlia-retouches.jpg" alt="Six images : une cabane au bord d’un lac, la même sous la neige, un chat sur un toit, le chat sans fond, le même avec un bonnet de Noël, et le chat devant une boulangerie" width="100%">
+
+Retouches faites par Perlia pendant les essais, à partir d’images qu’elle avait créées : « ajoute de la neige et une lumière chaude à la fenêtre », « enlève le fond, je veux juste le chat », « mets-lui un petit chapeau de Noël » et « installe le chat sur le trottoir, devant la boulangerie ».
+
 ### Et aussi
 
 | Fonction | En bref |
@@ -132,7 +142,7 @@ Un panneau dépliable, à droite de la fenêtre, montre ce que fait le modèle 
 | **Système** | Windows 11 |
 | **Carte graphique** | Vulkan 1.3 avec un pilote à jour, 8 Go de mémoire au moins, 16 Go conseillés |
 | **Mémoire vive** | 16 Go |
-| **Disque** | Un SSD, avec environ 47 Go libres pour le modèle et son accélération DFlash2, 6,2 Go pour les images, 0,4 Go pour la dictée, 0,7 Go pour une voix naturelle et 0,2 Go pour les calculs |
+| **Disque** | Un SSD, avec environ 47 Go libres pour le modèle et son accélération DFlash2, 6,2 Go pour créer des images, 2,4 Go de plus pour en retoucher, 0,4 Go pour la dictée, 0,7 Go pour une voix naturelle et 0,2 Go pour les calculs |
 
 Avant de télécharger le modèle, Perlia essaie la carte et prévient si elle ne convient pas.
 
