@@ -93,7 +93,7 @@ Cinq images créées par Perlia pendant les essais : un phare au coucher du sole
 | 📄 **Interroger des documents** | Textes, Word, Excel, CSV et PDF, même scannés. Par un bouton, en les déposant dans la fenêtre ou avec Ctrl+V. D’un PDF scanné, le modèle voit les pages elles-mêmes, huit au plus par document. |
 | 🖼️ **Montrer une image** | Photo, dessin, graphique, ticket ou capture d’écran : le modèle la voit, la décrit et recopie ce qui y est écrit. |
 | 💾 **Garder une réponse** | Un bouton l’enregistre en document Word. Si elle contient un tableau, un autre en fait un classeur Excel. |
-| 🎙️ **Parler et écouter** | Dictez votre question, écoutez la réponse. Votre voix n’est ni envoyée ni enregistrée. La dictée demande un modèle de 0,4 Go, téléchargé au premier usage. La lecture utilise les voix de Windows. |
+| 🎙️ **Parler et écouter** | Dictez votre question, écoutez la réponse. Votre voix n’est ni envoyée ni enregistrée. La dictée demande un modèle de 0,4 Go, téléchargé au premier usage. La réponse est lue par une voix naturelle, créée sur votre PC : 0,7 Go à télécharger une fois, en français, anglais, néerlandais, allemand ou espagnol. Sans elle, Perlia prend les voix de Windows. |
 | 🧩 **Ajouter des compétences et des outils** | Une compétence est un mode d’emploi que le modèle suit, écrit par vous ou installé. Une connexion MCP lui donne les outils d’un programme ou d’un service. Il demande votre accord avant de s’en servir. |
 | 📬 **Consulter vos services Google** | Gmail, Google Agenda, Drive, Tasks et Contacts : un bouton vous guide pas à pas, et le modèle peut seulement lire. Vous vous identifiez dans votre navigateur, Perlia ne voit jamais votre mot de passe. Google demande de créer d’abord un identifiant gratuit, une seule fois pour les cinq. |
 | ⚡ **Attendre moins** | Pendant que vous écrivez votre question, Perlia démarre le moteur et lit déjà la discussion et les documents joints. La réponse commence donc plus tôt. |
@@ -132,7 +132,7 @@ Un panneau dépliable, à droite de la fenêtre, montre ce que fait le modèle 
 | **Système** | Windows 11 |
 | **Carte graphique** | Vulkan 1.3 avec un pilote à jour, 8 Go de mémoire au moins, 16 Go conseillés |
 | **Mémoire vive** | 16 Go |
-| **Disque** | Un SSD, avec environ 47 Go libres pour le modèle et son accélération DFlash2, 6,2 Go pour les images, 0,4 Go pour la dictée et 0,2 Go pour les calculs |
+| **Disque** | Un SSD, avec environ 47 Go libres pour le modèle et son accélération DFlash2, 6,2 Go pour les images, 0,4 Go pour la dictée, 0,7 Go pour une voix naturelle et 0,2 Go pour les calculs |
 
 Avant de télécharger le modèle, Perlia essaie la carte et prévient si elle ne convient pas.
 
@@ -158,7 +158,7 @@ Perlia garde sur le disque les consignes que le moteur a déjà lues. À partir 
 
 ## Vos données
 
-- **Sur le PC.** Le modèle est téléchargé une seule fois, depuis Hugging Face, comme ceux de la dictée et des images si vous les utilisez. Python vient de python.org et de pypi.org si vous activez les calculs. Ensuite, sans la recherche web ni connexion MCP, vos discussions ne quittent pas le PC.
+- **Sur le PC.** Le modèle est téléchargé une seule fois, depuis Hugging Face, comme ceux de la dictée, de la voix naturelle et des images si vous les utilisez. Python vient de python.org et de pypi.org si vous activez les calculs. Ensuite, sans la recherche web ni connexion MCP, vos discussions ne quittent pas le PC.
 - **Nouvelle version.** À son ouverture, Perlia demande seulement à GitHub s’il en existe une, ce qui se désactive dans Réglages. Comme tout site, GitHub voit alors votre adresse Internet.
 - **Recherche web.** Si vous l’activez, les mots cherchés et les adresses lues partent vers le service Parallel (parallel.ai) et s’affichent au-dessus de la réponse.
 - **Connexions MCP.** Une connexion reçoit ce que la fenêtre vous montre avant votre accord, ou au-dessus de la réponse en mode automatique. Si c’est un programme, il a les mêmes droits que vous sur le PC.
@@ -235,6 +235,8 @@ Lancez `build\Perlia.exe`. Le programme doit rester à côté de `extensa.exe`, 
 Pour que le modèle glisse moins de mots anglais dans les autres langues, placez dans `build\Qwen4-35B-A3B-Multilingual-Fix-LoRA` les deux fichiers `adapter_config.json` et `adapter_model.safetensors` du [correctif de LPFchan](https://huggingface.co/LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA/tree/7aa8b663942e660f6b672b4584799778d4dac50c/peft) (18,5 Mo).
 
 La dictée demande un dossier `build\dictation` : copiez-y `parakeet-cli.exe`, `parakeet.dll` et les fichiers `ggml*.dll` de `whisper-bin-x64.zip`, dans la [version b5907 de whisper.cpp](https://github.com/ggml-org/whisper.cpp/releases/tag/b5907). Ajoutez `msvcp140.dll`, `vcruntime140.dll`, `vcruntime140_1.dll` et `vcomp140.dll`, qui se trouvent dans `VC\Redist\MSVC` de Visual Studio. Sans ce dossier, le bouton « Dicter » n’apparaît pas.
+
+Les voix naturelles demandent un dossier `build\voice` : copiez-y `pocket-tts.exe` de `pocket-tts-4.0.1-x86_64-pc-windows-msvc.zip`, dans la [version 4.0.2 de Pocket TTS](https://github.com/kyutai-labs/pocket-tts/releases/tag/v4.0.2). Sans ce fichier, Perlia ne propose que les voix de Windows.
 
 La création d’images demande un dossier `build\pictures` : copiez-y `sd-cli.exe`, `stable-diffusion.dll` et les fichiers `ggml*.dll` de `sd-master-d0c29f3-bin-win-vulkan-x64.zip`, dans la [version master-1348-d0c29f3 de stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1348-d0c29f3). Ajoutez les quatre mêmes fichiers de Visual Studio, et `msvcp140_codecvt_ids.dll`. Sans ce dossier, les réglages « Images » n’apparaissent pas.
 

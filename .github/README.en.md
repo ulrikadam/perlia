@@ -93,7 +93,7 @@ Five pictures that Perlia created during the tests, asked for in French: a light
 | 📄 **Ask about documents** | Text, Word, Excel, CSV and PDF files, even scanned ones. Use the button, drop them in the window or press Ctrl+V. For a scanned PDF, the model sees the pages themselves, up to eight per document. |
 | 🖼️ **Show it an image** | Photo, drawing, chart, receipt or screenshot: the model sees it, describes it and copies out the text in it. |
 | 💾 **Keep an answer** | One button saves it as a Word document. If it contains a table, another turns it into an Excel workbook. |
-| 🎙️ **Talk and listen** | Dictate your question, listen to the answer. Your voice is neither sent nor recorded. Dictation needs a 0.4 GB model, downloaded on first use. Reading aloud uses the voices of Windows. |
+| 🎙️ **Talk and listen** | Dictate your question, listen to the answer. Your voice is neither sent nor recorded. Dictation needs a 0.4 GB model, downloaded on first use. The answer is read by a natural voice, created on your PC: 0.7 GB to download once, in English, French, Dutch, German or Spanish. Without it, Perlia uses the voices of Windows. |
 | 🧩 **Add skills and tools** | A skill is a set of instructions the model follows, written by you or installed. An MCP connection gives it the tools of a program or a service. It asks for your approval before using them. |
 | 📬 **Look into your Google services** | Gmail, Google Calendar, Drive, Tasks and Contacts: one button guides you step by step, and the model can only read. You sign in with your browser, and Perlia never sees your password. Google first asks you to create a free ID, once for all five. |
 | ⚡ **Wait less** | While you type your question, Perlia starts the engine and already reads the chat and the attached documents, so the answer starts sooner. |
@@ -132,7 +132,7 @@ A panel on the right of the window, which you can fold away, shows what the mode
 | **System** | Windows 11 |
 | **Graphics card** | Vulkan 1.3 with an up-to-date driver, at least 8 GB of memory, 16 GB recommended |
 | **RAM** | 16 GB |
-| **Disk** | An SSD, with about 47 GB free for the model and its DFlash2 accelerator, 6.2 GB for pictures, 0.4 GB for dictation and 0.2 GB for calculations |
+| **Disk** | An SSD, with about 47 GB free for the model and its DFlash2 accelerator, 6.2 GB for pictures, 0.4 GB for dictation, 0.7 GB for a natural voice and 0.2 GB for calculations |
 
 Before downloading the model, Perlia tests the card and warns you if it is not suitable.
 
@@ -158,7 +158,7 @@ Perlia keeps on the disk the instructions that the engine has already read. From
 
 ## Your data
 
-- **On the PC.** The model is downloaded once, from Hugging Face, and so are the dictation and image models if you use them. Python comes from python.org and pypi.org if you turn on calculations. After that, without web search or an MCP connection, your chats do not leave the PC.
+- **On the PC.** The model is downloaded once, from Hugging Face, and so are the dictation, natural voice and image models if you use them. Python comes from python.org and pypi.org if you turn on calculations. After that, without web search or an MCP connection, your chats do not leave the PC.
 - **New versions.** When it opens, Perlia only asks GitHub whether there is one, which you can turn off in Settings. Like any website, GitHub then sees your Internet address.
 - **Web search.** If you turn it on, the words searched for and the addresses read go to the Parallel service (parallel.ai) and are shown above the answer.
 - **MCP connections.** A connection receives what the window shows you before you approve, or above the answer in automatic mode. If it is a program, it has the same rights as you on the PC.
@@ -235,6 +235,8 @@ Run `build\Perlia.exe`. It must stay next to `extensa.exe`, the engine.
 To make the model slip fewer English words into other languages, put the two files `adapter_config.json` and `adapter_model.safetensors` of [LPFchan's fix](https://huggingface.co/LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA/tree/7aa8b663942e660f6b672b4584799778d4dac50c/peft) (18.5 MB) in `build\Qwen4-35B-A3B-Multilingual-Fix-LoRA`.
 
 Dictation needs a `build\dictation` folder: copy into it `parakeet-cli.exe`, `parakeet.dll` and the `ggml*.dll` files of `whisper-bin-x64.zip`, from [release b5907 of whisper.cpp](https://github.com/ggml-org/whisper.cpp/releases/tag/b5907). Add `msvcp140.dll`, `vcruntime140.dll`, `vcruntime140_1.dll` and `vcomp140.dll`, found in `VC\Redist\MSVC` of Visual Studio. Without this folder, the “Dictate” button does not appear.
+
+Natural voices need a `build\voice` folder: copy into it `pocket-tts.exe` from `pocket-tts-4.0.1-x86_64-pc-windows-msvc.zip`, in [release 4.0.2 of Pocket TTS](https://github.com/kyutai-labs/pocket-tts/releases/tag/v4.0.2). Without this file, Perlia only offers the voices of Windows.
 
 Creating pictures needs a `build\pictures` folder: copy into it `sd-cli.exe`, `stable-diffusion.dll` and the `ggml*.dll` files of `sd-master-d0c29f3-bin-win-vulkan-x64.zip`, from [release master-1348-d0c29f3 of stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/releases/tag/master-1348-d0c29f3). Add the same four files of Visual Studio, and `msvcp140_codecvt_ids.dll`. Without this folder, the “Pictures” settings do not appear.
 
