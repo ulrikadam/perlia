@@ -554,6 +554,8 @@ Vitesse de `serve` en tokens par seconde, avec les quatre questions de la sectio
 | Explication en anglais | 69,9 | 77,7 | +11 % |
 | Moyenne | 65,8 | 72,7 | +10 % |
 
+Mesure refaite le 28 décembre 2026 avec la version 0.11.0, qui lit mieux les experts à l’avance, à mémoire égale et en deux passages alternés : 65,3 → 68,4 pour le récit (+5 %), 57,0 → 83,1 pour le code (+46 %), 63,9 → 73,3 pour les conseils (+15 %), 65,2 → 78,6 pour l’anglais (+21 %), soit 62,9 → 75,8 en moyenne (+21 %). Les quatre textes sont identiques avec et sans ébauche.
+
 - **Même texte.** Les réponses sont identiques avec et sans ébauche, à température 0 comme avec tirage au sort. Les propositions sont tirées avec le même nombre aléatoire que le grand modèle à la même position. Pour cela, une fenêtre de 1 à 8 tokens donne au bit près le résultat des mêmes tokens un par un. L’arrondi des experts et de l’état GDN a changé, donc un texte peut différer de celui des versions précédentes. La perplexité reste la même : 12,98 et 4,42 sur les deux textes d’essai.
 - **Cas défavorables.** Sur des poèmes et des listes de noms inventés, l’ébauche fait perdre environ 4 % (76,1 contre 73,1 tokens par seconde à température 0, 71,4 contre 68,3 à température 1). Elle se met en pause, pour 16 tokens au plus, quand elle coûte plus qu’elle ne rapporte. Sans ces pauses, la perte atteignait 8 %.
 - **Lecture des questions.** Elle est 3 à 7 % plus lente, car il reste 154 emplacements d’experts en moins sur la carte.
