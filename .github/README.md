@@ -173,7 +173,7 @@ Perlia garde sur le disque les consignes que le moteur a déjà lues. À partir 
 <details>
 <summary><b>Est-ce gratuit ?</b></summary>
 
-Oui. Perlia est un logiciel libre, sous licence Apache 2.0, comme le modèle qu’il télécharge. Il n’y a ni compte à créer, ni abonnement. Un compte ne sert que si vous reliez un service en ligne, comme Gmail.
+Oui. Perlia est un logiciel libre, sous licence Apache 2.0, comme le modèle qu’il télécharge. Le modèle sans barrière, facultatif, a sa propre licence (voir plus bas). Il n’y a ni compte à créer, ni abonnement. Un compte ne sert que si vous reliez un service en ligne, comme Gmail.
 </details>
 
 <details>
@@ -192,6 +192,14 @@ Perlia vise les cartes AMD et n’a pas été essayé sur une carte NVIDIA. Pour
 <summary><b>Peut-on se fier aux réponses ?</b></summary>
 
 Pas les yeux fermés. Le modèle peut se tromper ou inventer. La vue des images n’a été essayée que sur des images fabriquées. Le modèle peut inventer les très petits détails d’une grande image, et quelques lettres et chiffres d’un PDF scanné peuvent être mal lus : vérifiez ce qui compte.
+</details>
+
+<details>
+<summary><b>Le modèle refuse-t-il certaines demandes ?</b></summary>
+
+Oui. Le modèle habituel refuse ce qui est dangereux ou illégal. Pour les adultes qui le demandent, Perlia peut aussi télécharger [Qwen4-35B-A3B-UNCENSORED-NVFP4](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4), une version modifiée par DealignAI qui ne refuse presque rien (44 Go de plus). Ses réponses peuvent être dangereuses, illégales, choquantes ou fausses.
+
+Ce modèle n’est jamais choisi d’office. Perlia affiche un avertissement avant de le télécharger, et un repère tant qu’il sert. Il a sa propre licence, qui n’est pas une licence libre : usage personnel ou dans votre entreprise, mais pas de service pour d’autres personnes, même gratuit. Ne le laissez pas à la portée d’un enfant.
 </details>
 
 <details>
