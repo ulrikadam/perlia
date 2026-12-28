@@ -199,7 +199,7 @@ Not blindly. The model can be wrong or make things up. Image reading has only be
 
 Yes. The usual model refuses what is dangerous or illegal. For adults who ask for it, Perlia can also download [Qwen4-35B-A3B-UNCENSORED-NVFP4](https://huggingface.co/dealignai/Qwen4-35B-A3B-UNCENSORED-NVFP4), a version modified by DealignAI that refuses almost nothing (44 GB more). Its answers can be dangerous, illegal, shocking or wrong.
 
-This model is never chosen by default. Perlia shows a warning before downloading it, and a mark as long as it is in use. It has its own license, which is not an open-source one: personal use or use inside your company, but no service for other people, even a free one. Do not leave it within reach of a child.
+This model is never chosen by default. Perlia shows a warning before downloading it and each time you choose it, at the bottom left of the window. A mark stays visible as long as it is in use. It has its own license, which is not an open-source one: personal use or use inside your company, but no service for other people, even a free one. Do not leave it within reach of a child.
 </details>
 
 <details>
