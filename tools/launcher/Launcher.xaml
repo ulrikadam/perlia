@@ -973,6 +973,7 @@
             <RadioButton x:Name="GeneralTab" Content="Général" Tag="&#xE713;" Style="{StaticResource Topic}" IsChecked="True"/>
             <RadioButton x:Name="AnswersTab" Content="Réponses" Tag="&#xE8BD;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="RememberTab" Content="Souvenirs" Tag="&#xE70B;" Style="{StaticResource Topic}"/>
+            <RadioButton x:Name="InstructionsTab" Content="Consignes" Tag="&#xE70F;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="VoiceTab" Content="Voix" Tag="&#xE767;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="PicturesTab" Content="Images" Tag="&#xEB9F;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="PythonTab" Content="Calculs" Tag="&#xE8EF;" Style="{StaticResource Topic}"/>
@@ -1149,6 +1150,26 @@
           </Border>
           <Button x:Name="ForgetAllButton" Content="Tout effacer" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
         </StackPanel>
+        <StackPanel Visibility="{Binding IsChecked, ElementName=InstructionsTab, Converter={StaticResource Shown}}">
+          <TextBlock Text="Avant chaque discussion, Perlia donne des consignes au modèle. Ajoutez les vôtres : elles valent pour toutes les discussions." Style="{StaticResource Hint}"/>
+          <Border Style="{StaticResource Card}">
+          <StackPanel Margin="0,16">
+            <TextBlock Text="Vos consignes" Style="{StaticResource Name}"/>
+            <TextBlock Text="Dites au modèle comment répondre, par exemple « Tutoie-moi », « Réponds en trois phrases au plus » ou « Explique comme à un débutant ». N’y mettez pas de mot de passe." Style="{StaticResource Hint}"/>
+            <TextBox x:Name="OwnBox" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MinHeight="120" MaxHeight="320" Margin="0,12,0,0" AutomationProperties.Name="Vos consignes"/>
+            <TextBlock x:Name="OwnNote" Style="{StaticResource Hint}" Visibility="Collapsed" Margin="0,8,0,0"/>
+          </StackPanel>
+          </Border>
+          <TextBlock Text="Ce que Perlia dit au modèle" Style="{StaticResource SectionTitle}"/>
+          <TextBlock x:Name="ToldNote" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+          <Border Style="{StaticResource Card}">
+            <StackPanel x:Name="ToldList"/>
+          </Border>
+          <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+            <Button x:Name="ToldCopyButton" Content="Tout copier" Style="{StaticResource Quiet}"/>
+            <Button x:Name="ToldResetButton" Content="Tout remettre comme au départ" Style="{StaticResource Quiet}" Margin="8,0,0,0"/>
+          </StackPanel>
+        </StackPanel>
         <StackPanel Visibility="{Binding IsChecked, ElementName=VoiceTab, Converter={StaticResource Shown}}">
           <TextBlock Text="Tout se passe sur ce PC, sans Internet." Style="{StaticResource Hint}"/>
           <Border Style="{StaticResource Card}">
@@ -1272,7 +1293,7 @@
                   <ToggleButton x:Name="KeepMore" Grid.Column="1" Style="{StaticResource More}" ToolTip="En savoir plus" AutomationProperties.LabeledBy="{Binding ElementName=KeepTitle}"/>
                 </Grid>
                 <TextBlock Text="La première réponse arrive plus vite après un démarrage ou une veille." Style="{StaticResource Hint}"/>
-                <TextBlock Text="Perlia garde sur le disque ce que le moteur a lu de ses consignes. Cela prend 512 Mo au plus, sans chiffrement, avec le nom du dossier ouvert, la liste des outils et les consignes des autres logiciels qui utilisent le moteur. Vos discussions n’y sont pas. « Jamais » efface tout." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=KeepMore, Converter={StaticResource Shown}}"/>
+                <TextBlock Text="Perlia garde sur le disque ce que le moteur a lu de ses consignes. Cela prend 512 Mo au plus, sans chiffrement, avec vos consignes, le nom du dossier ouvert, la liste des outils et les consignes des autres logiciels qui utilisent le moteur. Vos discussions n’y sont pas. « Jamais » efface tout." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=KeepMore, Converter={StaticResource Shown}}"/>
               </StackPanel>
             </DockPanel>
             <Border Style="{StaticResource Rule}"/>

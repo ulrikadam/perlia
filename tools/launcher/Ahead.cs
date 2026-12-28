@@ -132,7 +132,7 @@ namespace Perlia
         List<object> Tools(bool web, string folder, Extras extras)
         {
             var tools = new List<object>();
-            tools.AddRange(((IList)json.DeserializeObject(AskTool)).Cast<object>());
+            if (Asking) tools.AddRange(((IList)json.DeserializeObject(AskTool)).Cast<object>());
             if (Remembers) tools.AddRange(((IList)json.DeserializeObject(RememberTool)).Cast<object>());
             if (web) tools.AddRange(((IList)json.DeserializeObject(WebTools)).Cast<object>());
             if (folder != null) tools.AddRange(((IList)json.DeserializeObject(FolderTools)).Cast<object>());

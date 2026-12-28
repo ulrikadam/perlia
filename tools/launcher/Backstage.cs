@@ -528,7 +528,7 @@ namespace Perlia
         {
             bool web = webButton.IsChecked == true;
             int end;
-            double rules = Documents.Tokens(Rules(web, chat.Folder, new Extras()), int.MaxValue, out end) + Estimate(AskTool) * 3 / 4 + (Remembers ? Estimate(RememberTool) * 3 / 4 : 0) + (web ? Estimate(WebTools) * 3 / 4 : 0) + (chat.Folder != null ? Estimate(FolderTools) * 3 / 4 : 0) + (Paints || Retouches ? Estimate(PictureTools) * 3 / 4 : 0) + (Computes ? Estimate(PythonTool) * 3 / 4 : 0);
+            double rules = Documents.Tokens(Rules(web, chat.Folder, new Extras()), int.MaxValue, out end) + (Asking ? Estimate(AskTool) * 3 / 4 : 0) + (Remembers ? Estimate(RememberTool) * 3 / 4 : 0) + (web ? Estimate(WebTools) * 3 / 4 : 0) + (chat.Folder != null ? Estimate(FolderTools) * 3 / 4 : 0) + (Paints || Retouches ? Estimate(PictureTools) * 3 / 4 : 0) + (Computes ? Estimate(PythonTool) * 3 / 4 : 0);
             rules += Linked.Except(Crowded()).Sum(s => WeightOf(s));
             var used = skills.Where(s => !skillsOff.Contains(s.Name)).ToList();
             if (used.Count > 0) rules += 260 + used.Sum(s => Estimate(s.Name) + Math.Min(Estimate(s.Description), 200));

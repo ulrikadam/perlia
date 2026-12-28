@@ -24,6 +24,8 @@ namespace Perlia
 
         public static IEnumerable<News> All()
         {
+            yield return Of("0.13.0", "\uE70F", Lang.T("Vos consignes, et celles de Perlia"),
+                            Lang.T("Dites une fois pour toutes comment répondre, par exemple « Tutoie-moi » ou « Réponds court ». Vous pouvez aussi lire tout ce que Perlia dit au modèle, et couper ses habitudes."), "Instructions");
             if (Painter.Possible)
                 yield return Of("0.12.0", "\uE771", Lang.T("La retouche d’images"),
                                 Lang.T("Joignez une photo et demandez par exemple « Enlève le fond », « Ajoute de la neige » ou « Mets la porte en bleu ». L’original reste intact. Il faut d’abord télécharger un modèle, une seule fois."), "Pictures");

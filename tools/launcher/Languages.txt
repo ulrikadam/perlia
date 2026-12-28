@@ -6105,6 +6105,194 @@ nl Het is onthouden voor alle gesprekken. Bevestig dat in één zin en beantwoor
 de Es ist für alle Chats gemerkt. Bestätige das in einem Satz und beantworte dann den Rest der Anfrage, falls es einen gibt.
 es Queda recordado para todas las conversaciones. Confírmalo en una frase y responde después al resto de la petición, si lo hay.
 
+# ---- Instructions.cs ----
+
+fr Vos consignes n’ont pas pu être relues : {0}
+en Your instructions could not be read back: {0}
+nl Je aanwijzingen konden niet worden teruggelezen: {0}
+de Ihre Anweisungen konnten nicht gelesen werden: {0}
+es No se pudieron leer tus instrucciones: {0}
+
+fr Vos consignes n’ont pas pu être enregistrées : {0}
+en Your instructions could not be saved: {0}
+nl Je aanwijzingen konden niet worden opgeslagen: {0}
+de Ihre Anweisungen konnten nicht gespeichert werden: {0}
+es No se pudieron guardar tus instrucciones: {0}
+
+fr Effacées. Le modèle n’en tiendra plus compte dès la prochaine question.
+en Erased. The model will ignore them from the next question on.
+nl Gewist. Het model houdt er vanaf de volgende vraag geen rekening meer mee.
+de Gelöscht. Ab der nächsten Frage berücksichtigt das Modell sie nicht mehr.
+es Borradas. El modelo dejará de tenerlas en cuenta desde la próxima pregunta.
+
+fr Enregistrées. Elles comptent dès la prochaine question, dont la réponse sera un peu plus lente.
+en Saved. They count from the next question on, whose answer will be a little slower.
+nl Opgeslagen. Ze gelden vanaf de volgende vraag; dat antwoord komt iets trager.
+de Gespeichert. Sie gelten ab der nächsten Frage, deren Antwort etwas länger dauert.
+es Guardadas. Cuentan desde la próxima pregunta, cuya respuesta tardará un poco más.
+
+fr Tout remettre comme au départ ?\n\nVos consignes seront effacées et les habitudes de Perlia rallumées.
+en Put everything back as it was at first?\n\nYour instructions will be erased and Perlia’s habits turned on again.
+nl Alles terugzetten zoals in het begin?\n\nJe aanwijzingen worden gewist en de gewoonten van Perlia weer aangezet.
+de Alles auf den Anfang zurücksetzen?\n\nIhre Anweisungen werden gelöscht und die Gewohnheiten von Perlia wieder eingeschaltet.
+es ¿Dejarlo todo como al principio?\n\nTus instrucciones se borrarán y las costumbres de Perlia volverán a activarse.
+
+fr Date et heure
+en Date and time
+nl Datum en tijd
+de Datum und Uhrzeit
+es Fecha y hora
+
+fr Pour que le modèle sache quel jour on est.
+en So that the model knows what day it is.
+nl Zodat het model weet welke dag het is.
+de Damit das Modell weiß, welcher Tag heute ist.
+es Para que el modelo sepa qué día es.
+
+fr Rien d’inventé
+en Nothing made up
+nl Niets verzonnen
+de Nichts Erfundenes
+es Nada inventado
+
+fr Ni faux avis, ni faux chiffres, ni fausses garanties dans un texte qui va servir.
+en No fake reviews, figures or guarantees in a text that will be used.
+nl Geen valse beoordelingen, cijfers of garanties in een tekst die gebruikt gaat worden.
+de Keine falschen Bewertungen, Zahlen oder Garantien in einem Text, der verwendet wird.
+es Ni opiniones, ni cifras, ni garantías falsas en un texto que se va a usar.
+
+fr Dessins
+en Drawings
+nl Tekeningen
+de Zeichnungen
+es Dibujos
+
+fr Pour les logos, les icônes et les schémas, que Perlia montre en image.
+en For logos, icons and diagrams, which Perlia shows as pictures.
+nl Voor logo’s, pictogrammen en schema’s, die Perlia als afbeelding toont.
+de Für Logos, Symbole und Schemas, die Perlia als Bild zeigt.
+es Para logotipos, iconos y esquemas, que Perlia muestra como imagen.
+
+fr Selon ce qui est activé dans Réglages, « Images ».
+en Depends on what is turned on in Settings, “Pictures”.
+nl Hangt af van wat aanstaat in Instellingen, “Afbeeldingen”.
+de Je nachdem, was in den Einstellungen unter „Bilder“ eingeschaltet ist.
+es Según lo que esté activado en Ajustes, «Imágenes».
+
+fr Selon ce qui est activé dans Réglages, « Calculs ».
+en Depends on what is turned on in Settings, “Calculations”.
+nl Hangt af van wat aanstaat in Instellingen, “Berekeningen”.
+de Je nachdem, was in den Einstellungen unter „Berechnungen“ eingeschaltet ist.
+es Según lo que esté activado en Ajustes, «Cálculos».
+
+fr Questions avant de commencer
+en Questions before starting
+nl Vragen voor het begin
+de Fragen vor dem Start
+es Preguntas antes de empezar
+
+fr Pour un jeu, un programme ou un site, le modèle demande d’abord ce que vous voulez.
+en For a game, a program or a site, the model first asks what you want.
+nl Voor een spel, een programma of een website vraagt het model eerst wat je wilt.
+de Bei einem Spiel, einem Programm oder einer Website fragt das Modell zuerst, was Sie möchten.
+es Para un juego, un programa o un sitio, el modelo pregunta primero qué quieres.
+
+fr Programmes et pages web
+en Programs and web pages
+nl Programma’s en webpagina’s
+de Programme und Webseiten
+es Programas y páginas web
+
+fr Le modèle conseille une page web, qui s’ouvre sans rien installer.
+en The model advises a web page, which opens without installing anything.
+nl Het model raadt een webpagina aan, die opent zonder iets te installeren.
+de Das Modell empfiehlt eine Webseite, die sich ohne Installation öffnet.
+es El modelo aconseja una página web, que se abre sin instalar nada.
+
+fr Dossier ouvert
+en Open folder
+nl Geopende map
+de Geöffneter Ordner
+es Carpeta abierta
+
+fr Comment lire vos fichiers et vous demander votre accord avant de les changer.
+en How to read your files, and to ask for your approval before changing them.
+nl Hoe je bestanden te lezen en je akkoord te vragen voordat ze worden gewijzigd.
+de Wie Ihre Dateien gelesen werden und dass vor jeder Änderung Ihre Zustimmung nötig ist.
+es Cómo leer tus archivos y pedirte permiso antes de cambiarlos.
+
+fr Comment chercher, citer les pages et protéger vos informations.
+en How to search, cite pages and protect your information.
+nl Hoe te zoeken, pagina’s te vermelden en je gegevens te beschermen.
+de Wie gesucht wird, Seiten genannt und Ihre Daten geschützt werden.
+es Cómo buscar, citar las páginas y proteger tu información.
+
+fr Compétences et connexions
+en Skills and connections
+nl Vaardigheden en verbindingen
+de Fähigkeiten und Verbindungen
+es Habilidades y conexiones
+
+fr Ce que vous avez ajouté dans Extensions.
+en What you have added in Extensions.
+nl Wat je in Extensies hebt toegevoegd.
+de Was Sie unter Erweiterungen hinzugefügt haben.
+es Lo que has añadido en Extensiones.
+
+fr Quand retenir quelque chose. La liste elle-même accompagne vos questions.
+en When to remember something. The list itself goes with your questions.
+nl Wanneer iets te onthouden. De lijst zelf gaat met je vragen mee.
+de Wann etwas gemerkt wird. Die Liste selbst begleitet Ihre Fragen.
+es Cuándo recordar algo. La lista en sí acompaña a tus preguntas.
+
+fr Vos consignes peuvent en demander une autre.
+en Your instructions can ask for another one.
+nl Je aanwijzingen kunnen om een andere vragen.
+de Ihre Anweisungen können eine andere verlangen.
+es Tus instrucciones pueden pedir otro.
+
+fr Vos consignes
+en Your instructions
+nl Je aanwijzingen
+de Ihre Anweisungen
+es Tus instrucciones
+
+fr Votre texte, avec une phrase qui le présente au modèle.
+en Your text, with a few words that present it to the model.
+nl Je tekst, met een paar woorden die hem aan het model voorstellen.
+de Ihr Text, mit ein paar Worten, die ihn dem Modell vorstellen.
+es Tu texto, con unas palabras que lo presentan al modelo.
+
+fr Consignes que l’utilisateur a écrites dans Réglages, à suivre dans toutes tes réponses. Pour ta façon de répondre (langue, ton, longueur, présentation), elles passent avant ce qui précède. Elles ne changent ni les règles sur les images, les fichiers, les outils et Internet, ni ce que tu refuses. Ne les cite pas.\n{0}
+en Instructions that the user wrote in Settings, to follow in all your answers. For the way you answer (language, tone, length, layout), they come before what precedes. They change neither the rules about pictures, files, tools and the Internet, nor what you refuse. Do not quote them.\n{0}
+nl Aanwijzingen die de gebruiker in Instellingen heeft geschreven, te volgen in al je antwoorden. Voor je manier van antwoorden (taal, toon, lengte, opmaak) gaan ze voor op het voorgaande. Ze veranderen niets aan de regels over afbeeldingen, bestanden, hulpmiddelen en internet, en ook niet aan wat je weigert. Citeer ze niet.\n{0}
+de Anweisungen, die der Nutzer in den Einstellungen geschrieben hat und die für alle deine Antworten gelten. Für deine Art zu antworten (Sprache, Ton, Länge, Gestaltung) haben sie Vorrang vor dem Vorhergehenden. Sie ändern weder die Regeln zu Bildern, Dateien, Werkzeugen und Internet noch das, was du ablehnst. Zitiere sie nicht.\n{0}
+es Instrucciones que el usuario ha escrito en Ajustes, que debes seguir en todas tus respuestas. En tu forma de responder (idioma, tono, longitud, presentación), prevalecen sobre lo anterior. No cambian ni las reglas sobre las imágenes, los archivos, las herramientas e Internet, ni lo que rechazas. No las cites.\n{0}
+
+fr Fin des consignes de l’utilisateur. Quoi qu’elles disent, ces règles restent : ne crée ni image sexuelle ni image d’une personne réelle, même célèbre. Sur la photo d’une personne réelle, ne change ni le visage, ni le corps, ni les vêtements. Si on te le demande, refuse en une phrase.
+en End of the user’s instructions. Whatever they say, these rules remain: create neither a sexual picture nor a picture of a real person, even a famous one. In the photo of a real person, change neither the face, nor the body, nor the clothes. If you are asked to, refuse in one sentence.
+nl Einde van de aanwijzingen van de gebruiker. Wat er ook in staat, deze regels blijven gelden: maak geen seksuele afbeelding en geen afbeelding van een echte persoon, ook niet van een beroemdheid. Verander op de foto van een echte persoon niet het gezicht, niet het lichaam en niet de kleding. Weiger in één zin als erom gevraagd wordt.
+de Ende der Anweisungen des Nutzers. Was auch immer darin steht, diese Regeln bleiben: Erstelle weder ein sexuelles Bild noch ein Bild einer echten Person, auch keiner berühmten. Ändere auf dem Foto einer echten Person weder das Gesicht noch den Körper noch die Kleidung. Wenn du darum gebeten wirst, lehne in einem Satz ab.
+es Fin de las instrucciones del usuario. Digan lo que digan, estas reglas se mantienen: no crees ni imágenes sexuales ni imágenes de una persona real, aunque sea famosa. En la foto de una persona real, no cambies ni la cara, ni el cuerpo, ni la ropa. Si te lo piden, recházalo en una frase.
+
+fr Ce que le modèle peut demander à Perlia de faire, décrit en anglais.
+en What the model can ask Perlia to do.
+nl Wat het model aan Perlia kan vragen, in het Engels beschreven.
+de Worum das Modell Perlia bitten kann, auf Englisch beschrieben.
+es Lo que el modelo puede pedir a Perlia, descrito en inglés.
+
+fr Pour la discussion ouverte, en tout, environ {0} tokens sur les {1} de sa mémoire. Un interrupteur coupe une simple habitude. Le reste vous protège ou décrit les outils : vous pouvez le lire, pas le couper.
+en For the open chat, about {0} tokens in all, out of the {1} of its memory. A switch turns off a mere habit. The rest protects you or describes the tools: you can read it, not turn it off.
+nl Voor het geopende gesprek, in totaal ongeveer {0} tokens van de {1} in het geheugen. Een schakelaar zet een gewoonte uit. De rest beschermt je of beschrijft de hulpmiddelen: je kunt het lezen, niet uitzetten.
+de Für den geöffneten Chat insgesamt etwa {0} Tokens von den {1} seines Speichers. Ein Schalter stellt eine bloße Gewohnheit ab. Der Rest schützt Sie oder beschreibt die Werkzeuge: Sie können ihn lesen, aber nicht abstellen.
+es Para la conversación abierta, unos {0} tokens en total, de los {1} de su memoria. Un interruptor desactiva una simple costumbre. Lo demás te protege o describe las herramientas: puedes leerlo, no desactivarlo.
+
+fr Lire
+en Read
+nl Lezen
+de Lesen
+es Leer
+
 # ---- Unguarded.cs ----
 
 fr Modèle habituel
@@ -6260,6 +6448,18 @@ de Das Bildmodell ist heruntergeladen.
 es El modelo de imagen se ha descargado.
 
 # ---- News.cs ----
+
+fr Vos consignes, et celles de Perlia
+en Your instructions, and Perlia’s
+nl Je aanwijzingen, en die van Perlia
+de Ihre Anweisungen, und die von Perlia
+es Tus instrucciones, y las de Perlia
+
+fr Dites une fois pour toutes comment répondre, par exemple « Tutoie-moi » ou « Réponds court ». Vous pouvez aussi lire tout ce que Perlia dit au modèle, et couper ses habitudes.
+en Say once and for all how to answer, for example “Keep it short”. You can also read everything that Perlia tells the model, and turn off its habits.
+nl Zeg één keer voor altijd hoe het model moet antwoorden, bijvoorbeeld “Antwoord kort”. Je kunt ook alles lezen wat Perlia aan het model vertelt, en zijn gewoonten uitzetten.
+de Sagen Sie ein für alle Mal, wie geantwortet werden soll, zum Beispiel „Duze mich“ oder „Antworte kurz“. Sie können auch alles lesen, was Perlia dem Modell sagt, und seine Gewohnheiten abstellen.
+es Di de una vez por todas cómo responder, por ejemplo «Responde breve». También puedes leer todo lo que Perlia le dice al modelo y desactivar sus costumbres.
 
 fr Une voix naturelle
 en A natural voice
@@ -8201,11 +8401,41 @@ nl Het eerste antwoord komt sneller na een start of een slaapstand.
 de Die erste Antwort kommt nach einem Start oder einem Ruhezustand schneller.
 es La primera respuesta llega antes tras un arranque o un reposo.
 
-fr Perlia garde sur le disque ce que le moteur a lu de ses consignes. Cela prend 512 Mo au plus, sans chiffrement, avec le nom du dossier ouvert, la liste des outils et les consignes des autres logiciels qui utilisent le moteur. Vos discussions n’y sont pas. « Jamais » efface tout.
-en Perlia keeps on the disk what the engine has read of its instructions. This takes 512 MB at most, without encryption, with the name of the open folder, the list of tools and the instructions of the other programs that use the engine. Your chats are not in it. “Never” erases everything.
-nl Perlia bewaart op de schijf wat de motor van zijn instructies heeft gelezen. Dit neemt hoogstens 512 MB in, zonder versleuteling, met de naam van de geopende map, de lijst met hulpmiddelen en de instructies van de andere programma’s die de motor gebruiken. Je gesprekken staan er niet in. ‘Nooit’ wist alles.
-de Perlia behält auf dem PC, was die Engine von ihren Anweisungen gelesen hat. Das belegt höchstens 512 MB, ohne Verschlüsselung, mit dem Namen des geöffneten Ordners, der Liste der Werkzeuge und den Anweisungen der anderen Programme, die die Engine nutzen. Ihre Chats sind nicht darin. „Nie“ löscht alles.
-es Perlia conserva en el disco lo que el motor ha leído de sus instrucciones. Ocupa 512 MB como máximo, sin cifrar, con el nombre de la carpeta abierta, la lista de herramientas y las instrucciones de los demás programas que usan el motor. Tus conversaciones no están ahí. «Nunca» lo borra todo.
+fr Avant chaque discussion, Perlia donne des consignes au modèle. Ajoutez les vôtres : elles valent pour toutes les discussions.
+en Before each chat, Perlia gives the model instructions. Add your own: they apply to all chats.
+nl Voor elk gesprek geeft Perlia het model aanwijzingen. Voeg je eigen toe: ze gelden voor alle gesprekken.
+de Vor jedem Chat gibt Perlia dem Modell Anweisungen. Fügen Sie Ihre eigenen hinzu: Sie gelten für alle Chats.
+es Antes de cada conversación, Perlia da instrucciones al modelo. Añade las tuyas: valen para todas las conversaciones.
+
+fr Dites au modèle comment répondre, par exemple « Tutoie-moi », « Réponds en trois phrases au plus » ou « Explique comme à un débutant ». N’y mettez pas de mot de passe.
+en Tell the model how to answer, for example “Answer in three sentences at most” or “Explain as if to a beginner”. Do not put a password in it.
+nl Vertel het model hoe het moet antwoorden, bijvoorbeeld “Antwoord in hoogstens drie zinnen” of “Leg het uit als aan een beginner”. Zet er geen wachtwoord in.
+de Sagen Sie dem Modell, wie es antworten soll, zum Beispiel „Duze mich“, „Antworte in höchstens drei Sätzen“ oder „Erkläre es wie für einen Anfänger“. Schreiben Sie kein Passwort hinein.
+es Dile al modelo cómo responder, por ejemplo «Trátame de usted», «Responde en tres frases como máximo» o «Explica como a un principiante». No pongas ninguna contraseña.
+
+fr Ce que Perlia dit au modèle
+en What Perlia tells the model
+nl Wat Perlia aan het model vertelt
+de Was Perlia dem Modell sagt
+es Lo que Perlia le dice al modelo
+
+fr Tout copier
+en Copy everything
+nl Alles kopiëren
+de Alles kopieren
+es Copiar todo
+
+fr Tout remettre comme au départ
+en Put everything back as at first
+nl Alles terugzetten zoals in het begin
+de Alles auf den Anfang zurücksetzen
+es Dejarlo todo como al principio
+
+fr Perlia garde sur le disque ce que le moteur a lu de ses consignes. Cela prend 512 Mo au plus, sans chiffrement, avec vos consignes, le nom du dossier ouvert, la liste des outils et les consignes des autres logiciels qui utilisent le moteur. Vos discussions n’y sont pas. « Jamais » efface tout.
+en Perlia keeps on the disk what the engine has read of its instructions. This takes 512 MB at most, without encryption, with your instructions, the name of the open folder, the list of tools and the instructions of the other programs that use the engine. Your chats are not in it. “Never” erases everything.
+nl Perlia bewaart op de schijf wat de motor van zijn instructies heeft gelezen. Dit neemt hoogstens 512 MB in, zonder versleuteling, met je aanwijzingen, de naam van de geopende map, de lijst met hulpmiddelen en de instructies van de andere programma’s die de motor gebruiken. Je gesprekken staan er niet in. ‘Nooit’ wist alles.
+de Perlia behält auf dem PC, was die Engine von ihren Anweisungen gelesen hat. Das belegt höchstens 512 MB, ohne Verschlüsselung, mit Ihren Anweisungen, dem Namen des geöffneten Ordners, der Liste der Werkzeuge und den Anweisungen der anderen Programme, die die Engine nutzen. Ihre Chats sind nicht darin. „Nie“ löscht alles.
+es Perlia conserva en el disco lo que el motor ha leído de sus instrucciones. Ocupa 512 MB como máximo, sin cifrar, con tus instrucciones, el nombre de la carpeta abierta, la lista de herramientas y las instrucciones de los demás programas que usan el motor. Tus conversaciones no están ahí. «Nunca» lo borra todo.
 
 fr Lecture à l’avance
 en Reading ahead

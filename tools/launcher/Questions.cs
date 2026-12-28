@@ -29,13 +29,21 @@ namespace Perlia
             "'choices':{'type':'array','items':{'type':'string'},'description':'Two to four short choices in plain words, the one you advise first.'}},'required':['question','choices']}}},'required':['questions']}}}]";
 
         // Without them, someone who asks for a small game gets a program for the terminal, then a script that installs tools.
-        static string AskRules(string folder)
+        static string QuestionRules
         {
-            return Lang.T("Quand on te demande de créer un jeu, un programme, un outil ou un site, appelle d’abord ask_user, une seule fois, avant d’écrire du code. " +
+            get
+            {
+                return
+            Lang.T("Quand on te demande de créer un jeu, un programme, un outil ou un site, appelle d’abord ask_user, une seule fois, avant d’écrire du code. " +
                           "Première question : où il s’en servira et avec quelle interface (page web, fenêtre, terminal). Un langage cité, comme « en Python », n’y répond pas : demande quand même. " +
                           "Ensuite, le genre ou le contenu, s’il ne l’a pas dit. Une fois qu’il a répondu, fais le travail sans autre question ; pour ce qu’il te laisse choisir, prends le premier choix que tu proposais. " +
-                          "Pour une explication, un texte, un dessin, une image, un calcul ou un changement dans ce qui existe déjà, réponds directement, sans ask_user.") + " " +
-                   Lang.T("Pour quelqu’un qui ne programme pas, le mieux est une page web dans un seul fichier .html : elle s’ouvre d’un double-clic, sans rien installer. Conseille-la en premier, même s’il cite un autre langage. " +
+                          "Pour une explication, un texte, un dessin, une image, un calcul ou un changement dans ce qui existe déjà, réponds directement, sans ask_user.");
+            }
+        }
+
+        static string ProgramRules(string folder)
+        {
+            return Lang.T("Pour quelqu’un qui ne programme pas, le mieux est une page web dans un seul fichier .html : elle s’ouvre d’un double-clic, sans rien installer. Conseille-la en premier, même s’il cite un autre langage. " +
                           "Un programme Python ne marche que si Python est installé sur son PC. Tu ne peux pas faire de .exe : s’il en veut un, dis-le et propose la page web, pas un script qui installe des outils.") +
                    (folder == null ? " " + Lang.T("Aucun dossier n’est ouvert : écris la page entière dans un seul bloc de code « html », sans run_python. L’utilisateur l’enregistre avec le bouton « Enregistrer la page » sous ta réponse, puis l’ouvre.") : "");
         }

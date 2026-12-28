@@ -544,6 +544,7 @@ namespace Perlia
             WireNews();
             LoadSettings();
             WireRemember();  // after the settings, which it saves when its switch turns
+            WireInstructions();
             ApplyTheme();
 
             foreach (var name in new[] { "Extensions", "Settings", "Help", "Log" })
@@ -893,6 +894,8 @@ namespace Perlia
             traySwitch.IsChecked = get("tray", "") == "on";
             Find<System.Windows.Controls.Primitives.ToggleButton>("RememberSwitch").IsChecked = get("remember", "") != "off";
             skillsOff.UnionWith(get("skillsoff", "").Split(',').Where(n => n.Length > 0));
+            habitsOff.UnionWith(get("habitsoff", "").Split(',').Where(n => n.Length > 0));
+            rulesStale = get("rulesstale", "") == "yes";
         }
 
         void SaveSettings()
@@ -912,7 +915,8 @@ namespace Perlia
                     "pictures=" + (picturesOn ? "on" : "off"), "pictureplace=" + picturePlace, "python=" + (pythonOn ? "on" : "off"),
                     "aloud=" + Value(aloudBox), "voice=" + Value(voiceBox), "speed=" + Value(speedBox),
                     "backstage=" + (backstageOpen ? "on" : "off"), "folded=" + FoldedSections,
-                    "tray=" + (traySwitch.IsChecked == true ? "on" : "off"), "traytold=" + (trayTold ? "yes" : "no"), "seen=" + newsSeen, "remember=" + (Remembers ? "on" : "off")
+                    "tray=" + (traySwitch.IsChecked == true ? "on" : "off"), "traytold=" + (trayTold ? "yes" : "no"), "seen=" + newsSeen, "remember=" + (Remembers ? "on" : "off"),
+                    "habitsoff=" + string.Join(",", habitsOff), "rulesstale=" + (rulesStale ? "yes" : "no")
                 });
             }
             catch (IOException) { }
@@ -1421,7 +1425,11 @@ namespace Perlia
             SaveSettings();
             var languages = LanguageFix();
             bool keep = Value(keepBox) == "on";
-            if (!keep) EraseRules();
+            if (!keep || rulesStale)
+            {
+                EraseRules();
+                if (rulesStale && !Directory.Exists(RulesPath)) { rulesStale = false; SaveSettings(); }
+            }
             // Effort and temperature are only defaults for other programs. The chat sends its own.
             var arguments = "serve \"" + model + "\" --port " + port + " --ctx " + Value(contextBox) + " --idle-sleep " + Value(sleepBox) +
                             " --effort " + Value(effortBox) + " --temp " + temperatureSlider.Value.ToString("0.0", Invariant) +
@@ -3388,15 +3396,6 @@ namespace Perlia
                 "Évitez tout de même les informations privées dans une discussion où la recherche est activée.\n\n" +
                 "En continuant, vous acceptez les conditions de Parallel : parallel.ai/customer-terms et parallel.ai/privacy-policy."),
                 "Perlia", MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) == MessageBoxResult.OK;
-        }
-
-        // The date is not here but next to each question, see Tell(): the engine keeps what it has read of the rules on the
-        // disk, and uses it again as long as they are the same.
-        string Rules(bool web, string folder, Extras extras)
-        {
-            return Lang.T("L’application note la date et l’heure de chaque question, celles de ce PC (UTC{0}). Elles sont exactes : la dernière note donne le moment présent. Si on te demande le jour ou l’heure, donne-les en une phrase, sans dire d’où ils viennent. Sinon, n’en parle que si c’est utile.", DateTime.Now.ToString("zzz", Invariant)) + " " + Honesty + " " + DrawingRules + " " + PictureRules(folder) + " " + PythonRules(folder) + " " + AskRules(folder) +
-                (folder != null ? " " + WorkRules(folder) : "") + (web ? (folder != null ? "\n\n" : " ") + WebRules() : "") + string.Concat(extras.Rules.Select(rule => "\n\n" + rule)) +
-                " " + RememberRules() + " " + Lang.T("Réponds dans la langue de la question.");
         }
 
         // Without it, the model fills a web page with customer reviews and guarantees of its own making, and does not say so.
