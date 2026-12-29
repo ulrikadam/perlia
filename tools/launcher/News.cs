@@ -24,6 +24,10 @@ namespace Perlia
 
         public static IEnumerable<News> All()
         {
+            yield return Of("0.15.0", "\uE7A7", Lang.T("Annuler ce qu’un programme a changé"),
+                            Lang.T("Avant chaque programme, Perlia copie le dossier ouvert. Il montre ensuite les fichiers créés, changés ou effacés, et « Annuler » les remet comme avant. Ce qui se passe hors du dossier ou sur Internet ne s’annule pas."), "Python");
+            yield return Of("0.15.0", "\uE943", Lang.T("Des sites en PHP qui marchent mieux"),
+                            Lang.T("Perlia dit au modèle ce qui manque au PHP de votre PC, et si son heure n’est pas la vôtre. Le modèle peut ainsi corriger sa page de lui-même."), "Python");
             yield return Of("0.14.0", "\uE7C4", Lang.T("Perlia se sert d’un navigateur"),
                             Lang.T("Activez-le dans Réglages, puis demandez par exemple « Va sur ce site et trouve l’article le moins cher ». Vous voyez tout ce qu’il fait. Il demande votre accord avant chaque nouveau site, et vous laisse toujours payer vous-même."), "Browser");
             yield return Of("0.14.0", "\uE8A7", Lang.T("Les pages web se montrent toutes seules"),

@@ -10080,3 +10080,27 @@ en (PHP counts the time in UTC{0}, and the user in UTC{1}. If the site shows or 
 nl (PHP rekent de tijd in UTC{0}, en de gebruiker in UTC{1}. Als de site een tijd toont of bewaart, stel dan nu de tijdzone in met date_default_timezone_set.)
 de (PHP rechnet die Zeit in UTC{0}, der Benutzer in UTC{1}. Wenn die Website eine Uhrzeit zeigt oder speichert, stelle jetzt ihre Zeitzone mit date_default_timezone_set ein.)
 es (PHP cuenta la hora en UTC{0}, y el usuario en UTC{1}. Si el sitio muestra o guarda una hora, ajusta ahora su zona horaria con date_default_timezone_set.)
+
+fr Annuler ce qu’un programme a changé
+en Undo what a program changed
+nl Ongedaan maken wat een programma heeft gewijzigd
+de Rückgängig machen, was ein Programm geändert hat
+es Deshacer lo que ha cambiado un programa
+
+fr Avant chaque programme, Perlia copie le dossier ouvert. Il montre ensuite les fichiers créés, changés ou effacés, et « Annuler » les remet comme avant. Ce qui se passe hors du dossier ou sur Internet ne s’annule pas.
+en Before each program, Perlia copies the open folder. It then shows the files that were created, changed or deleted, and “Undo” puts them back as they were. What happens outside the folder or on the Internet cannot be undone.
+nl Vóór elk programma kopieert Perlia de geopende map. Daarna toont het de aangemaakte, gewijzigde of verwijderde bestanden, en met ‘Ongedaan maken’ worden ze weer zoals ze waren. Wat buiten de map of op internet gebeurt, kan niet ongedaan worden gemaakt.
+de Vor jedem Programm kopiert Perlia den geöffneten Ordner. Danach zeigt es die erstellten, geänderten oder gelöschten Dateien, und „Rückgängig machen“ stellt sie wieder her. Was außerhalb des Ordners oder im Internet geschieht, lässt sich nicht rückgängig machen.
+es Antes de cada programa, Perlia copia la carpeta abierta. Después muestra los archivos creados, cambiados o borrados, y «Deshacer» los deja como estaban. Lo que ocurre fuera de la carpeta o en Internet no se puede deshacer.
+
+fr Des sites en PHP qui marchent mieux
+en PHP sites that work better
+nl PHP-sites die beter werken
+de PHP-Websites, die besser funktionieren
+es Sitios en PHP que funcionan mejor
+
+fr Perlia dit au modèle ce qui manque au PHP de votre PC, et si son heure n’est pas la vôtre. Le modèle peut ainsi corriger sa page de lui-même.
+en Perlia tells the model what the PHP on your PC lacks, and whether its time differs from yours. The model can then correct its page by itself.
+nl Perlia vertelt het model wat er ontbreekt aan de PHP op je pc, en of de tijd ervan afwijkt van die van jou. Zo kan het model zijn pagina zelf verbeteren.
+de Perlia sagt dem Modell, was dem PHP auf Ihrem PC fehlt und ob dessen Uhrzeit von Ihrer abweicht. So kann das Modell seine Seite selbst korrigieren.
+es Perlia le dice al modelo qué le falta al PHP de tu PC y si su hora no es la tuya. Así el modelo puede corregir su página por sí mismo.
