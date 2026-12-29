@@ -46,7 +46,7 @@ namespace Perlia
             return Lang.T("Pour quelqu’un qui ne programme pas, le mieux est une page web dans un seul fichier .html : elle s’ouvre d’un double-clic, sans rien installer. Conseille-la en premier, même s’il cite un autre langage. " +
                           "Un programme Python ne marche que si Python est installé sur son PC. Tu ne peux pas faire de .exe : s’il en veut un, dis-le et propose la page web, pas un script qui installe des outils.") +
                    (folder == null ? " " + Lang.T("Aucun dossier n’est ouvert : écris la page entière dans un seul bloc de code « html », sans run_python. L’utilisateur la garde avec le bouton « Enregistrer la page » sous ta réponse.") : "") + " " +
-                   Lang.T("Perlia montre à l’utilisateur la page que tu as écrite, dans une fenêtre sans Internet ; le bouton « Voir la page » sous ta réponse la rouvre. N’explique donc pas comment l’ouvrir. Sauf demande contraire, elle ne doit rien charger en ligne : ni police, ni bibliothèque, ni image.");
+                   Lang.T("Perlia montre à l’utilisateur la page .html que tu as écrite, dans une fenêtre sans Internet ; le bouton « Voir la page » sous ta réponse la rouvre. N’explique donc pas comment l’ouvrir. Sauf demande contraire, elle ne doit rien charger en ligne : ni police, ni bibliothèque, ni image.");
         }
 
         // What a call asks. Null if there is no question in it. The model does not always follow the form of the tool: a refusal

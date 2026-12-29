@@ -38,9 +38,11 @@ Filmé sur une Radeon RX 7800 XT 16 Go, sans accélération de l’image.
 
 ### Lui confier un dossier
 
-Le modèle range, renomme, corrige et crée des fichiers, Word et Excel compris. **Il montre chaque changement et attend votre accord.** Tout changement peut être annulé. Il ne peut pas supprimer un fichier.
+Le modèle range, renomme, corrige et crée des fichiers, Word et Excel compris. **Il montre chaque changement et attend votre accord.** Tout changement qu’il fait ainsi peut être annulé.
 
 **Il demande avant de créer.** « Crée-moi un petit jeu » laisse beaucoup de choix ouverts : Perlia vous demande où vous y jouerez et ce que vous voulez, et vous cliquez sur vos réponses. Une page web s’ouvre ensuite d’elle-même dans une fenêtre, sans Internet, et s’enregistre d’un clic. Il n’y a rien à installer.
+
+**Il lance et essaie ce qu’il écrit.** PHP, Node, npm, git, Python : le modèle lance ces programmes dans votre dossier, lit les erreurs et corrige. Un site en PHP s’ouvre dans sa propre fenêtre. **Perlia vous montre chaque commande et attend votre accord**, ou vous l’autorisez pour toute la discussion. Ce qui peut effacer des fichiers ou changer Windows est signalé et redemandé. Ces programmes ont les mêmes droits que vous sur le PC, et Perlia ne peut pas annuler ce qu’ils changent : lisez avant d’accepter.
 
 **Les pages web qu’il écrit sont essayées.** Après votre accord, Perlia ouvre la page dans un navigateur caché, sans Internet, clique sur les boutons et appuie sur les touches. Le modèle reçoit les erreurs trouvées et peut proposer une correction. Cet essai se désactive dans Réglages.
 
@@ -53,7 +55,7 @@ Le modèle range, renomme, corrige et crée des fichiers, Word et Excel compris.
 
 Joignez un classeur Excel ou un fichier CSV et posez votre question. Au lieu de calculer de tête, le modèle écrit un petit programme Python, le lance et répond avec un graphique si vous en voulez un. Dans un dossier ouvert, il peut aussi renommer des photos d’après leur date, réunir plusieurs classeurs ou faire un PDF.
 
-**Ces programmes tournent dans une boîte fermée de Windows**, sans Internet et sans accès à vos fichiers. Ils travaillent sur des copies, et vous voyez les changements avant de les accepter. Python se télécharge une seule fois (53 Mo) si vous l’activez dans Réglages.
+Un simple calcul se lance sans question. **Pour le reste, Perlia vous montre le programme et attend votre accord.** Si vous préférez, un réglage enferme les calculs dans une boîte de Windows, sans Internet et sur des copies de vos fichiers. Python se télécharge une seule fois (53 Mo) si vous l’activez dans Réglages.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/perlia-calcul-fr-dark.png">
@@ -175,13 +177,13 @@ Perlia garde sur le disque les consignes que le moteur a déjà lues. À partir 
 
 ## Vos données
 
-- **Sur le PC.** Le modèle est téléchargé une seule fois, depuis Hugging Face, comme ceux de la dictée, de la voix naturelle et des images si vous les utilisez. Python vient de python.org et de pypi.org si vous activez les calculs. Ensuite, sans la recherche web, le navigateur ni une connexion MCP, vos discussions ne quittent pas le PC.
+- **Sur le PC.** Le modèle est téléchargé une seule fois, depuis Hugging Face, comme ceux de la dictée, de la voix naturelle et des images si vous les utilisez. Python vient de python.org et de pypi.org si vous activez les calculs. Ensuite, sans la recherche web, le navigateur, une connexion MCP ni un programme que vous autorisez, vos discussions ne quittent pas le PC.
 - **Nouvelle version.** À son ouverture, Perlia demande seulement à GitHub s’il en existe une, ce qui se désactive dans Réglages. Comme tout site, GitHub voit alors votre adresse Internet.
 - **Recherche web.** Si vous l’activez, les mots cherchés et les adresses lues partent vers le service Parallel (parallel.ai) et s’affichent au-dessus de la réponse.
 - **Connexions MCP.** Une connexion reçoit ce que la fenêtre vous montre avant votre accord, ou au-dessus de la réponse en mode automatique. Si c’est un programme, il a les mêmes droits que vous sur le PC.
 - **Navigateur.** Si vous l’activez, les sites ouverts reçoivent ce que le modèle y écrit, comme si vous l’écriviez vous-même. La fenêtre à part garde ses cookies sur ce PC, et un bouton les efface. Votre propre Chrome n’est connecté que si vous le demandez dans Réglages ; cette connexion donne alors accès à tout ce Chrome, même si Perlia n’y utilise qu’un onglet.
 - **Services Google.** Le modèle lit vos mails et vos fichiers sur ce PC. Google voit seulement les demandes, comme une recherche dans vos mails. La clé d’accès est gardée chiffrée sur le PC, et « Se déconnecter » l’efface.
-- **Programmes du modèle.** Ils tournent à part, sans Internet, et ne reçoivent que les documents joints et une copie du dossier ouvert. Les copies s’effacent à la fin de la réponse.
+- **Programmes du modèle.** Ils ont les mêmes droits que vous sur le PC, et Internet. Perlia les montre avant de les lancer, sauf un simple calcul. Réglages, « Programmes », permet de les garder dans une boîte fermée, sans Internet et sur des copies. Ceux du modèle sans barrière y restent toujours.
 - **Vos discussions** sont gardées sans chiffrement dans `%LOCALAPPDATA%\perlia`.
 - **Ce que Perlia retient pour vous** est une liste de phrases, gardée dans le même dossier, sans chiffrement non plus. Le modèle la reçoit avec vos questions. Un mot peut en partir avec une recherche web si la question en a besoin, comme votre ville pour la météo.
 - **Vos consignes** sont un fichier texte du même dossier, sans chiffrement. Le modèle les reçoit avec chaque question. N’y mettez pas de mot de passe.

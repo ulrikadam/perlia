@@ -301,7 +301,7 @@ namespace Perlia
     // Python itself, in a folder of its own, that no other program uses.
     static class Python
     {
-        const string Version = "3.14.11-1";  // the last number changes with the libraries and with Python.py
+        const string Version = "3.14.11-1";  // the last number changes with the libraries and with what Python.py does in the box
 
         // From python.org and from the Python Package Index. These versions were tried together.
         static readonly ModelDownload.Item[] files = @"
@@ -522,6 +522,18 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
             return Cage.Run(home, Place, "run", seconds, mega, cancel);
         }
 
+        // The same outside of the box, in "folder" or among the copies. Python.py comes from this Perlia: the one next to Python may be older.
+        public PythonRun RunFree(string home, string program, string folder, bool harmless, int seconds, CancellationToken cancel)
+        {
+            Directory.CreateDirectory(Full(Own));
+            File.WriteAllText(Full(Own + "/program.py"), program, new UTF8Encoding(false));
+            using (var from = Assembly.GetExecutingAssembly().GetManifestResourceStream("Python.py"))
+            using (var to = File.Create(Full(Own + "/perlia.py"))) from.CopyTo(to);
+            var settings = new Dictionary<string, string> { { "PERLIA_OWN", Full(Own) }, { "PERLIA_LANGUAGE", Lang.Code }, { "MPLBACKEND", "module://perlia" }, { "MPLCONFIGDIR", Path.Combine(home, "charts") } };
+            if (harmless) settings["PERLIA_ALONE"] = "1";
+            return new Running(Path.Combine(home, "python.exe"), "-I -B -X utf8 \"" + Full(Own + "/perlia.py") + "\"", folder ?? Place, settings).Wait(seconds, cancel);
+        }
+
         // Without following a link out of the folder, although a program of the box cannot make one.
         Dictionary<string, FileInfo> Files()
         {
@@ -653,7 +665,7 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
                 else if (Python.Ready(PythonPlace)) RemovePython();
                 else if (Python.Begun(PythonPlace) || MessageBox.Show(window,
                     Lang.T("Activer les calculs avec Python ?\n\nLe modèle écrit alors de petits programmes au lieu de calculer de tête : il sait ainsi analyser un tableau, tracer un graphique ou traiter beaucoup de fichiers. Il faut d’abord télécharger Python et ses outils, une seule fois : {0}, depuis python.org et pypi.org.\n\n" +
-                           "Ces programmes tournent dans une boîte fermée de Windows : sans Internet, et sans accès à vos fichiers. Ils travaillent sur des copies, et rien ne change dans vos dossiers sans votre accord.", ModelDownload.Size(Python.Size)),
+                           "Ces programmes tournent sur ce PC avec les mêmes droits que vous. Perlia vous les montre et attend votre accord avant de les lancer, sauf pour un simple calcul. Vous pouvez aussi les garder dans une boîte fermée, dans Réglages, « Programmes ».", ModelDownload.Size(Python.Size)),
                     "Perlia", MessageBoxButton.OKCancel, MessageBoxImage.Information) == MessageBoxResult.OK) DownloadPython();
             };
             Task.Run(() => Python.Clean(PythonPlace));
@@ -716,6 +728,10 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
                             : begun ? Lang.T("Téléchargement en pause. Il reprendra où il en était.")
                                     : Lang.T("Le modèle écrit un petit programme et le lance, au lieu de calculer de tête. Il sait ainsi analyser un tableau, tracer un graphique ou traiter beaucoup de fichiers. Il faut télécharger {0}, une seule fois.", ModelDownload.Size(Python.Size));
             pythonButton.IsEnabled = !pythonInstalling;
+            Find<TextBlock>("RunNote").Text = unguarded ? Lang.T("Le modèle sans barrière est choisi : ses programmes tournent dans la boîte fermée.")
+                                            : Runs ? Lang.T("Avec les mêmes droits que vous et Internet. Perlia montre chaque programme et attend votre accord avant de le lancer, sauf un simple calcul. Une erreur peut effacer des fichiers : lisez avant d’accepter.")
+                                                   : Lang.T("Sans Internet et sur des copies : rien ne change dans vos dossiers sans votre accord. Ni commandes, ni PHP, ni Node.");
+            runBox.IsEnabled = !unguarded;
             pythonButton.Content = now != null ? Lang.T("Arrêter") : pythonInstalling ? Lang.T("Installation…") : ready ? Lang.T("Supprimer Python") : begun ? Lang.T("Reprendre") : Lang.T("Télécharger");
             System.Windows.Automation.AutomationProperties.SetName(pythonButton, Lang.T("Calculs avec Python") + " : " + pythonButton.Content);
         }
@@ -725,11 +741,12 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
         // What the model is told about programs.
         string PythonRules(string folder)
         {
-            if (!Computes) return Lang.T("Si on te demande un long calcul, l’analyse d’un gros tableau ou un travail sur beaucoup de fichiers, dis que Perlia sait le faire avec Python, à télécharger dans Réglages, « Calculs ». Sinon, n’en parle pas.");
+            if (!Computes) return Lang.T("Si on te demande un long calcul, l’analyse d’un gros tableau ou un travail sur beaucoup de fichiers, dis que Perlia sait le faire avec Python, à télécharger dans Réglages, « Programmes ». Sinon, n’en parle pas.");
             return Lang.T("Tu peux lancer un programme Python avec run_python. Sers-t’en dès qu’il faut calculer, même un seul nombre, compter, même des lettres, comparer des dates, analyser des données, tracer un graphique ou traiter des fichiers. Ne donne jamais un résultat calculé de tête : il serait souvent faux. Pour le reste, réponds directement. " +
                           "Si le programme échoue, corrige-le et relance-le. Pour montrer un graphique à l’utilisateur, trace-le avec matplotlib, dans ses couleurs et sa taille par défaut, et finis par plt.show(). N’utilise pas de SVG pour cela. " +
                           "Donne ensuite le résultat en langage simple, sans recopier le programme ni en parler, sauf si on te le demande. N’affirme que ce que le programme a montré : d’une liste coupée, ne déduis aucun nombre. Écris les formules en texte simple, sans LaTeX.") + " " +
-                   (folder == null ? Lang.T("Les documents joints à la discussion sont dans le dossier où le programme démarre, entiers et sous leur nom. Il n’y a rien d’autre : pour travailler sur des fichiers du PC, l’utilisateur doit les joindre avec le bouton « Document », ou ouvrir leur dossier avec le bouton « Dossier ». S’ils manquent, dis-le-lui sans lancer de programme. Un fichier que le programme écrit est proposé à l’utilisateur, qui peut l’enregistrer où il veut.")
+                   (folder != null && Runs ? Lang.T("Le programme démarre dans le dossier de travail lui-même, sans copie : ce qu’il y écrit, change ou efface l’est pour de bon. L’utilisateur voit le programme et l’autorise avant qu’il démarre : appelle donc directement l’outil. N’efface et n’écrase rien sans qu’on te l’ait demandé.")
+                  : folder == null ? Lang.T("Les documents joints à la discussion sont dans le dossier où le programme démarre, entiers et sous leur nom. Il n’y a rien d’autre : pour travailler sur des fichiers du PC, l’utilisateur doit les joindre avec le bouton « Document », ou ouvrir leur dossier avec le bouton « Dossier ». S’ils manquent, dis-le-lui sans lancer de programme. Un fichier que le programme écrit est proposé à l’utilisateur, qui peut l’enregistrer où il veut.")
                                    : Lang.T("Le programme démarre dans une copie du dossier de travail. Ce qu’il y crée, change ou renomme est ensuite proposé à l’utilisateur, qui l’autorise ou le refuse. C’est le bon moyen pour beaucoup de fichiers à la fois, pour une image ou un PDF, et pour essayer un programme. Il ne peut rien supprimer."));
         }
 
@@ -784,8 +801,11 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
         {
             var program = Regex.Replace((Get(arguments, "code") as string ?? "").Replace("\r\n", "\n"), @"^\s*```\w*\n|\n```\s*$", "");
             if (program.Trim().Length == 0) return Lang.T("Donne le programme entier dans « code ».");
+            bool unbound = Runs;
             var named = (Get(arguments, "files") as IList ?? new object[0]).OfType<string>().Where(f => f.Trim().Length > 0).ToList();
-            Record(chat, "python");
+            bool harmless = unbound && Harmless(program);
+            if (unbound && !harmless && !await Agree(chat, trail, done, Lang.T("Le modèle demande votre accord pour lancer un programme Python"), program, Get(arguments, "purpose"), work == null ? null : work.Root, RiskyProgram.IsMatch(program), wait, cancel)) return RunRefused;
+            Record(chat, unbound ? "run" : "python");
             wait(Lang.T("Programme Python en cours…"));
             var supplies = Supplies(chat, done);
             var told = new StringBuilder();
@@ -796,20 +816,29 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
             var gone = new List<string>();
             List<Bench.Made> made;
             List<KeyValuePair<string, byte[]>> shown;
+            Dictionary<string, KeyValuePair<long, DateTime>> before = null, after = null;
+            int limit = unbound && !harmless ? RunSeconds : PythonSeconds;
             try
             {
                 var running = Task.Run(() =>
                 {
                     int online = 0;
                     var files = supplies;
+                    if (bench == null) bench = new Bench(PythonPlace);
+                    if (unbound && work != null)
+                    {
+                        before = Stamps(work.Root);
+                        var ran = bench.RunFree(Python.Home(PythonPlace), program, work.Root, harmless, limit, cancel);
+                        after = Stamps(work.Root);
+                        return ran;
+                    }
                     if (work != null)
                     {
                         var own = work.Choose(named, MostLent, MostLentFiles, out online, cancel);
                         files = own.Concat(supplies.Where(s => !own.Any(o => o.Key.Equals(s.Key, StringComparison.OrdinalIgnoreCase)))).ToList();
                     }
-                    if (bench == null) bench = new Bench(PythonPlace);
                     var missed = bench.Lend(files, work != null, cancel);
-                    var result = bench.Run(Python.Home(PythonPlace), program, PythonSeconds, memory, cancel);
+                    var result = unbound ? bench.RunFree(Python.Home(PythonPlace), program, null, harmless, limit, cancel) : bench.Run(Python.Home(PythonPlace), program, limit, memory, cancel);
                     if (missed.Count > 0) told.Append(Lang.T("(Fichiers qui n’ont pas pu être copiés, peut-être ouverts dans un autre programme : {0})", Listed(missed))).Append('\n');
                     if (online > 0) told.Append(Lang.T("(Fichiers gardés en ligne par OneDrive, non copiés : {0}. Nomme dans « files » ceux dont tu as besoin.)", online)).Append('\n');
                     if (result.Code != 0 && files.Count > 0) told.Append(Lang.T("(Fichiers à la disposition du programme : {0})", Listed(files.Select(f => f.Key).ToList()))).Append('\n');
@@ -819,7 +848,7 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
                 while (await Task.WhenAny(running, Task.Delay(1000)) != running) wait(Lang.T("Programme Python en cours… ({0} s)", (int)clock.Elapsed.TotalSeconds));
                 run = await running;
                 shown = await Task.Run(() => bench.Shown());
-                made = await Task.Run(() => bench.Look(gone));
+                made = unbound && work != null ? new List<Bench.Made>() : await Task.Run(() => bench.Look(gone));
             }
             catch (PythonProblem problem)
             {
@@ -829,11 +858,12 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
                 return Lang.T("Échec : {0}. N’insiste pas : dis-le à l’utilisateur.", problem.Message);
             }
             catch (FileProblem problem) { return Lang.T("Échec : {0}.", problem.Message); }  // the model may name other files
+            catch (System.ComponentModel.Win32Exception problem) { return Lang.T("Échec : {0}.", problem.Message.TrimEnd('.')); }
             catch (IOException problem) { return Lang.T("Échec : {0}.", problem.Message.TrimEnd('.')); }
             catch (UnauthorizedAccessException problem) { return Lang.T("Échec : {0}.", problem.Message.TrimEnd('.')); }
 
             bool follow = chat == current && AtEnd();
-            var fault = run.Stopped == "time" ? Lang.T("arrêté : il durait plus de {0} secondes", PythonSeconds) : run.Stopped == "text" ? Lang.T("arrêté : il écrivait sans fin")
+            var fault = run.Stopped == "time" ? Lang.T("arrêté : il durait plus de {0} secondes", limit) : run.Stopped == "text" ? Lang.T("arrêté : il écrivait sans fin")
                       : run.Stopped == "files" ? Lang.T("arrêté : ses fichiers étaient trop gros") : run.Code != 0 ? Lang.T("erreur") : null;
             var step = new Dictionary<string, object>
             {
@@ -855,7 +885,12 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
                 AddWork(chat, trail, picture);
             }
             if (shown.Count > 0) told.Append(Lang.T("(Images montrées à l’utilisateur au-dessus de ta réponse : {0}. Tu ne les vois pas.)", shown.Count)).Append('\n');
-            if (work != null) await Offer(chat, work, made, gone, trail, done, told, wait, cancel);
+            if (unbound && work != null)
+            {
+                work.Clear();
+                TellChanges(chat, work.Root, before, after, trail, done, told);
+            }
+            else if (work != null) await Offer(chat, work, made, gone, trail, done, told, wait, cancel);
             else Give(chat, made, trail, done, told);
             if (follow) chatScroll.ScrollToEnd();
             return told.ToString().TrimEnd();
@@ -933,7 +968,8 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
             var line = new WrapPanel();
             AddStep(line, (string)step["shown"]);
             var details = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 0, 10) };
-            var see = AddAction(line, Lang.T("Voir le programme"), Lang.T("Voir le programme Python et ce qu’il a écrit"));
+            bool command = Equals(Get(step, "command"), true);
+            var see = AddAction(line, command ? Lang.T("Voir le détail") : Lang.T("Voir le programme"), command ? Lang.T("Voir la commande et ce qu’elle a écrit") : Lang.T("Voir le programme Python et ce qu’il a écrit"));
             see.Style = (Style)window.FindResource("Quiet");  // it works during the answer too
             see.Padding = new Thickness(8, 0, 8, 2);
             see.Margin = new Thickness(4, 0, 0, 6);
@@ -942,7 +978,7 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
             {
                 bool open = details.Visibility == Visibility.Visible;
                 details.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
-                see.Content = open ? Lang.T("Voir le programme") : Lang.T("Cacher le programme");
+                see.Content = command ? (open ? Lang.T("Voir le détail") : Lang.T("Cacher le détail")) : open ? Lang.T("Voir le programme") : Lang.T("Cacher le programme");
                 if (details.Children.Count > 0) return;
                 details.Children.Add(Excerpt(lines((string)step["code"]), true));
                 var output = Get(step, "output") as string ?? "";
@@ -952,6 +988,7 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
                 details.Children.Add(title);
                 details.Children.Add(Excerpt(lines(output), true));
             };
+            if (Get(step, "served") is string) AddStop(line, (string)Get(step, "served"));
             trail.Children.Add(line);
             trail.Children.Add(details);
         }
@@ -1021,6 +1058,7 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
         static string Retold(Dictionary<string, object> message)
         {
             var step = Work(message).LastOrDefault(s => Get(s, "code") is string && !s.ContainsKey("failed"));
+            if (step != null && Equals(Get(step, "command"), true)) return Lang.T("(Note de l’application, pour mémoire. Commande lancée avec run_command pendant cette réponse : {0})", Cut((string)step["code"], 2000));
             return step == null || ((string)step["code"]).Length > 6000 ? "" : Lang.T("(Note de l’application, pour mémoire. Programme lancé avec run_python pendant cette réponse :\n{0}\n)", step["code"]);
         }
 

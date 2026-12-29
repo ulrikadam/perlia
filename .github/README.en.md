@@ -38,9 +38,11 @@ Recorded on a Radeon RX 7800 XT 16 GB, not sped up.
 
 ### Give it a folder
 
-The model tidies, renames, corrects and creates files, including Word and Excel. **It shows every change and waits for your approval.** Any change can be undone. It cannot delete a file.
+The model tidies, renames, corrects and creates files, including Word and Excel. **It shows every change and waits for your approval.** Any change it makes this way can be undone.
 
 **It asks before it creates.** “Make me a small game” leaves many choices open: Perlia asks you where you will play it and what you want, and you click on your answers. A web page then opens by itself in a window, without Internet, and is saved with one click. There is nothing to install.
+
+**It runs and tries what it writes.** PHP, Node, npm, git, Python: the model runs these programs in your folder, reads the errors and fixes them. A site in PHP opens in its own window. **Perlia shows you each command and waits for your approval**, or you allow them for the whole chat. What can delete files or change Windows is pointed out and asked again. These programs have the same rights as you on the PC, and Perlia cannot undo what they change: read before you accept.
 
 **The web pages it writes are tried out.** After your approval, Perlia opens the page in a hidden browser, without Internet, clicks the buttons and presses the keys. The model gets the errors found and can suggest a fix. You can turn this off in Settings.
 
@@ -53,7 +55,7 @@ The model tidies, renames, corrects and creates files, including Word and Excel.
 
 Attach an Excel workbook or a CSV file and ask your question. Instead of calculating in its head, the model writes a small Python program, runs it, and answers with a chart if you want one. In an open folder, it can also rename photos after their date, combine several workbooks or make a PDF.
 
-**These programs run in a closed box of Windows**, without Internet and without access to your files. They work on copies, and you see the changes before you accept them. Python is downloaded once (53 MB) if you turn it on in Settings.
+A simple calculation runs without a question. **For the rest, Perlia shows you the program and waits for your approval.** If you prefer, a setting keeps the calculations in a closed box of Windows, without Internet and on copies of your files. Python is downloaded once (53 MB) if you turn it on in Settings.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../assets/perlia-calculation-en-dark.png">
@@ -175,13 +177,13 @@ Perlia keeps on the disk the instructions that the engine has already read. From
 
 ## Your data
 
-- **On the PC.** The model is downloaded once, from Hugging Face, and so are the dictation, natural voice and image models if you use them. Python comes from python.org and pypi.org if you turn on calculations. After that, without web search, the browser or an MCP connection, your chats do not leave the PC.
+- **On the PC.** The model is downloaded once, from Hugging Face, and so are the dictation, natural voice and image models if you use them. Python comes from python.org and pypi.org if you turn on calculations. After that, without web search, the browser, an MCP connection or a program that you allow, your chats do not leave the PC.
 - **New versions.** When it opens, Perlia only asks GitHub whether there is one, which you can turn off in Settings. Like any website, GitHub then sees your Internet address.
 - **Web search.** If you turn it on, the words searched for and the addresses read go to the Parallel service (parallel.ai) and are shown above the answer.
 - **MCP connections.** A connection receives what the window shows you before you approve, or above the answer in automatic mode. If it is a program, it has the same rights as you on the PC.
 - **Browser.** If you turn it on, the sites opened receive what the model writes in them, as if you had written it. The separate window keeps its cookies on this PC, and a button erases them. Your own Chrome is only connected if you ask for it in Settings; this connection then gives access to that whole Chrome, even though Perlia uses only one tab in it.
 - **Google services.** The model reads your emails and files on this PC. Google only sees the requests, such as a search in your emails. The access key is kept encrypted on the PC, and “Sign out” deletes it.
-- **Programs of the model.** They run separately, without Internet, and only receive the attached documents and a copy of the open folder. The copies are erased at the end of the answer.
+- **Programs of the model.** They have the same rights as you on the PC, and the Internet. Perlia shows them before running them, except a simple calculation. Settings, “Programs”, can keep them in a closed box, without Internet and on copies. Those of the model without guardrails always stay there.
 - **Your chats** are kept unencrypted in `%LOCALAPPDATA%\perlia`.
 - **What Perlia remembers for you** is a list of sentences, kept in the same folder and unencrypted too. The model receives it with your questions. A word of it may leave with a web search if the question needs it, such as your town for the weather.
 - **Your instructions** are a text file in the same folder, unencrypted. The model receives them with each question. Do not put a password in them.

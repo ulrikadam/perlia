@@ -1,11 +1,12 @@
-# Starts the program that the model wrote, inside the closed box of Python.cs, and keeps what it shows: charts and pictures.
+# Starts the program that the model wrote, inside the closed box of Python.cs or without it, and keeps what it shows: charts and pictures.
 # matplotlib loads this file too, as its backend. Python.cs installs it under the name perlia.py.
 import os
 import sys
 
 NAME = "program.py"
 HERE = os.getcwd()
-SHOWN = os.path.join(HERE, ".tmp", "shown")
+OWN = os.environ.get("PERLIA_OWN") or os.path.join(HERE, ".tmp")  # the first one outside of the box, where HERE is the folder of the user
+SHOWN = os.path.join(OWN, "shown")
 MOST = 8  # shown by one program
 # For the names of the months and of the days, in the charts too. pandas garbles them with a UTF-8 locale.
 LANGUAGES = {"fr": "French_France.1252", "nl": "Dutch_Netherlands.1252", "de": "German_Germany.1252", "es": "Spanish_Spain.1252"}
@@ -165,9 +166,10 @@ def run():
     import types
 
     sys.stdout.reconfigure(line_buffering=True, errors="replace")
-    sys.path.append(HERE)
+    if not os.environ.get("PERLIA_ALONE"):  # what runs without a question takes no module from the folder
+        sys.path.append(HERE)
     sys.argv = [NAME]
-    with open(os.path.join(HERE, ".tmp", NAME), encoding="utf-8") as file:
+    with open(os.path.join(OWN, NAME), encoding="utf-8") as file:
         source = file.read()
     main = types.ModuleType("__main__")
     main.__file__ = NAME

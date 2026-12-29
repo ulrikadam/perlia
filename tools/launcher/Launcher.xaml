@@ -978,7 +978,7 @@
             <RadioButton x:Name="InstructionsTab" Content="Consignes" Tag="&#xE70F;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="VoiceTab" Content="Voix" Tag="&#xE767;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="PicturesTab" Content="Images" Tag="&#xEB9F;" Style="{StaticResource Topic}"/>
-            <RadioButton x:Name="PythonTab" Content="Calculs" Tag="&#xE8EF;" Style="{StaticResource Topic}"/>
+            <RadioButton x:Name="PythonTab" Content="Programmes" Tag="&#xE8EF;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="BrowserTab" Content="Navigateur" Tag="&#xE7C4;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="EngineTab" Content="Moteur" Tag="&#xE950;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="ProgramsTab" Content="Autres logiciels" Tag="&#xE71B;" Style="{StaticResource Topic}"/>
@@ -1257,9 +1257,22 @@
           </Border>
         </StackPanel>
         <StackPanel Visibility="{Binding IsChecked, ElementName=PythonTab, Converter={StaticResource Shown}}">
-          <TextBlock Text="Les programmes du modèle tournent dans une boîte fermée de Windows : sans Internet, et sans accès à vos fichiers. Ils travaillent sur des copies, et rien ne change dans vos dossiers sans votre accord." Style="{StaticResource Hint}"/>
+          <TextBlock Text="Le modèle peut lancer des programmes sur ce PC : calculs, commandes, PHP, Node…" Style="{StaticResource Hint}"/>
           <Border Style="{StaticResource Card}">
           <StackPanel>
+            <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="RunBox" AutomationProperties.Name="Où ils tournent"/></Grid>
+              <StackPanel>
+                <Grid HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock x:Name="RunTitle" Text="Où ils tournent" Style="{StaticResource Name}"/>
+                  <ToggleButton x:Name="RunMore" Grid.Column="1" Style="{StaticResource More}" ToolTip="En savoir plus" AutomationProperties.LabeledBy="{Binding ElementName=RunTitle}"/>
+                </Grid>
+                <TextBlock x:Name="RunNote" Style="{StaticResource Hint}"/>
+                <TextBlock Text="Dans la boîte fermée de Windows, seuls les calculs avec Python marchent : sans Internet, sur des copies de vos fichiers, et sans demander avant chaque lancement. Les programmes du modèle sans barrière y restent toujours." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=RunMore, Converter={StaticResource Shown}}"/>
+              </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
             <DockPanel Style="{StaticResource Row}">
               <Button x:Name="PythonButton" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center"/>
               <StackPanel>

@@ -128,7 +128,7 @@ namespace Perlia
             yield return new Told { Title = Lang.T("Rien d’inventé"), About = Lang.T("Ni faux avis, ni faux chiffres, ni fausses garanties dans un texte qui va servir."), Text = Honesty };
             yield return new Told { Title = Lang.T("Dessins"), About = Lang.T("Pour les logos, les icônes et les schémas, que Perlia montre en image."), Text = DrawingRules, Habit = "drawings" };
             yield return new Told { Title = Lang.T("Images"), About = Lang.T("Selon ce qui est activé dans Réglages, « Images »."), Text = PictureRules(folder) };
-            yield return new Told { Title = Lang.T("Calculs"), About = Lang.T("Selon ce qui est activé dans Réglages, « Calculs »."), Text = PythonRules(folder) };
+            yield return new Told { Title = Lang.T("Lancer des programmes"), About = Lang.T("Selon ce qui est activé dans Réglages, « Programmes »."), Text = PythonRules(folder) + (Runs ? "\n\n" + CommandRules(folder) : "") };
             yield return new Told { Title = Lang.T("Questions avant de commencer"), About = Lang.T("Pour un jeu, un programme ou un site, le modèle demande d’abord ce que vous voulez."), Text = QuestionRules, Habit = "questions" };
             yield return new Told { Title = Lang.T("Programmes et pages web"), About = Lang.T("Le modèle conseille une page web, qui s’ouvre sans rien installer."), Text = ProgramRules(folder), Habit = "programs" };
             if (folder != null) yield return new Told { Title = Lang.T("Dossier ouvert"), About = Lang.T("Comment lire vos fichiers et vous demander votre accord avant de les changer."), Text = WorkRules(folder) };

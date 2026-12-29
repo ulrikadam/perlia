@@ -137,7 +137,8 @@ namespace Perlia
             if (web) tools.AddRange(((IList)json.DeserializeObject(WebTools)).Cast<object>());
             if (folder != null) tools.AddRange(((IList)json.DeserializeObject(FolderTools)).Cast<object>());
             if (Paints || Retouches) tools.AddRange(((IList)json.DeserializeObject(PictureTools)).Cast<object>());
-            if (Computes) tools.AddRange(((IList)json.DeserializeObject(PythonTool)).Cast<object>());
+            if (Computes) tools.AddRange(((IList)json.DeserializeObject(Runs ? FreePythonTool : PythonTool)).Cast<object>());
+            if (Runs) tools.AddRange(((IList)json.DeserializeObject(CommandTool)).Cast<object>());
             if (Browses) tools.AddRange(((IList)json.DeserializeObject(BrowserTools)).Cast<object>());
             tools.AddRange(extras.Tools);
             return tools;

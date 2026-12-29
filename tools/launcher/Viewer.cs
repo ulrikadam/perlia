@@ -1,6 +1,7 @@
 // Shows the user the page that the model has just written, in a window of Chrome or Edge of its own. Nobody has read this page
 // yet, and it opens by itself: it gets no Internet, no file outside its folder and none of the user's accounts, so that
 // whatever a document or a web site made the model write in it goes nowhere. "Ouvrir avec Internet" is a click of the user.
+// A site that needs a program (Programs.cs) is another matter: the user has agreed to its launch, and it gets the Internet too.
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -24,6 +25,7 @@ namespace Perlia
         public Action Ended;           // the user has closed it
         public Action<string> Wanted;  // a site that the page asked for, in vain
 
+        public bool Online { get; private set; }  // for a site of this PC, and not for pages alone
         readonly Remote remote = new Remote();
         readonly Job job = new Job();
         Process process;
@@ -31,9 +33,9 @@ namespace Perlia
         int over;
 
         // Its profile keeps what the pages keep, such as the best score of a game.
-        public static async Task<Viewer> Start(string program, string profile, Rect place)
+        public static async Task<Viewer> Start(string program, string profile, Rect place, bool online)
         {
-            var viewer = new Viewer();
+            var viewer = new Viewer { Online = online };
             try
             {
                 Directory.CreateDirectory(Path.Combine(profile, "Default"));
@@ -42,7 +44,7 @@ namespace Perlia
                 if (!File.Exists(choices)) File.WriteAllText(choices, "{\"download\":{\"prompt_for_download\":true},\"webrtc\":{\"ip_handling_policy\":\"disable_non_proxied_udp\",\"multiple_routes_enabled\":false,\"nonproxied_udp_enabled\":false}}");
                 File.Delete(Path.Combine(profile, "DevToolsActivePort"));
                 viewer.process = Process.Start(new ProcessStartInfo(program, "--app=about:blank --remote-debugging-port=0 --user-data-dir=\"" + profile + "\"" +
-                    " --proxy-server=http://127.0.0.1:9 --proxy-bypass-list=<-loopback> --host-resolver-rules=\"MAP * ~NOTFOUND\"" +
+                    (online ? "" : " --proxy-server=http://127.0.0.1:9 --proxy-bypass-list=<-loopback> --host-resolver-rules=\"MAP * ~NOTFOUND\"") +
                     " --no-first-run --no-default-browser-check --disable-extensions --disable-sync --disable-background-networking --disable-component-update --disable-default-apps" +
                     " --disable-features=msImplicitSignin,msForceBrowserSignIn --hide-crash-restore-bubble" +
                     string.Format(CultureInfo.InvariantCulture, " --window-position={0:0},{1:0} --window-size={2:0},{3:0}", place.X, place.Y, place.Width, place.Height)) { UseShellExecute = false });
@@ -58,7 +60,7 @@ namespace Perlia
                 viewer.remote.Session = Launcher.Get(await viewer.remote.Do("Target.attachToTarget", Trial.With("targetId", Launcher.Get(page, "targetId"), "flatten", true)).ConfigureAwait(false), "sessionId") as string;
                 if (viewer.remote.Session == null) throw new IOException();
                 await viewer.remote.Do("Page.enable").ConfigureAwait(false);
-                await viewer.remote.Do("Fetch.enable", Trial.With("patterns", new[] { Trial.With("urlPattern", "*") })).ConfigureAwait(false);
+                if (!online) await viewer.remote.Do("Fetch.enable", Trial.With("patterns", new[] { Trial.With("urlPattern", "*") })).ConfigureAwait(false);
                 return viewer;
             }
             catch (Exception e)
@@ -69,10 +71,10 @@ namespace Perlia
             }
         }
 
-        // "root" is the folder whose files the page may use.
+        // "root" is the folder whose files the page may use, null for a site.
         public async Task Show(string root, string page, bool front)
         {
-            this.root = Path.GetFullPath(root).TrimEnd('\\') + "\\";
+            if (root != null) this.root = Path.GetFullPath(root).TrimEnd('\\') + "\\";
             await remote.Do("Page.navigate", Trial.With("url", new Uri(page).AbsoluteUri)).ConfigureAwait(false);
             if (front) await remote.Do("Page.bringToFront").ConfigureAwait(false);
         }
@@ -141,10 +143,25 @@ namespace Perlia
 
         static byte[] PageBytes(string page) { return new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(page.Replace("\r", "").Replace("\n", "\r\n"))).ToArray(); }
 
+        // The files that an answer has written in the folder, by itself or with a program.
+        static List<string> Written(IEnumerable<object> work)
+        {
+            return work.Where(step => Get(step, "kind") is string && (string)Get(step, "kind") != "move" && !Equals(Get(step, "undone"), true)).Select(step => Get(step, "path") as string)
+                       .Concat(work.SelectMany(step => (Get(step, "written") as IList ?? new object[0]).OfType<string>())).Where(path => path != null).ToList();
+        }
+
+        // The page of a site in PHP that an answer has written, or null: its index, else the script itself.
+        static string MainScript(string root, IEnumerable<object> work)
+        {
+            var script = Written(work).Where(p => p.EndsWith(".php", StringComparison.OrdinalIgnoreCase)).Select(p => Path.GetFullPath(Path.Combine(root, p))).Where(File.Exists)
+                                      .OrderBy(p => p.Count(c => c == '\\')).ThenBy(p => Path.GetFileName(p).Equals("index.php", StringComparison.OrdinalIgnoreCase) ? 0 : 1).FirstOrDefault();
+            return script == null ? null : new[] { "index.php", "index.html" }.Select(name => Path.Combine(Path.GetDirectoryName(script), name)).FirstOrDefault(File.Exists) ?? script;
+        }
+
         // The page to show among the files that an answer has written in the folder: the first one that a visitor would open. Null if there is none.
         static string MainPage(string root, IEnumerable<object> work)
         {
-            var paths = work.Where(step => Get(step, "kind") is string && (string)Get(step, "kind") != "move" && !Equals(Get(step, "undone"), true)).Select(step => Get(step, "path") as string).Where(path => path != null).ToList();
+            var paths = Written(work);
             if (paths.Count == 0) return null;
             return Trial.Touched(root, paths).OrderBy(p => Regex.IsMatch(Path.GetFileName(p), @"^index\.html?$", RegexOptions.IgnoreCase) ? 0 : 1).ThenBy(p => p.Count(c => c == '\\')).FirstOrDefault();
         }
@@ -153,6 +170,9 @@ namespace Perlia
         Action<bool> Presents(Chat chat, Dictionary<string, object> message, Panel below)
         {
             var file = Get(message, "page") as string;
+            var serve = Get(message, "serve") as string;
+            if (file != null && serve != null && Runs) TellServed(below, Live(chat, file, serve));
+            if (file != null && serve != null) return Runs ? (Action<bool>)(asked => PresentSite(chat, file, serve, below, asked)) : null;
             if (file != null && Regex.IsMatch(file, @"\.html?$", RegexOptions.IgnoreCase) && Path.IsPathRooted(file) && File.Exists(file))
             {
                 bool inside = chat.Folder != null && file.StartsWith(chat.Folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
@@ -187,10 +207,12 @@ namespace Perlia
             try
             {
                 var path = await Task.Run(page);
+                bool online = path.StartsWith("http", StringComparison.Ordinal);
+                if (viewer != null && viewer.Online != online) CloseViewer(viewer);
                 for (int i = 0; ; i++)
                 {
                     bool open = viewer != null;
-                    if (!open) await OpenViewer();
+                    if (!open) await OpenViewer(online);
                     var sites = new List<string>();
                     below.Children.Clear();
                     viewer.Wanted = site => window.Dispatcher.BeginInvoke(new Action(() => TellOnline(below, path, sites, site)));
@@ -210,7 +232,7 @@ namespace Perlia
             if (problem != null && asked && !closing) MessageBox.Show(window, problem + ".", "Perlia", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
-        async Task OpenViewer()
+        async Task OpenViewer(bool online)
         {
             var program = browserProgram ?? Trial.Browser("msedge.exe", "chrome.exe");
             if (program == null) throw new BrowserProblem(Lang.T("Il faut Google Chrome ou Microsoft Edge sur ce PC"));
@@ -218,8 +240,8 @@ namespace Perlia
             double width = Math.Min(1200, area.Width * 0.65), height = Math.Min(900, area.Height - 40);
             var place = new Rect(area.Right - width - 10, area.Top + 20, width, height);
             // A browser does not open the profile of another.
-            var profile = Path.Combine(DataFile("pages"), Path.GetFileNameWithoutExtension(program).ToLowerInvariant());
-            var opened = await Task.Run(() => Viewer.Start(program, profile, place));
+            var profile = Path.Combine(DataFile("pages"), Path.GetFileNameWithoutExtension(program).ToLowerInvariant() + (online ? "-sites" : ""));
+            var opened = await Task.Run(() => Viewer.Start(program, profile, place, online));
             if (closing) { opened.Dispose(); throw new BrowserProblem(""); }
             viewer = opened;
             opened.Ended = () => window.Dispatcher.BeginInvoke(new Action(() => CloseViewer(opened)));
