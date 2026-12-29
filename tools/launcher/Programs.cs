@@ -317,6 +317,8 @@ namespace Perlia
                     done.Add(started);
                     AddWork(chat, trail, started);
                     if (live != null && page != null && Value(showBox) == "on" && chat == current) Present(() => page.AbsoluteUri, null, new StackPanel(), false);
+                    var lacks = live != null && Regex.IsMatch(command, @"(^|[&|]\s*)php(\.exe)?\s", RegexOptions.IgnoreCase) ? await Task.Run(() => PhpLacks()) : "";
+                    if (lacks.Length > 0) told.Append(Lang.T("(PHP n’a pas ces extensions sur ce PC : {0}. Si le site appelle une de leurs fonctions, même dans un cas que cette page ne montre pas, corrige-le maintenant pour s’en passer.)", lacks)).Append('\n');
                     if (live != null) told.Append(same != null ? Lang.T("(Il tournait déjà.)") : Lang.T("(Il tourne, et continue après ta réponse.)"));
                     return Middle(told.ToString().Trim(), Math.Max(1000, Math.Min(16000, room / 3)));
                 }
@@ -364,6 +366,14 @@ namespace Perlia
             catch (System.ComponentModel.Win32Exception problem) { return Lang.T("Échec : {0}.", problem.Message.TrimEnd('.')); }
             catch (IOException problem) { return Lang.T("Échec : {0}.", problem.Message.TrimEnd('.')); }
             catch (UnauthorizedAccessException problem) { return Lang.T("Échec : {0}.", problem.Message.TrimEnd('.')); }
+        }
+
+        // The usual extensions that PHP lacks here. A site written with them opens, then fails when it is used.
+        static string PhpLacks()
+        {
+            var run = Running.Command("php -m", Path.GetTempPath()).Wait(10, CancellationToken.None);
+            var there = new HashSet<string>(run.Text.Split('\r', '\n').Select(line => line.Trim()), StringComparer.OrdinalIgnoreCase);
+            return !there.Contains("Core") ? "" : string.Join(", ", new[] { "mbstring", "intl", "fileinfo", "gd", "curl", "openssl", "sqlite3", "pdo_sqlite", "pdo_mysql", "mysqli", "zip" }.Where(name => !there.Contains(name)));
         }
 
         // Starts a program that goes on, and waits until its page answers. Null if it has ended or does not answer: "told" says why.
