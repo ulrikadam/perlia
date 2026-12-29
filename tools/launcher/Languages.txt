@@ -10074,3 +10074,9 @@ en (PHP does not have these extensions on this PC: {0}. If the site calls one of
 nl (PHP heeft deze extensies niet op deze pc: {0}. Als de site een van hun functies aanroept, ook in een geval dat deze pagina niet toont, verbeter hem dan nu zodat hij zonder kan.)
 de (PHP hat diese Erweiterungen auf diesem PC nicht: {0}. Wenn die Website eine ihrer Funktionen aufruft, auch in einem Fall, den diese Seite nicht zeigt, korrigiere sie jetzt, damit sie ohne sie auskommt.)
 es (PHP no tiene estas extensiones en este PC: {0}. Si el sitio llama a una de sus funciones, incluso en un caso que esta página no muestra, corrígelo ahora para prescindir de ellas.)
+
+fr (PHP compte l’heure en UTC{0}, et l’utilisateur en UTC{1}. Si le site montre ou enregistre une heure, règle son fuseau maintenant avec date_default_timezone_set.)
+en (PHP counts the time in UTC{0}, and the user in UTC{1}. If the site shows or saves a time, set its time zone now with date_default_timezone_set.)
+nl (PHP rekent de tijd in UTC{0}, en de gebruiker in UTC{1}. Als de site een tijd toont of bewaart, stel dan nu de tijdzone in met date_default_timezone_set.)
+de (PHP rechnet die Zeit in UTC{0}, der Benutzer in UTC{1}. Wenn die Website eine Uhrzeit zeigt oder speichert, stelle jetzt ihre Zeitzone mit date_default_timezone_set ein.)
+es (PHP cuenta la hora en UTC{0}, y el usuario en UTC{1}. Si el sitio muestra o guarda una hora, ajusta ahora su zona horaria con date_default_timezone_set.)
