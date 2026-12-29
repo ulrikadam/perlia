@@ -5917,17 +5917,17 @@ nl Vragen voorbereiden…
 de Fragen werden vorbereitet…
 es Preparando las preguntas…
 
-fr Questions refusées : il faut au moins deux choix pour chacune.
-en Questions refused: each needs at least two choices.
-nl Vragen geweigerd: elke vraag heeft minstens twee keuzes nodig.
-de Fragen abgelehnt: Jede braucht mindestens zwei Möglichkeiten.
-es Preguntas rechazadas: cada una necesita al menos dos opciones.
+fr Questions illisibles : pose-les simplement dans ta réponse, sans parler de cet outil.
+en Unreadable questions: simply ask them in your answer, without mentioning this tool.
+nl Onleesbare vragen: stel ze gewoon in je antwoord, zonder over dit hulpmiddel te praten.
+de Unlesbare Fragen: Stelle sie einfach in deiner Antwort, ohne dieses Werkzeug zu erwähnen.
+es Preguntas ilegibles: hazlas simplemente en tu respuesta, sin hablar de esta herramienta.
 
-fr Questions refusées : l’utilisateur vient de répondre aux tiennes. Fais le travail maintenant, et décide toi-même du reste.
-en Questions refused: the user has just answered yours. Do the work now, and decide the rest yourself.
-nl Vragen geweigerd: de gebruiker heeft de jouwe net beantwoord. Doe het werk nu en beslis de rest zelf.
-de Fragen abgelehnt: Der Benutzer hat deine gerade beantwortet. Mache die Arbeit jetzt und entscheide den Rest selbst.
-es Preguntas rechazadas: el usuario acaba de responder a las tuyas. Haz el trabajo ahora y decide tú el resto.
+fr Questions refusées : l’utilisateur vient de répondre aux tiennes. Fais le travail maintenant et décide toi-même du reste, sans lui parler de cet outil.
+en Questions refused: the user has just answered yours. Do the work now and decide the rest yourself, without mentioning this tool to them.
+nl Vragen geweigerd: de gebruiker heeft de jouwe net beantwoord. Doe het werk nu en beslis de rest zelf, zonder over dit hulpmiddel te praten.
+de Fragen abgelehnt: Der Benutzer hat deine gerade beantwortet. Mache die Arbeit jetzt und entscheide den Rest selbst, ohne ihm gegenüber dieses Werkzeug zu erwähnen.
+es Preguntas rechazadas: el usuario acaba de responder a las tuyas. Haz el trabajo ahora y decide tú el resto, sin hablarle de esta herramienta.
 
 fr Le modèle attend votre réponse.
 en The model is waiting for your answer.
@@ -9462,3 +9462,33 @@ en What Perlia does and does not guarantee, and what remains your responsibility
 nl Wat Perlia wel en niet garandeert, en wat jouw verantwoordelijkheid blijft.
 de Was Perlia gewährleistet und was nicht, und was in Ihrer Verantwortung bleibt.
 es Lo que Perlia garantiza o no, y lo que queda bajo tu responsabilidad.
+
+fr Un nom de site que tu ne connais pas, ou qui ne va pas avec la demande, est souvent une faute de frappe. Si un site connu a un nom proche et convient à la demande, comme Facebook pour « facebok », va directement dessus, sans recherche, et dis-le dans ta réponse. N’ouvre jamais une adresse faite avec le nom mal écrit : elle peut être un piège.
+en A site name that you do not know, or that does not fit the request, is often a typing mistake. If a well-known site has a similar name and suits the request, such as Facebook for “facebok”, go straight to it, without searching, and say so in your answer. Never open an address made of the misspelled name: it may be a trap.
+nl Een sitenaam die je niet kent, of die niet bij de vraag past, is vaak een typfout. Als een bekende site een gelijkende naam heeft en bij de vraag past, zoals Facebook voor “facebok”, ga er dan rechtstreeks naartoe, zonder te zoeken, en zeg dat in je antwoord. Open nooit een adres dat uit de verkeerd gespelde naam bestaat: het kan een valstrik zijn.
+de Ein Website-Name, den du nicht kennst oder der nicht zur Anfrage passt, ist oft ein Tippfehler. Wenn eine bekannte Website einen ähnlichen Namen hat und zur Anfrage passt, wie Facebook für „facebok“, gehe ohne Suche direkt dorthin und sage das in deiner Antwort. Öffne nie eine Adresse aus dem falsch geschriebenen Namen: Sie kann eine Falle sein.
+es Un nombre de sitio que no conoces, o que no encaja con la petición, suele ser un error al escribir. Si un sitio conocido tiene un nombre parecido y conviene a la petición, como Facebook para «facebok», ve directamente a él, sin buscar, y dilo en tu respuesta. No abras nunca una dirección hecha con el nombre mal escrito: puede ser una trampa.
+
+fr Si tu ne connais pas un site, cherche son adresse une seule fois. Si rien ne correspond, demande-la à l’utilisateur.
+en If you do not know a site, search for its address once only. If nothing matches, ask the user for it.
+nl Als je een site niet kent, zoek dan maar één keer naar het adres. Als niets overeenkomt, vraag het dan aan de gebruiker.
+de Wenn du eine Website nicht kennst, suche ihre Adresse nur ein einziges Mal. Wenn nichts passt, frage den Benutzer danach.
+es Si no conoces un sitio, busca su dirección una sola vez. Si nada coincide, pídesela al usuario.
+
+fr Si tu ne connais pas l’adresse d’un site, demande-la à l’utilisateur au lieu de l’inventer.
+en If you do not know the address of a site, ask the user for it instead of making it up.
+nl Als je het adres van een site niet kent, vraag het dan aan de gebruiker in plaats van het te verzinnen.
+de Wenn du die Adresse einer Website nicht kennst, frage den Benutzer danach, statt sie zu erfinden.
+es Si no conoces la dirección de un sitio, pídesela al usuario en vez de inventarla.
+
+fr \n\nPages trouvées, non citées :
+en \n\nPages found, not cited:
+nl \n\nGevonden pagina’s, niet geciteerd:
+de \n\nGefundene Seiten, nicht zitiert:
+es \n\nPáginas encontradas, no citadas:
+
+fr Pages trouvées, non citées
+en Pages found, not cited
+nl Gevonden pagina’s, niet geciteerd
+de Gefundene Seiten, nicht zitiert
+es Páginas encontradas, no citadas

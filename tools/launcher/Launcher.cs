@@ -3290,7 +3290,7 @@ namespace Perlia
         // The pages that the answer cites, or else those it was given, then what can be done with it.
         void AddEnd(Chat chat, Panel panel, Dictionary<string, object> message)
         {
-            string text = (string)message["content"], alone = text;
+            string text = (string)message["content"], alone = text, heading = Lang.T("Sources");
             var used = new List<KeyValuePair<string, string>>();
             var steps = Get(message, "web") as IList;
             if (steps != null)
@@ -3298,7 +3298,8 @@ namespace Perlia
                 var prose = Regex.Replace(text, @"```.*?(```|$)|`[^`\n]+`", "", RegexOptions.Singleline);
                 var numbers = Regex.Matches(prose, Citation).Cast<Match>().SelectMany(m => Regex.Matches(m.Value, @"\d+").Cast<Match>()).Select(m => int.Parse(m.Value))
                                    .Where(n => n >= 1 && n <= chat.Sources.Count).ToList();
-                if (numbers.Count == 0) numbers = steps.Cast<object>().SelectMany(step => Pages(chat, step)).Take(6).ToList();
+                bool cited = numbers.Count > 0;
+                if (!cited && !Asks(message)) numbers = steps.Cast<object>().SelectMany(step => Pages(chat, step)).Take(6).ToList();
                 var links = new WrapPanel { Margin = new Thickness(0, 8, 0, 4) };
                 foreach (var n in numbers.Distinct().OrderBy(n => n))
                 {
@@ -3308,7 +3309,12 @@ namespace Perlia
                     link.Click += (s, e) => OpenPage(source.Url);
                     links.Children.Add(link);
                     if (Web.Key(source.Url) != null) used.Add(new KeyValuePair<string, string>("[" + n + "] " + source.Title, source.Url));
-                    text += (links.Children.Count == 1 ? Lang.T("\n\nSources :") : "") + "\n[" + n + "] " + source.Title + " " + source.Url;
+                    text += (links.Children.Count == 1 ? cited ? Lang.T("\n\nSources :") : Lang.T("\n\nPages trouvées, non citées :") : "") + "\n[" + n + "] " + source.Title + " " + source.Url;
+                }
+                if (links.Children.Count > 0 && !cited)
+                {
+                    heading = Lang.T("Pages trouvées, non citées");
+                    panel.Children.Add(new TextBlock { Text = heading, Style = (Style)window.FindResource("Hint"), Margin = new Thickness(0, 10, 0, 0) });
                 }
                 if (links.Children.Count > 0) panel.Children.Add(links);
             }
@@ -3323,7 +3329,7 @@ namespace Perlia
             if (!Asks(message))
             {
                 var word = AddAction(actions, Lang.T("Enregistrer en Word"), Lang.T("Enregistrer la réponse dans un document Word"));
-                word.Click += (s, e) => Export(word, chat, ".docx", () => Word.Write(alone + (used.Count > 0 ? "\n\n## " + Lang.T("Sources") : ""), used));
+                word.Click += (s, e) => Export(word, chat, ".docx", () => Word.Write(alone + (used.Count > 0 ? "\n\n## " + heading : ""), used));
             }
             if (Excel.HasTable(alone))
             {
@@ -3877,7 +3883,7 @@ namespace Perlia
                 sinceRender.Restart();
             };
             string error = null, start = null;
-            List<object> questions = null;  // that end the answer, and the text before them: see Questions.cs
+            List<object> questions = null, plain = null;  // that end the answer, and the text before them: see Questions.cs
             bool started = true, stuck = false;
             int pictures = PicturesLeft(chat) / 2048;  // that the model may still look at in the folder, full-size ones
             if (!engine.Running) StartEngine();
@@ -3978,7 +3984,7 @@ namespace Perlia
                         try { arguments = json.DeserializeObject(call.Arguments); }
                         catch (ArgumentException) { }
                         if (!(arguments is IDictionary<string, object>)) call.Arguments = "{}";  // the engine would refuse to read it again
-                        if (round >= most) results[i] = Lang.T("Appel refusé : il n’y a plus d’étape possible. Rédige maintenant ta réponse avec ce que tu as.");
+                        if (round >= most && call.Name != "ask_user") results[i] = Lang.T("Appel refusé : il n’y a plus d’étape possible. Rédige maintenant ta réponse avec ce que tu as.");
                         else if (work != null && LookTools.Contains(call.Name))
                         {
                             wait(Lang.T("Lecture du dossier…"));
@@ -3997,9 +4003,11 @@ namespace Perlia
                         else if (call.Name == "ask_user")
                         {
                             bool again = Answers(chat);
-                            questions = again ? null : Asked(arguments);
-                            results[i] = again ? Lang.T("Questions refusées : l’utilisateur vient de répondre aux tiennes. Fais le travail maintenant, et décide toi-même du reste.")
-                                       : questions == null ? Lang.T("Questions refusées : il faut au moins deux choix pour chacune.") : "";
+                            var wanted = again ? null : Asked(arguments);
+                            if (wanted != null && wanted.Any(q => Choices(q).Count > 0)) questions = wanted;
+                            else plain = wanted ?? plain;
+                            results[i] = again ? Lang.T("Questions refusées : l’utilisateur vient de répondre aux tiennes. Fais le travail maintenant et décide toi-même du reste, sans lui parler de cet outil.")
+                                       : wanted == null ? Lang.T("Questions illisibles : pose-les simplement dans ta réponse, sans parler de cet outil.") : "";
                         }
                         else if (call.Name == "remember" && Remembers)
                         {
@@ -4051,6 +4059,11 @@ namespace Perlia
                     {
                         start = asked.Text.ToString().Trim();
                         reply.Text.Append(AskedText(start, questions));
+                        break;
+                    }
+                    if (plain != null)
+                    {
+                        reply.Text.Append(PlainText(asked.Text.ToString().Trim(), plain));
                         break;
                     }
                     room -= asked.Calls.Sum(c => c.Arguments.Length);

@@ -48,25 +48,44 @@ namespace Perlia
                    (folder == null ? " " + Lang.T("Aucun dossier n’est ouvert : écris la page entière dans un seul bloc de code « html », sans run_python. L’utilisateur l’enregistre avec le bouton « Enregistrer la page » sous ta réponse, puis l’ouvre.") : "");
         }
 
-        // What a call asks. Null if there is nothing to choose.
-        static List<object> Asked(object arguments)
+        // What a call asks. Null if there is no question in it. The model does not always follow the form of the tool: a refusal
+        // would only make it tell the user that its tool has a problem.
+        List<object> Asked(object arguments)
         {
             Func<object, string> line = text => Regex.Replace((text as string ?? "").Replace("**", ""), @"\s+", " ").Trim();
-            var asked = new List<object>();
-            foreach (var item in (Get(arguments, "questions") as IList ?? new object[0]).Cast<object>().Take(MostQuestions))
+            Func<object, List<object>> list = value =>
             {
-                var question = line(Get(item, "question"));
-                var choices = (Get(item, "choices") as IList ?? new object[0]).Cast<object>().Select(line).Where(c => c.Length > 0).Distinct().Take(MostChoices).ToList();
-                if (question.Length > 0 && choices.Count > 1) asked.Add(new Dictionary<string, object> { { "question", question }, { "choices", choices } });
+                var text = (value as string ?? "").Trim();
+                if (text.StartsWith("[", StringComparison.Ordinal) || text.StartsWith("{", StringComparison.Ordinal))
+                    try { value = json.DeserializeObject(text); }
+                    catch (ArgumentException) { return new List<object>(); }
+                    catch (InvalidOperationException) { return new List<object>(); }
+                else if (text.Length > 0) return text.Split('\n').Select(one => (object)Regex.Replace(one, @"^\s*([-*•]|\d+[.)])\s+", "")).ToList();
+                return value is IDictionary<string, object> ? new List<object> { value } : (value as IList ?? new object[0]).Cast<object>().ToList();
+            };
+            var asked = new List<object>();
+            foreach (var item in list(Get(arguments, "questions") ?? (Get(arguments, "question") != null ? arguments : null)).Take(MostQuestions))
+            {
+                var question = line(Get(item, "question") ?? item);
+                var choices = list(Get(item, "choices")).Select(choice => line(Get(choice, "label") ?? Get(choice, "text") ?? Get(choice, "choice") ?? choice)).Where(c => c.Length > 0).Distinct().Take(MostChoices).ToList();
+                if (question.Length > 0) asked.Add(new Dictionary<string, object> { { "question", question }, { "choices", choices } });
             }
             return asked.Count > 0 ? asked : null;
+        }
+
+        static IList Choices(object question) { return (IList)Get(question, "choices"); }
+
+        // Questions without any choice to click are plain text. The model may have written them before its call too.
+        static string PlainText(string start, List<object> asked)
+        {
+            return string.Join("\n\n", new[] { start }.Concat(asked.Select(q => (string)Get(q, "question")).Where(q => !start.Contains(q))).Where(part => part.Length > 0));
         }
 
         // The questions as the model finds them in the discussion later, and the user once they are answered.
         static string AskedText(string start, List<object> asked)
         {
             return ((start.Length > 0 ? start + "\n\n" : "") +
-                    string.Join("\n\n", asked.Select(q => "**" + Get(q, "question") + "**\n" + string.Join("\n", ((IList)Get(q, "choices")).Cast<string>().Select(c => "- " + c)))));
+                    string.Join("\n\n", asked.Select(q => "**" + Get(q, "question") + "**" + string.Concat(Choices(q).Cast<string>().Select(c => "\n- " + c)))));
         }
 
         // Whether the user is answering questions: the model does not ask others then.
@@ -100,7 +119,7 @@ namespace Perlia
                 var choices = new WrapPanel();
                 var group = new List<RadioButton>();
                 var key = Guid.NewGuid().ToString();
-                foreach (string choice in (IList)Get(question, "choices"))
+                foreach (string choice in Choices(question))
                 {
                     var button = new RadioButton { Content = new TextBlock { Text = choice, TextWrapping = TextWrapping.Wrap }, Tag = choice, GroupName = key, Style = (Style)window.FindResource("Choice") };
                     System.Windows.Automation.AutomationProperties.SetName(button, choice);
@@ -113,7 +132,8 @@ namespace Perlia
                 content.Children.Add(choices);
             }
             answer.Click += (s, e) => SendAnswers(chat, "");
-            var leave = new Button { Content = Lang.T("Choisis pour moi"), Style = (Style)window.FindResource("Again"), Margin = new Thickness(asked.Count > 1 ? 0 : -9, 0, 0, 0) };
+            var leave = new Button { Content = Lang.T("Choisis pour moi"), Style = (Style)window.FindResource("Again"), Margin = new Thickness(asked.Count > 1 ? 0 : -9, 0, 0, 0),
+                                     Visibility = asked.Any(q => Choices(q).Count > 1) ? Visibility.Visible : Visibility.Collapsed };
             leave.Click += (s, e) => { take(); SendAnswers(chat, Lang.T("Choisis pour moi, avec le premier choix de chaque question.")); };
             var buttons = new WrapPanel { Margin = new Thickness(0, asked.Count > 1 ? 12 : 2, 0, 0) };
             buttons.Children.Add(answer);
