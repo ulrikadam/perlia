@@ -1687,12 +1687,13 @@
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Revenir en arrière" Style="{StaticResource Name}"/>
             <TextBlock Style="{StaticResource Hint}" Text="Chaque changement fait peut être annulé depuis la discussion, sauf si le fichier a changé depuis. La version d’avant est gardée avec la discussion, sur ce PC et sans chiffrement. Elle s’efface quand vous supprimez la discussion."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Avant de lancer un programme dans le dossier, Perlia en garde une copie. Vous pouvez ensuite voir ce qu’il y a changé, et l’annuler. Trois limites : les très gros fichiers et les dossiers d’outils comme « node_modules » ne sont pas copiés, ce que le programme fait ailleurs ou sur Internet ne s’annule pas, et un programme qui reste ouvert, comme un serveur, n’est pas suivi."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Word et Excel" Style="{StaticResource Name}"/>
             <TextBlock Style="{StaticResource Hint}" Text="Le modèle peut créer un document Word (.docx) ou un classeur Excel (.xlsx) avec ses formules. Dans un fichier que vous avez fait vous-même, il change un passage ou des cellules, et garde le reste et la mise en forme. Fermez d’abord le fichier dans Word ou Excel. Il ne voit ni les images, ni les graphiques qu’un tel fichier contient."/>
             <Border Style="{StaticResource Rule}" Margin="0,14"/>
             <TextBlock Text="Limites" Style="{StaticResource Name}"/>
-            <TextBlock Style="{StaticResource Hint}" Text="Le modèle ne sort pas du dossier choisi. Il ne peut pas supprimer un fichier. Les pages web et les programmes Python qu’il écrit sont essayés à part, sans Internet (voir Réglages). Il lit les PDF, mais n’en écrit qu’avec Python. Les dossiers de Windows, des programmes ou de tout votre compte sont refusés : choisissez un dossier précis. Gardez une copie de ce qui compte."/>
+            <TextBlock Style="{StaticResource Hint}" Text="Le modèle ne sort pas du dossier choisi et ne peut pas supprimer un fichier, sauf avec un programme que vous autorisez. Les pages web qu’il écrit sont essayées à part, sans Internet. Il lit les PDF, mais n’en écrit qu’avec Python. Les dossiers de Windows, des programmes ou de tout votre compte sont refusés : choisissez un dossier précis. Gardez une copie de ce qui compte."/>
           </StackPanel>
         </Border>
 

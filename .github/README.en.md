@@ -42,7 +42,7 @@ The model tidies, renames, corrects and creates files, including Word and Excel.
 
 **It asks before it creates.** “Make me a small game” leaves many choices open: Perlia asks you where you will play it and what you want, and you click on your answers. A web page then opens by itself in a window, without Internet, and is saved with one click. There is nothing to install.
 
-**It runs and tries what it writes.** PHP, Node, npm, git, Python: the model runs these programs in your folder, reads the errors and fixes them. A site in PHP opens in its own window. **Perlia shows you each command and waits for your approval**, or you allow them for the whole chat. What can delete files or change Windows is pointed out and asked again. These programs have the same rights as you on the PC, and Perlia cannot undo what they change: read before you accept.
+**It runs and tries what it writes.** PHP, Node, npm, git, Python: the model runs these programs in your folder, reads the errors and fixes them. A site in PHP opens in its own window. **Perlia shows you each command and waits for your approval**, or you allow them for the whole chat. What can delete files or change Windows is pointed out and asked again. **Perlia copies the folder before each program**: you see what it changed there, and you can undo it. These programs have the same rights as you on the PC, and what they do outside the folder or on the Internet cannot be undone: read before you accept.
 
 **The web pages it writes are tried out.** After your approval, Perlia opens the page in a hidden browser, without Internet, clicks the buttons and presses the keys. The model gets the errors found and can suggest a fix. You can turn this off in Settings.
 

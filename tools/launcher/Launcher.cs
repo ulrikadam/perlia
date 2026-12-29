@@ -765,6 +765,7 @@ namespace Perlia
                 ClosePython();
                 if (!closing) CloseBrowser();
                 CloseServed();
+                CloseRewind();
                 if (viewer != null) { viewer.Dispose(); viewer = null; }
                 // The programs of the connections get a moment to finish. Windows ends the others with this one.
                 if (!closing) Task.WaitAll(servers.Select(c => c.Close()).ToArray(), 1000);
@@ -1360,11 +1361,12 @@ namespace Perlia
             engineHint.Text = download != null ? Lang.T("Attendez la fin du téléchargement du modèle pour changer ces réglages.") : on ? Lang.T("Arrêtez le moteur pour changer ces réglages.") : Lang.T("Pris en compte au démarrage du moteur.");
             sendButton.Content = here ? Lang.T("Interrompre") : Lang.T("Envoyer");
             bool ready = ShowFiles(), files = current.Files.Count > 0;
-            sendButton.IsEnabled = here || (answering == null && !lacking && state != State.Stopping && ready && (files || Dictating || inputBox.Text.Trim().Length > 0));
-            chatScroll.Tag = answering != null || state == State.Stopping ? "busy" : null;  // no other answer can start: see the styles
+            sendButton.IsEnabled = here || (answering == null && !undoing && !lacking && state != State.Stopping && ready && (files || Dictating || inputBox.Text.Trim().Length > 0));
+            chatScroll.Tag = answering != null || undoing || state == State.Stopping ? "busy" : null;  // no other answer can start: see the styles
             welcome.Visibility = current.Panel.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             welcomeHint.Text = Lang.T("Écrivez ci-dessous, déposez un document, ou partez d’un exemple.{0}", on ? "" : Value(aheadBox) == "on" && !halted ? Lang.T(" Le moteur démarrera dès que vous écrirez.") : Lang.T(" Le moteur démarrera avec votre question."));
             placeholder.Text = answering != null && !here ? asking ? Lang.T("Une autre discussion attend votre accord") : Lang.T("Une réponse s’écrit dans une autre discussion")
+                             : undoing ? Lang.T("Remise en place des fichiers…")
                              : lacking ? Lang.T("Le modèle doit d’abord être téléchargé")
                              : files ? current.Files.All(f => f.Scan.Image != null) ? Lang.T("Posez une question, ou envoyez pour une description") : Lang.T("Posez une question, ou envoyez pour un résumé") : Lang.T("Posez votre question");
             placeholder.Visibility = inputBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -2235,6 +2237,7 @@ namespace Perlia
         static bool Undoable(Dictionary<string, object> step)
         {
             var kind = Get(step, "kind") as string;
+            if (Programmed(step)) return !step.ContainsKey("undone");
             if (kind == null || step.ContainsKey("undone") || !(Get(step, "root") is string) || !(Get(step, "path") is string)) return false;
             return kind == "move" ? Get(step, "to") is string : Get(step, "hash") is string && (kind == "create" || Get(step, "copy") is string);
         }
@@ -2247,6 +2250,7 @@ namespace Perlia
             if (Get(step, "code") is string) { AddProgram(trail, step); return; }
             if (Get(step, "file") is string) { AddMade(chat, trail, step); return; }
             if (Remembered(step)) { AddRemembered(chat, trail, step); return; }
+            if (Programmed(step)) { AddTrace(chat, trail, step); return; }
             if (step.ContainsKey("undone")) text += Lang.T(" (annulé)");
             if (!Undoable(step)) { AddStep(trail, text); return; }
             var line = new WrapPanel();
@@ -2263,24 +2267,29 @@ namespace Perlia
         {
             var steps = Work(message).Where(Undoable).Reverse().ToArray();
             if (steps.Length < 2) return;
-            var all = new Button { Content = Lang.T("Annuler les {0} changements", steps.Length), Style = (Style)window.FindResource("Again"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(-9, 0, 0, 8) };
+            var all = new Button { Content = Lang.T("Annuler les {0} changements", steps.Sum(step => Programmed(step) ? Convert.ToInt32(Get(step, "count")) : 1)), Style = (Style)window.FindResource("Again"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(-9, 0, 0, 8) };
             all.Click += (s, e) => Undo(chat, steps);
             trail.Children.Add(all);
         }
 
-        async void Undo(Chat chat, Dictionary<string, object>[] steps)
+        bool undoing;  // a second click must wait
+
+        async void Undo(Chat chat, Dictionary<string, object>[] steps, bool again = false)
         {
-            if (answering != null) return;
+            if (answering != null || undoing) return;
+            undoing = true;
+            Refresh();
             var problems = new List<string>();
             foreach (var step in steps)
-            {
                 try
                 {
+                    if (Programmed(step)) { await Task.Run(() => Turn(chat, step, again, problems)); continue; }
                     await Task.Run(() => new Workspace((string)step["root"]).Undo(step, Kept(chat)));
                     step["undone"] = true;
                 }
                 catch (FileProblem problem) { problems.Add(problem.Message + "."); }
-            }
+            undoing = false;
+            Refresh();
             var unsaved = SaveChat(chat);
             if (unsaved != null) problems.Add(Lang.T("La discussion n’a pas pu être enregistrée : {0}", unsaved));
             if (chat.Panel != null)
@@ -2289,7 +2298,8 @@ namespace Perlia
                 ShowMessages(chat);
                 if (chat == current) chatScroll.ScrollToVerticalOffset(place);
             }
-            if (problems.Count > 0) MessageBox.Show(window, Lang.T("L’annulation n’a pas pu se faire entièrement :\n\n{0}", string.Join("\n", problems.Take(10)) + (problems.Count > 10 ? "\n…" : "")), "Perlia", MessageBoxButton.OK, MessageBoxImage.Warning);
+            var why = string.Join("\n", problems.Take(10)) + (problems.Count > 10 ? "\n…" : "");
+            if (problems.Count > 0) MessageBox.Show(window, again ? Lang.T("Tout n’a pas pu être rétabli :\n\n{0}", why) : Lang.T("L’annulation n’a pas pu se faire entièrement :\n\n{0}", why), "Perlia", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         // Whether a step made something that must stay with the discussion, even without an answer.
@@ -2415,6 +2425,7 @@ namespace Perlia
         {
             var path = Quoted(change.Path);
             if (change.Kind == "create") return done ? Lang.T("Créé : {0}", path) : Lang.T("Créer {0}", path);
+            if (change.Kind == "delete") return Lang.T("Effacé : {0}", path);
             if (change.Kind != "move") return done ? Lang.T("Modifié : {0}", path) : Lang.T("Modifier {0}", path);
             string from = change.Path, to = change.To;
             if (Path.GetDirectoryName(from) == Path.GetDirectoryName(to))
@@ -2430,18 +2441,19 @@ namespace Perlia
 
         static string Lower(string text) { return char.ToLower(text[0]) + text.Substring(1); }
 
-        UIElement Preview(Change change)
+        // "done" is for what a program did already.
+        UIElement Preview(Change change, bool done = false)
         {
             var preview = new StackPanel { Margin = new Thickness(0, change.Kind == "move" ? 6 : 12, 0, 0) };
-            preview.Children.Add(new TextBlock { Text = Describe(change), TextWrapping = TextWrapping.Wrap });
+            preview.Children.Add(new TextBlock { Text = Describe(change, done), TextWrapping = TextWrapping.Wrap });
             Action<string, string> say = (text, color) =>
             {
                 var line = new TextBlock { Text = text, FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) };
                 line.SetResourceReference(TextBlock.ForegroundProperty, color);
                 preview.Children.Add(line);
             };
-            if (Workspace.CanRun(change.To ?? change.Path)) say(Lang.T("Attention : ouvrir ce type de fichier peut lancer un programme. N’acceptez que si vous comprenez ce qu’il fait."), "Warn");
-            if (change.Kind == "move") return preview;
+            if (!done && Workspace.CanRun(change.To ?? change.Path)) say(Lang.T("Attention : ouvrir ce type de fichier peut lancer un programme. N’acceptez que si vous comprenez ce qu’il fait."), "Warn");
+            if (change.Kind == "move" || change.Kind == "delete" || done && change.After == null) return preview;
             if (change.New == null)
             {
                 say(change.Before == null ? Workspace.Size(change.After.Length) : Lang.T("{0}, au lieu de {1}", Workspace.Size(change.After.Length), Workspace.Size(change.Before.Length)), "Muted");
@@ -2567,7 +2579,7 @@ namespace Perlia
             bool together = program && changes.Count > Few;
             int batch = steps.Count;  // a number that no other batch has in this answer
             var title = changes.Count > 1 ? Lang.T("Le modèle demande votre accord pour {0} changements dans {1}", changes.Count, Quoted(work.Name)) : Lang.T("Le modèle demande votre accord pour un changement dans {0}", Quoted(work.Name));
-            bool agreed = await Consent(chat, trail, title, together ? new List<UIElement> { Summary(changes) } : changes.Select(Preview).ToList(), cancel);
+            bool agreed = await Consent(chat, trail, title, together ? new List<UIElement> { Summary(changes) } : changes.Select(change => Preview(change)).ToList(), cancel);
             var results = new List<string>();
             foreach (var each in changes)
             {

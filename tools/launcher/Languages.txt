@@ -7357,11 +7357,11 @@ nl Elke uitgevoerde wijziging kan vanuit het gesprek ongedaan worden gemaakt, be
 de Jede ausgeführte Änderung kann im Chat rückgängig gemacht werden, außer wenn sich die Datei seitdem geändert hat. Die vorherige Version wird mit dem Chat auf diesem PC gespeichert, ohne Verschlüsselung. Sie wird gelöscht, wenn Sie den Chat löschen.
 es Cada cambio hecho se puede deshacer desde la conversación, salvo si el archivo ha cambiado desde entonces. La versión anterior se guarda con la conversación, en este PC y sin cifrar. Se borra cuando eliminas la conversación.
 
-fr Le modèle ne sort pas du dossier choisi. Il ne peut pas supprimer un fichier. Les pages web et les programmes Python qu’il écrit sont essayés à part, sans Internet (voir Réglages). Il lit les PDF, mais n’en écrit qu’avec Python. Les dossiers de Windows, des programmes ou de tout votre compte sont refusés : choisissez un dossier précis. Gardez une copie de ce qui compte.
-en The model does not leave the chosen folder. It cannot delete a file. The web pages and Python programs it writes are tried separately, without Internet (see Settings). It reads PDF files, but only writes them with Python. The folders of Windows, of programs or of your whole account are refused: choose a specific folder. Keep a copy of what matters.
-nl Het model komt niet buiten de gekozen map. Het kan geen bestand verwijderen. De webpagina’s en Python-programma’s die het schrijft, worden apart uitgeprobeerd, zonder internet (zie Instellingen). Het leest pdf’s, maar schrijft ze alleen met Python. De mappen van Windows, van programma’s of van je hele account worden geweigerd: kies een precieze map. Bewaar een kopie van wat belangrijk is.
-de Das Modell verlässt den gewählten Ordner nicht. Es kann keine Datei löschen. Die Webseiten und Python-Programme, die es schreibt, werden getrennt ausprobiert, ohne Internet (siehe Einstellungen). Es liest PDF-Dateien, schreibt sie aber nur mit Python. Die Ordner von Windows, von Programmen oder Ihres ganzen Kontos werden abgelehnt: Wählen Sie einen genauen Ordner. Behalten Sie eine Kopie von allem, was wichtig ist.
-es El modelo no sale de la carpeta elegida. No puede eliminar un archivo. Las páginas web y los programas Python que escribe se prueban aparte, sin Internet (ver Ajustes). Lee los PDF, pero solo los escribe con Python. Las carpetas de Windows, de los programas o de toda tu cuenta se rechazan: elige una carpeta precisa. Guarda una copia de lo que importa.
+fr Le modèle ne sort pas du dossier choisi et ne peut pas supprimer un fichier, sauf avec un programme que vous autorisez. Les pages web qu’il écrit sont essayées à part, sans Internet. Il lit les PDF, mais n’en écrit qu’avec Python. Les dossiers de Windows, des programmes ou de tout votre compte sont refusés : choisissez un dossier précis. Gardez une copie de ce qui compte.
+en The model does not leave the chosen folder and cannot delete a file, except with a program that you allow. The web pages it writes are tried separately, without Internet. It reads PDF files, but only writes them with Python. The folders of Windows, of programs or of your whole account are refused: choose a specific folder. Keep a copy of what matters.
+nl Het model komt niet buiten de gekozen map en kan geen bestand verwijderen, behalve met een programma dat je toestaat. De webpagina’s die het schrijft, worden apart uitgeprobeerd, zonder internet. Het leest pdf’s, maar schrijft ze alleen met Python. De mappen van Windows, van programma’s of van je hele account worden geweigerd: kies een precieze map. Bewaar een kopie van wat belangrijk is.
+de Das Modell verlässt den gewählten Ordner nicht und kann keine Datei löschen, außer mit einem Programm, das Sie erlauben. Die Webseiten, die es schreibt, werden getrennt ausprobiert, ohne Internet. Es liest PDF-Dateien, schreibt sie aber nur mit Python. Die Ordner von Windows, von Programmen oder Ihres ganzen Kontos werden abgelehnt: Wählen Sie einen genauen Ordner. Behalten Sie eine Kopie von allem, was wichtig ist.
+es El modelo no sale de la carpeta elegida y no puede eliminar un archivo, salvo con un programa que permitas. Las páginas web que escribe se prueban aparte, sin Internet. Lee los PDF, pero solo los escribe con Python. Las carpetas de Windows, de los programas o de toda tu cuenta se rechazan: elige una carpeta precisa. Guarda una copia de lo que importa.
 
 fr Ajouter des extensions
 en Add extensions
@@ -9607,12 +9607,6 @@ nl In de map {0}.
 de Im Ordner {0}.
 es En la carpeta {0}.
 
-fr Ce programme a les mêmes droits que vous sur ce PC, et Internet. Perlia ne pourra pas annuler ce qu’il change.
-en This program has the same rights as you on this PC, and the Internet. Perlia will not be able to undo what it changes.
-nl Dit programma heeft op deze pc dezelfde rechten als jij, en internet. Perlia kan niet ongedaan maken wat het verandert.
-de Dieses Programm hat auf diesem PC dieselben Rechte wie Sie, und Internet. Perlia kann nicht rückgängig machen, was es ändert.
-es Este programa tiene los mismos derechos que tú en este PC, e Internet. Perlia no podrá deshacer lo que cambie.
-
 fr Cette discussion contient des textes venus d’ailleurs (web, documents, connexions). Ils ont pu influencer le modèle : lisez bien ce qui va être lancé.
 en This chat contains texts that come from elsewhere (web, documents, connections). They may have influenced the model: read carefully what is about to run.
 nl Dit gesprek bevat teksten van elders (web, documenten, verbindingen). Die kunnen het model hebben beïnvloed: lees goed wat er wordt gestart.
@@ -9960,3 +9954,117 @@ en Perlia can run PHP, Node or Python to try what it writes and show you a site.
 nl Perlia kan PHP, Node of Python starten om te proberen wat het schrijft en je een site te tonen. Het wacht op je toestemming, behalve bij een eenvoudige berekening. Deze programma’s hebben nu dezelfde rechten als jij: lees voor je het toestaat. Met een instelling keer je terug naar de afgesloten omgeving.
 de Perlia kann PHP, Node oder Python starten, um zu testen, was es schreibt, und Ihnen eine Website zu zeigen. Es wartet auf Ihre Zustimmung, außer bei einer einfachen Berechnung. Diese Programme haben jetzt dieselben Rechte wie Sie: Lesen Sie, bevor Sie zustimmen. Eine Einstellung bringt die geschlossene Umgebung zurück.
 es Perlia puede ejecutar PHP, Node o Python para probar lo que escribe y mostrarte un sitio. Espera tu permiso, salvo para un cálculo sencillo. Estos programas tienen ahora los mismos derechos que tú: lee antes de aceptar. Un ajuste permite volver a la caja cerrada.
+
+fr Remise en place des fichiers…
+en Putting the files back…
+nl Bestanden worden teruggezet…
+de Dateien werden zurückgesetzt…
+es Volviendo a poner los archivos…
+
+fr Tout n’a pas pu être rétabli :\n\n{0}
+en Not everything could be applied again:\n\n{0}
+nl Niet alles kon opnieuw worden toegepast:\n\n{0}
+de Nicht alles konnte wieder angewendet werden:\n\n{0}
+es No se ha podido volver a aplicar todo:\n\n{0}
+
+fr les copies de ces fichiers ne sont plus sur ce PC
+en the copies of these files are no longer on this PC
+nl de kopieën van deze bestanden staan niet meer op deze pc
+de die Kopien dieser Dateien sind nicht mehr auf diesem PC
+es las copias de estos archivos ya no están en este PC
+
+fr Copie du dossier, pour pouvoir annuler… ({0})
+en Copying the folder, so that you can undo… ({0})
+nl Map kopiëren, zodat je ongedaan kunt maken… ({0})
+de Ordner wird kopiert, damit Sie rückgängig machen können… ({0})
+es Copiando la carpeta, para poder deshacer… ({0})
+
+fr Fichiers déplacés par le programme :
+en Files moved by the program:
+nl Bestanden verplaatst door het programma:
+de Vom Programm verschobene Dateien:
+es Archivos movidos por el programa:
+
+fr Sans copie, donc sans retour possible :
+en Without a copy, so this cannot be undone:
+nl Zonder kopie, dus niet ongedaan te maken:
+de Ohne Kopie, daher nicht rückgängig zu machen:
+es Sin copia, así que no se puede deshacer:
+
+fr Rétablir
+en Apply again
+nl Opnieuw toepassen
+de Wieder anwenden
+es Volver a aplicar
+
+fr Rétablir : {0}
+en Apply again: {0}
+nl Opnieuw toepassen: {0}
+de Wieder anwenden: {0}
+es Volver a aplicar: {0}
+
+fr Voir les changements
+en See the changes
+nl Wijzigingen bekijken
+de Änderungen ansehen
+es Ver los cambios
+
+fr Voir ce que le programme a changé
+en See what the program changed
+nl Bekijken wat het programma heeft veranderd
+de Ansehen, was das Programm geändert hat
+es Ver lo que ha cambiado el programa
+
+fr Cacher les changements
+en Hide the changes
+nl Wijzigingen verbergen
+de Änderungen ausblenden
+es Ocultar los cambios
+
+fr Lecture…
+en Reading…
+nl Lezen…
+de Wird gelesen…
+es Leyendo…
+
+fr  (annulé en partie)
+en  (partly undone)
+nl  (deels ongedaan gemaakt)
+de  (teilweise rückgängig gemacht)
+es  (deshecho en parte)
+
+fr Ce programme a les mêmes droits que vous sur ce PC, et Internet.
+en This program has the same rights as you on this PC, and the Internet.
+nl Dit programma heeft op deze pc dezelfde rechten als jij, en internet.
+de Dieses Programm hat auf diesem PC dieselben Rechte wie Sie, und Internet.
+es Este programa tiene los mismos derechos que tú en este PC, e Internet.
+
+fr Perlia ne pourra pas annuler ce qu’il change.
+en Perlia will not be able to undo what it changes.
+nl Perlia kan niet ongedaan maken wat het verandert.
+de Perlia kann nicht rückgängig machen, was es ändert.
+es Perlia no podrá deshacer lo que cambie.
+
+fr Le dossier contient trop de fichiers pour en garder une copie : Perlia ne pourra pas annuler ce qu’il change.
+en The folder holds too many files to keep a copy of it: Perlia will not be able to undo what it changes.
+nl De map bevat te veel bestanden om er een kopie van te bewaren: Perlia kan niet ongedaan maken wat het verandert.
+de Der Ordner enthält zu viele Dateien, um eine Kopie davon zu behalten: Perlia kann nicht rückgängig machen, was es ändert.
+es La carpeta contiene demasiados archivos para guardar una copia: Perlia no podrá deshacer lo que cambie.
+
+fr Perlia copie d’abord le dossier : vous pourrez annuler ce qu’il y change, mais pas ce qu’il fait ailleurs.
+en Perlia copies the folder first: you will be able to undo what it changes there, but not what it does elsewhere.
+nl Perlia kopieert eerst de map: je kunt ongedaan maken wat het daar verandert, maar niet wat het elders doet.
+de Perlia kopiert zuerst den Ordner: Sie können rückgängig machen, was es dort ändert, aber nicht, was es anderswo tut.
+es Perlia copia antes la carpeta: podrás deshacer lo que cambie en ella, pero no lo que haga en otra parte.
+
+fr Trop gros, en ligne ou propres à des outils, ceci n’est pas copié : {0}.
+en Too big, online or belonging to tools, this is not copied: {0}.
+nl Te groot, online of van tools, dit wordt niet gekopieerd: {0}.
+de Zu groß, online oder Teil von Werkzeugen, dies wird nicht kopiert: {0}.
+es Demasiado grande, en línea o propio de herramientas, esto no se copia: {0}.
+
+fr Avant de lancer un programme dans le dossier, Perlia en garde une copie. Vous pouvez ensuite voir ce qu’il y a changé, et l’annuler. Trois limites : les très gros fichiers et les dossiers d’outils comme « node_modules » ne sont pas copiés, ce que le programme fait ailleurs ou sur Internet ne s’annule pas, et un programme qui reste ouvert, comme un serveur, n’est pas suivi.
+en Before running a program in the folder, Perlia keeps a copy of it. You can then see what it changed there, and undo it. Three limits: very big files and tool folders such as “node_modules” are not copied, what the program does elsewhere or on the Internet cannot be undone, and a program that stays open, such as a server, is not followed.
+nl Voordat Perlia een programma in de map start, bewaart het er een kopie van. Daarna kun je zien wat het daar heeft veranderd, en het ongedaan maken. Drie grenzen: zeer grote bestanden en mappen van tools zoals ‘node_modules’ worden niet gekopieerd, wat het programma elders of op internet doet kan niet ongedaan worden gemaakt, en een programma dat open blijft, zoals een server, wordt niet gevolgd.
+de Bevor Perlia ein Programm im Ordner startet, behält es eine Kopie davon. Danach können Sie sehen, was es dort geändert hat, und es rückgängig machen. Drei Grenzen: Sehr große Dateien und Werkzeugordner wie „node_modules“ werden nicht kopiert, was das Programm anderswo oder im Internet tut, lässt sich nicht rückgängig machen, und ein Programm, das geöffnet bleibt, etwa ein Server, wird nicht verfolgt.
+es Antes de ejecutar un programa en la carpeta, Perlia guarda una copia de ella. Después puedes ver lo que ha cambiado y deshacerlo. Tres límites: los archivos muy grandes y las carpetas de herramientas como «node_modules» no se copian, lo que el programa haga en otra parte o en Internet no se puede deshacer, y un programa que queda abierto, como un servidor, no se sigue.

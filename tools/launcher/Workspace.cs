@@ -19,7 +19,7 @@ namespace Perlia
     // Paths start from the folder, with "/" between names.
     sealed class Change
     {
-        public string Kind;           // "create", "replace" or "move"
+        public string Kind;           // "create", "replace" or "move". A program can also "delete"
         public string Path, To;       // To: the new place of a moved file
         public byte[] Before, After;  // the file, null where there is none
         public string Old, New;       // its text
@@ -88,6 +88,13 @@ namespace Perlia
                 var text = real.ToString();
                 return text.StartsWith(@"\\?\UNC\", StringComparison.Ordinal) ? @"\\" + text.Substring(8) : text.StartsWith(@"\\?\", StringComparison.Ordinal) ? text.Substring(4) : text;
             }
+        }
+
+        // Whether a file or a folder is where its path says, and not behind a link.
+        internal static bool Itself(string path)
+        {
+            try { return Real(path).Equals(path, StringComparison.OrdinalIgnoreCase); }
+            catch (FileProblem) { return false; }
         }
 
         static bool Within(string path, string folder)
@@ -582,6 +589,136 @@ namespace Perlia
                         if (Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
                 return null;
             });
+        }
+
+        // ---- What a program has changed, for Rewind.cs ----
+
+        // The full path of a file that a program has changed. Hidden folders are fine there, leaving the folder is not.
+        string Own(string path)
+        {
+            var names = path.Split('/');
+            if (names.Any(n => n.Length == 0 || n == "." || n == ".." || n.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)) throw new FileProblem(Lang.T("ce chemin sort du dossier par un lien"));
+            var full = Real(Path.Combine(new[] { Root }.Concat(names).ToArray()));
+            if (!Within(full, Root) || full.Length == Root.Length) throw new FileProblem(Lang.T("ce chemin sort du dossier par un lien"));
+            return full;
+        }
+
+        // Whether a file is still as the program, or its undoing, had left it.
+        static bool Still(string full, IDictionary<string, object> file)
+        {
+            object hash;
+            return new Snapshot.Stamp(new FileInfo(full)).ToString() == file["now"] as string || file.TryGetValue("hash", out hash) && hash is string && Rewind.Hash(full) == (string)hash;
+        }
+
+        // Exchanges a file with its copy in the folder "kept": what is there goes to the copy, for the way back. A file that was
+        // moved goes back to its place. Returns the name of the copy that is of no more use, or null.
+        public string Swap(IDictionary<string, object> file, string kept)
+        {
+            return Try(() =>
+            {
+                var path = (string)file["path"];
+                object value;
+                var to = file.TryGetValue("to", out value) ? value as string : null;
+                var now = file.TryGetValue("now", out value) ? value as string : null;
+                var copy = file.TryGetValue("copy", out value) ? value as string : null;
+                var full = Own(path);
+                if (to != null)
+                {
+                    var from = Own(to);
+                    if (!File.Exists(from)) throw new FileProblem(Lang.T("« {0} » n’est plus là", to));
+                    if (!Still(from, file)) throw new FileProblem(Lang.T("« {0} » a changé depuis", to));
+                    if (File.Exists(full) || Directory.Exists(full)) throw new FileProblem(Lang.T("« {0} » existe de nouveau", path));
+                    Directory.CreateDirectory(Path.GetDirectoryName(full));
+                    File.Move(from, full);
+                    file["path"] = to;
+                    file["to"] = path;
+                    return null;
+                }
+                bool there = File.Exists(full);
+                if (now == null && (there || Directory.Exists(full))) throw new FileProblem(Lang.T("« {0} » existe de nouveau", path));
+                if (now != null && !there) throw new FileProblem(Lang.T("« {0} » n’est plus là", path));
+                if (there && !Still(full, file)) throw new FileProblem(Lang.T("« {0} » a changé depuis", path));
+                var old = copy == null ? null : Path.Combine(kept, Path.GetFileName(copy));
+                if (old != null && !File.Exists(old)) throw new FileProblem(Lang.T("les copies de ces fichiers ne sont plus sur ce PC"));
+                string fresh = null;
+                if (there)
+                {
+                    Directory.CreateDirectory(kept);
+                    fresh = Guid.NewGuid().ToString("N");
+                    var place = Path.Combine(kept, fresh);
+                    if (old == null) File.Move(full, place);
+                    else
+                    {
+                        // Better to know that it is open elsewhere before its copy is made.
+                        if ((File.GetAttributes(full) & FileAttributes.ReadOnly) != 0) File.SetAttributes(full, File.GetAttributes(full) & ~FileAttributes.ReadOnly);
+                        using (new FileStream(full, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+                        File.Copy(full, place);
+                    }
+                    File.SetAttributes(place, FileAttributes.Normal);  // or else the discussion could not be deleted
+                }
+                if (old != null)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(full));
+                    // Written into the file that is there, which keeps its rights.
+                    using (var from = File.OpenRead(old))
+                    using (var target = new FileStream(full, FileMode.Create)) from.CopyTo(target);
+                    File.SetLastWriteTimeUtc(full, File.GetLastWriteTimeUtc(old));
+                }
+                object hash, was;
+                file.TryGetValue("hash", out hash);
+                file.TryGetValue("was", out was);
+                file["now"] = old == null ? null : new Snapshot.Stamp(new FileInfo(full)).ToString();
+                file["copy"] = fresh;
+                file["hash"] = was;
+                file["was"] = hash;
+                return copy;
+            });
+        }
+
+        // Removes the folders that are empty now, the deepest first.
+        public void Sweep(IEnumerable<string> folders)
+        {
+            foreach (var path in folders.OrderByDescending(p => p.Length))
+                try { Directory.Delete(Own(path)); }
+                catch (FileProblem) { }
+                catch (IOException) { }  // not empty, or gone already
+                catch (UnauthorizedAccessException) { }
+        }
+
+        public void Restore(IEnumerable<string> folders)
+        {
+            foreach (var path in folders)
+                try { Directory.CreateDirectory(Own(path)); }
+                catch (FileProblem) { }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+        }
+
+        // What a program did to a file, to show it. Its contents are left out if they are large, or if the file is no longer as it was.
+        public Change Seen(IDictionary<string, object> file, string kept, bool undone)
+        {
+            object value;
+            var path = (string)file["path"];
+            var to = file.TryGetValue("to", out value) ? value as string : null;
+            if (to != null) return new Change { Kind = "move", Path = undone ? to : path, To = undone ? path : to };
+            var copy = file.TryGetValue("copy", out value) ? value as string : null;
+            bool there = file.TryGetValue("now", out value) && value is string;
+            var change = new Change { Path = path, Kind = there && copy != null ? "replace" : there != undone ? "create" : "delete" };
+            try
+            {
+                var full = Own(path);
+                var old = copy == null ? null : Path.Combine(kept, Path.GetFileName(copy));
+                if (there && (!File.Exists(full) || !Still(full, file)) || new[] { there ? full : null, old }.Any(p => p != null && new FileInfo(p).Length > LargestOffice)) return change;
+                byte[] here = there ? File.ReadAllBytes(full) : null, apart = old == null ? null : File.ReadAllBytes(old);
+                change.Before = undone ? here : apart;
+                change.After = undone ? apart : here;
+                if (change.Before != null) change.Old = Shown(full, change.Before);
+                if (change.After != null && (change.Before == null || change.Old != null)) change.New = Shown(full, change.After);
+            }
+            catch (FileProblem) { }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            return change;
         }
 
         // ---- Comparing ----

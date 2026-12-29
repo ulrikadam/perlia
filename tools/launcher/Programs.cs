@@ -153,6 +153,7 @@ namespace Perlia
             Ended = null;
             job.Dispose();
             Task.WaitAll(readers, 1000);
+            process.WaitForExit(1000);  // it holds its files until then
             process.Dispose();
         }
     }
@@ -253,17 +254,18 @@ namespace Perlia
         bool Trusts(Chat chat) { return chat.Trusted.Contains("run") && chat.RunsWith == Strange(chat); }
 
         // Shows a program before it starts, and waits for the user to agree or refuse.
-        async Task<bool> Agree(Chat chat, Panel trail, List<object> done, string title, string code, object purpose, string folder, bool risky, Action<string> wait, CancellationToken cancel)
+        async Task<bool> Agree(Chat chat, Panel trail, List<object> done, string title, string code, object purpose, string folder, bool stays, bool risky, Action<string> wait, CancellationToken cancel)
         {
             int strange = Strange(chat);
             if (!risky && Trusts(chat)) return true;
+            var found = folder == null || stays ? null : await Task.Run(() => Snapshot.Of(folder), cancel);
             wait(Lang.T("En attente de votre accord…"));
             var details = new List<UIElement>();
             var why = Regex.Replace(purpose as string ?? "", @"[\s\p{Cc}\p{Cf}]+", " ").Trim();
             if (why.Length > 0) details.Add(Hint(Lang.T("Selon le modèle : {0}", Cut(why, 300))));
             details.Add(Excerpt(code.TrimEnd().Split('\n').Select(line => new DiffLine { Mark = ' ', Text = line }).ToList(), true));
-            details.Add(Hint((folder != null ? Lang.T("Dans le dossier {0}.", Quoted(Path.GetFileName(folder.TrimEnd('\\')))) + " " : "") +
-                             Lang.T("Ce programme a les mêmes droits que vous sur ce PC, et Internet. Perlia ne pourra pas annuler ce qu’il change.")));
+            if (folder != null) details.Add(Hint(Lang.T("Dans le dossier {0}.", Quoted(Path.GetFileName(folder.TrimEnd('\\'))))));
+            details.AddRange(Undoing(stays ? null : folder, found));
             if (strange > 0) details.Add(Hint(Lang.T("Cette discussion contient des textes venus d’ailleurs (web, documents, connexions). Ils ont pu influencer le modèle : lisez bien ce qui va être lancé."), "Warn"));
             if (risky) details.Add(Hint(Lang.T("Attention : ceci peut effacer des fichiers, changer Windows, lancer d’autres programmes ou envoyer des données. N’acceptez que si vous comprenez ce qu’il fait."), "Warn"));
             // Agreeing for the discussion would not cover a risky one: it is not offered there.
@@ -277,47 +279,6 @@ namespace Perlia
         }
 
         static string RunRefused { get { return Lang.T("Refusé par l’utilisateur : rien n’a été lancé. N’insiste pas. Demande-lui ce qu’il préfère."); } }
-
-        // The files of a folder, to tell what a program has changed there. Null if there are too many.
-        static Dictionary<string, KeyValuePair<long, DateTime>> Stamps(string root)
-        {
-            var found = new Dictionary<string, KeyValuePair<long, DateTime>>(StringComparer.OrdinalIgnoreCase);
-            var folders = new Queue<DirectoryInfo>(new[] { new DirectoryInfo(root) });
-            while (folders.Count > 0)
-                try
-                {
-                    foreach (var each in folders.Dequeue().EnumerateFileSystemInfos())
-                    {
-                        if ((each.Attributes & FileAttributes.ReparsePoint) != 0) continue;
-                        var file = each as FileInfo;
-                        if (file != null) found[file.FullName.Substring(root.TrimEnd('\\').Length + 1).Replace('\\', '/')] = new KeyValuePair<long, DateTime>(file.Length, file.LastWriteTimeUtc);
-                        else if (!Regex.IsMatch(each.Name, @"^(\.git|node_modules|vendor|__pycache__|\.venv|venv)$", RegexOptions.IgnoreCase)) folders.Enqueue((DirectoryInfo)each);
-                        if (found.Count > 20000) return null;
-                    }
-                }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
-            return found;
-        }
-
-        // Tells the user, and the model, what a program has changed in the folder.
-        void TellChanges(Chat chat, string folder, Dictionary<string, KeyValuePair<long, DateTime>> before, Dictionary<string, KeyValuePair<long, DateTime>> after, Panel trail, List<object> done, StringBuilder told)
-        {
-            if (before == null || after == null) return;
-            Action<List<string>, string, bool> tell = (paths, text, written) =>
-            {
-                if (paths.Count == 0) return;
-                paths.Sort(StringComparer.CurrentCultureIgnoreCase);
-                var step = new Dictionary<string, object> { { "shown", text + " " + Listed(paths) } };
-                if (written) step["written"] = paths.Take(200).Cast<object>().ToList();
-                done.Add(step);
-                AddWork(chat, trail, step);
-                told.Append('(').Append(text).Append(' ').Append(Listed(paths)).Append(")\n");
-            };
-            tell(after.Keys.Where(p => !before.ContainsKey(p)).ToList(), Lang.T("Fichiers créés par le programme :"), true);
-            tell(after.Keys.Where(p => before.ContainsKey(p) && !before[p].Equals(after[p])).ToList(), Lang.T("Fichiers changés par le programme :"), true);
-            tell(before.Keys.Where(p => !after.ContainsKey(p)).ToList(), Lang.T("Fichiers effacés par le programme :"), false);
-        }
 
         // Carries out a call of the model and returns what to tell it.
         async Task<string> Command(Chat chat, Workspace work, string folder, object arguments, Panel trail, List<object> done, int room, Action<string> wait, CancellationToken cancel)
@@ -336,7 +297,7 @@ namespace Perlia
             if (same == null)
             {
                 if (!await Agree(chat, trail, done, stays ? Lang.T("Le modèle demande votre accord pour lancer un programme, qui restera ouvert") : Lang.T("Le modèle demande votre accord pour lancer une commande"),
-                                 command, Get(arguments, "purpose"), folder, RiskyCommand.IsMatch(command), wait, cancel)) return RunRefused;
+                                 command, Get(arguments, "purpose"), folder, stays, RiskyCommand.IsMatch(command), wait, cancel)) return RunRefused;
                 Record(chat, "run");
             }
             var name = Cut(command, 80);
@@ -362,25 +323,31 @@ namespace Perlia
 
                 wait(Lang.T("Commande en cours…"));
                 List<Bench.Made> made = null;
-                Dictionary<string, KeyValuePair<long, DateTime>> before = null, after = null;
+                Snapshot before = null;
+                Trace trace = null;
                 var supplies = folder == null ? Supplies(chat, done) : null;
+                var clock = new Stopwatch();
                 var running = Task.Run(() =>
                 {
-                    if (folder != null) before = Stamps(folder);
+                    if (folder != null) before = Remind(chat, folder, wait, cancel);
                     else
                     {
                         if (bench == null) bench = new Bench(PythonPlace);
                         bench.Lend(supplies, false, cancel);
                     }
-                    var result = Running.Command(command, folder ?? bench.Place).Wait(RunSeconds, cancel);
-                    if (folder != null) after = Stamps(folder);
-                    else made = bench.Look(new List<string>());
-                    return result;
+                    clock.Start();
+                    try
+                    {
+                        var result = Running.Command(command, folder ?? bench.Place).Wait(RunSeconds, cancel);
+                        if (folder == null) made = bench.Look(new List<string>());
+                        return result;
+                    }
+                    finally { if (folder != null) trace = Traced(chat, folder, before); }  // even if the user has stopped it
                 });
-                var clock = Stopwatch.StartNew();
-                while (await Task.WhenAny(running, Task.Delay(1000)) != running) wait(Lang.T("Commande en cours… ({0} s)", (int)clock.Elapsed.TotalSeconds));
-                var run = await running;
+                while (await Task.WhenAny(running, Task.Delay(1000)) != running) if (clock.IsRunning) wait(Lang.T("Commande en cours… ({0} s)", (int)clock.Elapsed.TotalSeconds));
                 if (work != null) work.Clear();
+                if (running.IsCanceled || running.IsFaulted) TellChanges(chat, folder, trace, trail, done, told);
+                var run = await running;
                 bool follow = chat == current && AtEnd();
                 var fault = run.Stopped.Length > 0 ? Lang.T("arrêtée : elle durait plus de {0} minutes", RunSeconds / 60) : run.Code != 0 ? Lang.T("erreur {0}", run.Code) : null;
                 var step = new Dictionary<string, object> { { "shown", Lang.T("Commande lancée : {0} ({1})", name, fault ?? run.Seconds.ToString(run.Seconds < 10 ? "0.0" : "0", Lang.Culture) + " s") }, { "code", command }, { "command", true }, { "output", Middle(run.Text, 6000) } };
@@ -389,7 +356,7 @@ namespace Perlia
                 AddWork(chat, trail, step);
                 told.Append(run.Text.Length > 0 ? Middle(run.Text, Math.Max(1000, Math.Min(16000, room / 3))) : Lang.T("(La commande n’a rien écrit.)")).Append('\n');
                 if (fault != null) told.Append(Lang.T("(Commande : {0}.)", fault)).Append('\n');
-                if (folder != null) TellChanges(chat, folder, before, after, trail, done, told);
+                if (folder != null) TellChanges(chat, folder, trace, trail, done, told);
                 else Give(chat, made, trail, done, told);
                 if (follow) chatScroll.ScrollToEnd();
                 return told.ToString().TrimEnd();

@@ -147,7 +147,7 @@ namespace Perlia
         static List<string> Written(IEnumerable<object> work)
         {
             return work.Where(step => Get(step, "kind") is string && (string)Get(step, "kind") != "move" && !Equals(Get(step, "undone"), true)).Select(step => Get(step, "path") as string)
-                       .Concat(work.SelectMany(step => (Get(step, "written") as IList ?? new object[0]).OfType<string>())).Where(path => path != null).ToList();
+                       .Concat(work.Where(step => !Equals(Get(step, "undone"), true)).SelectMany(step => (Get(step, "written") as IList ?? new object[0]).OfType<string>())).Where(path => path != null).ToList();
         }
 
         // The page of a site in PHP that an answer has written, or null: its index, else the script itself.

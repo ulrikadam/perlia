@@ -804,7 +804,7 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
             bool unbound = Runs;
             var named = (Get(arguments, "files") as IList ?? new object[0]).OfType<string>().Where(f => f.Trim().Length > 0).ToList();
             bool harmless = unbound && Harmless(program);
-            if (unbound && !harmless && !await Agree(chat, trail, done, Lang.T("Le modèle demande votre accord pour lancer un programme Python"), program, Get(arguments, "purpose"), work == null ? null : work.Root, RiskyProgram.IsMatch(program), wait, cancel)) return RunRefused;
+            if (unbound && !harmless && !await Agree(chat, trail, done, Lang.T("Le modèle demande votre accord pour lancer un programme Python"), program, Get(arguments, "purpose"), work == null ? null : work.Root, false, RiskyProgram.IsMatch(program), wait, cancel)) return RunRefused;
             Record(chat, unbound ? "run" : "python");
             wait(Lang.T("Programme Python en cours…"));
             var supplies = Supplies(chat, done);
@@ -816,7 +816,9 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
             var gone = new List<string>();
             List<Bench.Made> made;
             List<KeyValuePair<string, byte[]>> shown;
-            Dictionary<string, KeyValuePair<long, DateTime>> before = null, after = null;
+            Snapshot before = null;
+            Trace trace = null;
+            var clock = new Stopwatch();
             int limit = unbound && !harmless ? RunSeconds : PythonSeconds;
             try
             {
@@ -827,11 +829,12 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
                     if (bench == null) bench = new Bench(PythonPlace);
                     if (unbound && work != null)
                     {
-                        before = Stamps(work.Root);
-                        var ran = bench.RunFree(Python.Home(PythonPlace), program, work.Root, harmless, limit, cancel);
-                        after = Stamps(work.Root);
-                        return ran;
+                        if (!harmless) before = Remind(chat, work.Root, wait, cancel);
+                        clock.Start();
+                        try { return bench.RunFree(Python.Home(PythonPlace), program, work.Root, harmless, limit, cancel); }
+                        finally { trace = Traced(chat, work.Root, before); }  // even if the user has stopped it
                     }
+                    clock.Start();
                     if (work != null)
                     {
                         var own = work.Choose(named, MostLent, MostLentFiles, out online, cancel);
@@ -844,8 +847,8 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
                     if (result.Code != 0 && files.Count > 0) told.Append(Lang.T("(Fichiers à la disposition du programme : {0})", Listed(files.Select(f => f.Key).ToList()))).Append('\n');
                     return result;
                 });
-                var clock = Stopwatch.StartNew();
-                while (await Task.WhenAny(running, Task.Delay(1000)) != running) wait(Lang.T("Programme Python en cours… ({0} s)", (int)clock.Elapsed.TotalSeconds));
+                while (await Task.WhenAny(running, Task.Delay(1000)) != running) if (clock.IsRunning) wait(Lang.T("Programme Python en cours… ({0} s)", (int)clock.Elapsed.TotalSeconds));
+                if (running.IsCanceled || running.IsFaulted) TellChanges(chat, work == null ? null : work.Root, trace, trail, done, told);
                 run = await running;
                 shown = await Task.Run(() => bench.Shown());
                 made = unbound && work != null ? new List<Bench.Made>() : await Task.Run(() => bench.Look(gone));
@@ -888,7 +891,7 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
             if (unbound && work != null)
             {
                 work.Clear();
-                TellChanges(chat, work.Root, before, after, trail, done, told);
+                TellChanges(chat, work.Root, trace, trail, done, told);
             }
             else if (work != null) await Offer(chat, work, made, gone, trail, done, told, wait, cancel);
             else Give(chat, made, trail, done, told);
