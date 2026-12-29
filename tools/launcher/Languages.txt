@@ -5881,11 +5881,11 @@ nl Voor iemand die niet programmeert is een webpagina in één .html-bestand het
 de Für jemanden, der nicht programmiert, ist eine Webseite in einer einzigen .html-Datei am besten: Sie öffnet sich mit einem Doppelklick, ohne etwas zu installieren. Empfiehl sie zuerst, auch wenn eine andere Sprache genannt wird. Ein Python-Programm läuft nur, wenn Python auf dem PC installiert ist. Du kannst keine .exe erstellen: Wird eine gewünscht, sage das und schlage die Webseite vor, kein Skript, das Werkzeuge installiert.
 es Para alguien que no programa, lo mejor es una página web en un solo archivo .html: se abre con un doble clic, sin instalar nada. Recomiéndala primero, aunque cite otro lenguaje. Un programa de Python solo funciona si Python está instalado en su PC. No puedes hacer un .exe: si quiere uno, dilo y propón la página web, no un script que instale herramientas.
 
-fr Aucun dossier n’est ouvert : écris la page entière dans un seul bloc de code « html », sans run_python. L’utilisateur l’enregistre avec le bouton « Enregistrer la page » sous ta réponse, puis l’ouvre.
-en No folder is open: write the whole page in a single “html” code block, without run_python. The user saves it with the “Save the page” button below your answer, then opens it.
-nl Er is geen map geopend: schrijf de hele pagina in één codeblok ‘html’, zonder run_python. De gebruiker slaat die op met de knop ‘Pagina opslaan’ onder je antwoord en opent die daarna.
-de Es ist kein Ordner geöffnet: Schreibe die ganze Seite in einen einzigen Codeblock „html“, ohne run_python. Der Benutzer speichert sie mit der Schaltfläche „Seite speichern“ unter deiner Antwort und öffnet sie dann.
-es No hay ninguna carpeta abierta: escribe la página entera en un solo bloque de código «html», sin run_python. El usuario la guarda con el botón «Guardar la página» debajo de tu respuesta y después la abre.
+fr Aucun dossier n’est ouvert : écris la page entière dans un seul bloc de code « html », sans run_python. L’utilisateur la garde avec le bouton « Enregistrer la page » sous ta réponse.
+en No folder is open: write the whole page in a single “html” code block, without run_python. The user keeps it with the “Save the page” button below your answer.
+nl Er is geen map geopend: schrijf de hele pagina in één codeblok ‘html’, zonder run_python. De gebruiker bewaart die met de knop ‘Pagina opslaan’ onder je antwoord.
+de Es ist kein Ordner geöffnet: Schreibe die ganze Seite in einen einzigen Codeblock „html“, ohne run_python. Der Benutzer behält sie mit der Schaltfläche „Seite speichern“ unter deiner Antwort.
+es No hay ninguna carpeta abierta: escribe la página entera en un solo bloque de código «html», sin run_python. El usuario la conserva con el botón «Guardar la página» debajo de tu respuesta.
 
 fr Répondre
 en Answer
@@ -9492,3 +9492,69 @@ en Pages found, not cited
 nl Gevonden pagina’s, niet geciteerd
 de Gefundene Seiten, nicht zitiert
 es Páginas encontradas, no citadas
+
+fr Dès qu’elle est prête
+en As soon as it is ready
+nl Zodra die klaar is
+de Sobald sie fertig ist
+es En cuanto está lista
+
+fr Quand je clique
+en When I click
+nl Als ik klik
+de Wenn ich klicke
+es Cuando hago clic
+
+fr Voir la page dans une fenêtre, sans Internet
+en See the page in a window, without Internet
+nl Pagina bekijken in een venster, zonder internet
+de Seite in einem Fenster ansehen, ohne Internet
+es Ver la página en una ventana, sin Internet
+
+fr Perlia montre à l’utilisateur la page que tu as écrite, dans une fenêtre sans Internet ; le bouton « Voir la page » sous ta réponse la rouvre. N’explique donc pas comment l’ouvrir. Sauf demande contraire, elle ne doit rien charger en ligne : ni police, ni bibliothèque, ni image.
+en Perlia shows the user the page that you have written, in a window without Internet; the “See the page” button below your answer opens it again. So do not explain how to open it. Unless asked otherwise, it must load nothing online: no font, no library, no picture.
+nl Perlia toont de gebruiker de pagina die je hebt geschreven, in een venster zonder internet; de knop ‘Pagina bekijken’ onder je antwoord opent die opnieuw. Leg dus niet uit hoe je die opent. Tenzij anders gevraagd mag die niets online laden: geen lettertype, geen bibliotheek, geen afbeelding.
+de Perlia zeigt dem Benutzer die Seite, die du geschrieben hast, in einem Fenster ohne Internet; die Schaltfläche „Seite ansehen“ unter deiner Antwort öffnet sie wieder. Erkläre also nicht, wie man sie öffnet. Wenn nicht anders gewünscht, darf sie nichts online laden: keine Schrift, keine Bibliothek, kein Bild.
+es Perlia muestra al usuario la página que has escrito, en una ventana sin Internet; el botón «Ver la página» debajo de tu respuesta la vuelve a abrir. Así que no expliques cómo abrirla. Salvo petición contraria, no debe cargar nada en línea: ni tipo de letra, ni biblioteca, ni imagen.
+
+fr Il faut Google Chrome ou Microsoft Edge sur ce PC
+en Google Chrome or Microsoft Edge is needed on this PC
+nl Google Chrome of Microsoft Edge is nodig op deze pc
+de Google Chrome oder Microsoft Edge wird auf diesem PC benötigt
+es Hace falta Google Chrome o Microsoft Edge en este PC
+
+fr Cette page demande Internet ({0}), que sa fenêtre n’a pas : il peut y manquer quelque chose.
+en This page asks for the Internet ({0}), which its window does not have: something may be missing in it.
+nl Deze pagina vraagt internet ({0}), dat haar venster niet heeft: er kan iets ontbreken.
+de Diese Seite verlangt Internet ({0}), das ihr Fenster nicht hat: Es kann etwas darin fehlen.
+es Esta página pide Internet ({0}), que su ventana no tiene: puede faltar algo en ella.
+
+fr Ouvrir avec Internet
+en Open with Internet
+nl Openen met internet
+de Mit Internet öffnen
+es Abrir con Internet
+
+fr Dans votre navigateur habituel
+en In your usual browser
+nl In je gewone browser
+de In Ihrem üblichen Browser
+es En tu navegador habitual
+
+fr Montrer les pages web
+en Show web pages
+nl Webpagina’s tonen
+de Webseiten zeigen
+es Mostrar las páginas web
+
+fr Quand le modèle a écrit une page web, Perlia l’ouvre dans une fenêtre pour vous la montrer.
+en When the model has written a web page, Perlia opens it in a window to show it to you.
+nl Als het model een webpagina heeft geschreven, opent Perlia die in een venster om ze je te tonen.
+de Wenn das Modell eine Webseite geschrieben hat, öffnet Perlia sie in einem Fenster, um sie Ihnen zu zeigen.
+es Cuando el modelo ha escrito una página web, Perlia la abre en una ventana para mostrártela.
+
+fr Cette fenêtre n’a ni Internet, ni vos comptes, ni vos autres fichiers. Le bouton « Voir la page », sous la réponse, la rouvre quand vous voulez.
+en This window has neither the Internet, nor your accounts, nor your other files. The “See the page” button, below the answer, opens it again whenever you want.
+nl Dit venster heeft geen internet, geen accounts van je en geen andere bestanden van je. De knop ‘Pagina bekijken’, onder het antwoord, opent het opnieuw wanneer je wilt.
+de Dieses Fenster hat weder Internet noch Ihre Konten noch Ihre anderen Dateien. Die Schaltfläche „Seite ansehen“ unter der Antwort öffnet es wieder, wann immer Sie möchten.
+es Esta ventana no tiene ni Internet, ni tus cuentas, ni tus otros archivos. El botón «Ver la página», debajo de la respuesta, la vuelve a abrir cuando quieras.

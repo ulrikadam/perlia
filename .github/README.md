@@ -40,7 +40,7 @@ Filmé sur une Radeon RX 7800 XT 16 Go, sans accélération de l’image.
 
 Le modèle range, renomme, corrige et crée des fichiers, Word et Excel compris. **Il montre chaque changement et attend votre accord.** Tout changement peut être annulé. Il ne peut pas supprimer un fichier.
 
-**Il demande avant de créer.** « Crée-moi un petit jeu » laisse beaucoup de choix ouverts : Perlia vous demande où vous y jouerez et ce que vous voulez, et vous cliquez sur vos réponses. Une page web s’enregistre ensuite d’un clic et s’ouvre dans le navigateur, sans rien installer.
+**Il demande avant de créer.** « Crée-moi un petit jeu » laisse beaucoup de choix ouverts : Perlia vous demande où vous y jouerez et ce que vous voulez, et vous cliquez sur vos réponses. Une page web s’ouvre ensuite d’elle-même dans une fenêtre, sans Internet, et s’enregistre d’un clic. Il n’y a rien à installer.
 
 **Les pages web qu’il écrit sont essayées.** Après votre accord, Perlia ouvre la page dans un navigateur caché, sans Internet, clique sur les boutons et appuie sur les touches. Le modèle reçoit les erreurs trouvées et peut proposer une correction. Cet essai se désactive dans Réglages.
 

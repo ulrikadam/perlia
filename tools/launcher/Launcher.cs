@@ -420,6 +420,7 @@ namespace Perlia
             lengthBox = Find<ComboBox>("LengthBox");
             compactBox = Find<ComboBox>("CompactBox");
             trialBox = Find<ComboBox>("TrialBox");
+            showBox = Find<ComboBox>("ShowBox");
             aheadBox = Find<ComboBox>("AheadBox");
             contextBox = Find<ComboBox>("ContextBox");
             sleepBox = Find<ComboBox>("SleepBox");
@@ -510,6 +511,7 @@ namespace Perlia
             consentBox.Items.Add(new Choice(Lang.T("Mode automatique"), "auto", Lang.T("Lit et cherche sans demander. Demande encore avant un changement.")));
             Fill(compactBox, Lang.T("Proposer un résumé"), "ask", Lang.T("Résumer sans demander"), "on");
             Fill(trialBox, Lang.T("Après chaque changement"), "on", Lang.T("Jamais"), "off");
+            Fill(showBox, Lang.T("Dès qu’elle est prête"), "on", Lang.T("Quand je clique"), "off");
             Fill(aheadBox, Lang.T("Pendant que j’écris"), "on", Lang.T("Jamais"), "off");
             Fill(lengthBox, Lang.T("Courte (500 tokens)"), "500", Lang.T("Normale (2 000 tokens)"), "2000", Lang.T("Longue (4 000 tokens)"), "4000",
                  Lang.T("Très longue (8 000 tokens)"), "8000");
@@ -760,6 +762,7 @@ namespace Perlia
                 CloseUnguarded();
                 ClosePython();
                 if (!closing) CloseBrowser();
+                if (viewer != null) { viewer.Dispose(); viewer = null; }
                 // The programs of the connections get a moment to finish. Windows ends the others with this one.
                 if (!closing) Task.WaitAll(servers.Select(c => c.Close()).ToArray(), 1000);
                 if (!engine.Running) return;
@@ -857,6 +860,7 @@ namespace Perlia
             Select(lengthBox, get("length", ""), "2000");
             Select(compactBox, get("compact", ""), "ask");
             Select(trialBox, get("trial", ""), "on");
+            Select(showBox, get("show", ""), "on");
             Select(aheadBox, get("ahead", ""), "on");
             Select(contextBox, get("context", ""), "32768");
             Select(sleepBox, get("sleep", ""), "600");
@@ -914,7 +918,7 @@ namespace Perlia
                 Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath));
                 File.WriteAllLines(SettingsPath, new[]
                 {
-                    "effort=" + Value(effortBox), "length=" + Value(lengthBox), "compact=" + Value(compactBox), "trial=" + Value(trialBox), "ahead=" + Value(aheadBox), "context=" + Value(contextBox),
+                    "effort=" + Value(effortBox), "length=" + Value(lengthBox), "compact=" + Value(compactBox), "trial=" + Value(trialBox), "show=" + Value(showBox), "ahead=" + Value(aheadBox), "context=" + Value(contextBox),
                     "sleep=" + Value(sleepBox), "keep=" + Value(keepBox), "temperature=" + temperatureSlider.Value.ToString("0.0", Invariant),
                     "model=" + modelBox.Text.Trim(), "dflash=" + draftBox.Text.Trim(), "slots=" + slotsBox.Text.Trim(), "port=" + portBox.Text.Trim(),
                     "unguarded=" + (unguardedAccepted ? "yes" : "no"), "unguardedfolder=" + unguardedFolder, "usualfolder=" + usualFolder,
@@ -1591,6 +1595,7 @@ namespace Perlia
                     message["asked"] = Get(saved, "asked");
                     message["start"] = Get(saved, "start");
                 }
+                if (Get(saved, "page") is string) message["page"] = Get(saved, "page");
                 if (Get(saved, "time") is string) message["time"] = Get(saved, "time");
                 if (Get(saved, "summary") is string) message["summary"] = Get(saved, "summary");
                 if (Equals(Get(saved, "keeps"), true)) message["keeps"] = true;
@@ -3287,8 +3292,8 @@ namespace Perlia
             return line;
         }
 
-        // The pages that the answer cites, or else those it was given, then what can be done with it.
-        void AddEnd(Chat chat, Panel panel, Dictionary<string, object> message)
+        // The pages that the answer cites, or else those it was given, then what can be done with it. Returns what shows the page that it made, or null.
+        Action<bool> AddEnd(Chat chat, Panel panel, Dictionary<string, object> message)
         {
             string text = (string)message["content"], alone = text, heading = Lang.T("Sources");
             var used = new List<KeyValuePair<string, string>>();
@@ -3320,8 +3325,16 @@ namespace Perlia
             }
             var actions = new WrapPanel { Margin = new Thickness(-9, 0, 0, 0) };
             // The button above a long code is out of sight once it is written.
-            var page = Regex.Matches(alone, @"^```[^\n]*\n(.*?)^```", RegexOptions.Singleline | RegexOptions.Multiline).Cast<Match>().Select(m => m.Groups[1].Value).LastOrDefault(code => IsPage(code.Split('\n')));
-            if (page != null) AddSave(actions, Lang.T("Enregistrer la page"), chat, page).SetResourceReference(Control.ForegroundProperty, "Accent");
+            var page = PageIn(alone);
+            var below = new StackPanel();
+            var present = Presents(chat, message, below);
+            if (present != null)
+            {
+                var view = AddAction(actions, Lang.T("Voir la page"), Lang.T("Voir la page dans une fenêtre, sans Internet"));
+                view.SetResourceReference(Control.ForegroundProperty, "Accent");
+                view.Click += (s, e) => present(true);
+            }
+            if (page != null) AddSave(actions, Lang.T("Enregistrer la page"), chat, page);
             var copy = new Button { Content = Lang.T("Copier la réponse"), Style = (Style)window.FindResource("Quiet") };
             copy.Click += (s, e) => Copy(copy, text);
             actions.Children.Add(copy);
@@ -3342,6 +3355,8 @@ namespace Perlia
                 AddAction(actions, Lang.T("Refaire"), Lang.T("Refaire la réponse")).Click += (s, e) => Answer(chat, chat.Messages.IndexOf(message), null);
             AddVersions(chat, message, actions);
             panel.Children.Add(actions);
+            panel.Children.Add(below);
+            return present;
         }
 
         // Saves an answer, or a drawing in it, where the user chooses, then offers to open it.
@@ -3882,7 +3897,7 @@ namespace Perlia
                 if (following && !Dictating) Read(reply.Text.ToString(), false);
                 sinceRender.Restart();
             };
-            string error = null, start = null;
+            string error = null, start = null, made = null;  // "made" is a page of the folder
             List<object> questions = null, plain = null;  // that end the answer, and the text before them: see Questions.cs
             bool started = true, stuck = false;
             int pictures = PicturesLeft(chat) / 2048;  // that the model may still look at in the folder, full-size ones
@@ -4077,6 +4092,7 @@ namespace Perlia
                     wait(round >= most - 1 ? Lang.T("Rédaction de la réponse…") : state == State.Asleep ? Lang.T("Le modèle se recharge…") : changing ? Lang.T("Suite du travail…") : Lang.T("Lecture des résultats…"));
                 }
                 error = reply.Error;
+                if (folder != null) made = await Task.Run(() => MainPage(folder, done));
             }
             catch (Exception e)
             {
@@ -4114,6 +4130,7 @@ namespace Perlia
                 Render(chat, document, questions != null ? start : answer, web, true);
                 if (web) chat.Messages.Last()["web"] = steps;
                 if (done.Count > 0) chat.Messages.Last()["work"] = done;
+                if (made != null) chat.Messages.Last()["page"] = made;
                 if (measured.Known) chat.Messages.Last()["figures"] = measured.Save();
                 if (questions != null) AddForm(chat, chat.Messages.Last(), document);
                 AddUndoAll(chat, trail, chat.Messages.Last());
@@ -4168,7 +4185,8 @@ namespace Perlia
             }
             else if (note != null) AddNote(panel, note);
             if (unsaved != null) AddNote(panel, Lang.T("Cette discussion n’a pas pu être enregistrée : {0}", unsaved));
-            if (answer.Length > 0) AddEnd(chat, panel, chat.Messages.Last());
+            var present = answer.Length > 0 ? AddEnd(chat, panel, chat.Messages.Last()) : null;
+            if (present != null && Value(showBox) == "on" && chat == current && note == null) present(false);
             if (following && chat == current && answer.Length > 0 && !cancel.IsCancellationRequested && !Dictating)
             {
                 read = chat.Messages.Last();
@@ -4280,7 +4298,7 @@ namespace Perlia
         {
             var save = AddAction(panel, label, Lang.T("Enregistrer la page"));
             var title = Regex.Match(page, @"<title>\s*([^<]+?)\s*</title>", RegexOptions.IgnoreCase);
-            save.Click += (s, e) => Export(save, chat, ".html", () => new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(page.Replace("\r", "").Replace("\n", "\r\n"))).ToArray(), title.Success ? System.Net.WebUtility.HtmlDecode(title.Groups[1].Value) : Lang.T("Page"));
+            save.Click += (s, e) => Export(save, chat, ".html", () => PageBytes(page), title.Success ? System.Net.WebUtility.HtmlDecode(title.Groups[1].Value) : Lang.T("Page"));
             return save;
         }
 

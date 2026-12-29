@@ -1127,6 +1127,19 @@
                 <TextBlock Text="Un navigateur caché l’ouvre, clique sur ses boutons et essaie ses touches. La page n’a alors ni Internet, ni vos comptes, ni vos autres fichiers." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=TrialMore, Converter={StaticResource Shown}}"/>
               </StackPanel>
             </DockPanel>
+            <Border Style="{StaticResource Rule}"/>
+            <DockPanel Style="{StaticResource Row}">
+              <Grid Style="{StaticResource Control}"><ComboBox x:Name="ShowBox" AutomationProperties.Name="Montrer les pages web"/></Grid>
+              <StackPanel>
+                <Grid HorizontalAlignment="Left">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock x:Name="ShowTitle" Text="Montrer les pages web" Style="{StaticResource Name}"/>
+                  <ToggleButton x:Name="ShowMore" Grid.Column="1" Style="{StaticResource More}" ToolTip="En savoir plus" AutomationProperties.LabeledBy="{Binding ElementName=ShowTitle}"/>
+                </Grid>
+                <TextBlock Text="Quand le modèle a écrit une page web, Perlia l’ouvre dans une fenêtre pour vous la montrer." Style="{StaticResource Hint}"/>
+                <TextBlock Text="Cette fenêtre n’a ni Internet, ni vos comptes, ni vos autres fichiers. Le bouton « Voir la page », sous la réponse, la rouvre quand vous voulez." Style="{StaticResource Hint}" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=ShowMore, Converter={StaticResource Shown}}"/>
+              </StackPanel>
+            </DockPanel>
           </StackPanel>
           </Border>
         </StackPanel>

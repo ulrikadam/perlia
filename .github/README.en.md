@@ -40,7 +40,7 @@ Recorded on a Radeon RX 7800 XT 16 GB, not sped up.
 
 The model tidies, renames, corrects and creates files, including Word and Excel. **It shows every change and waits for your approval.** Any change can be undone. It cannot delete a file.
 
-**It asks before it creates.** “Make me a small game” leaves many choices open: Perlia asks you where you will play it and what you want, and you click on your answers. A web page is then saved with one click and opens in the browser, with nothing to install.
+**It asks before it creates.** “Make me a small game” leaves many choices open: Perlia asks you where you will play it and what you want, and you click on your answers. A web page then opens by itself in a window, without Internet, and is saved with one click. There is nothing to install.
 
 **The web pages it writes are tried out.** After your approval, Perlia opens the page in a hidden browser, without Internet, clicks the buttons and presses the keys. The model gets the errors found and can suggest a fix. You can turn this off in Settings.
 
