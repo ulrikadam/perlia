@@ -127,7 +127,7 @@ namespace Perlia
         // ---- What a question sends ----
 
         // Without any reasoning the model forgets that it has tools.
-        string Effort(bool web, string folder) { return (web || folder != null || Extended) && Value(effortBox) == "off" ? "low" : Value(effortBox); }
+        string Effort(bool web, string folder) { return (web || folder != null || Extended || Browses) && Value(effortBox) == "off" ? "low" : Value(effortBox); }
 
         List<object> Tools(bool web, string folder, Extras extras)
         {
@@ -138,6 +138,7 @@ namespace Perlia
             if (folder != null) tools.AddRange(((IList)json.DeserializeObject(FolderTools)).Cast<object>());
             if (Paints || Retouches) tools.AddRange(((IList)json.DeserializeObject(PictureTools)).Cast<object>());
             if (Computes) tools.AddRange(((IList)json.DeserializeObject(PythonTool)).Cast<object>());
+            if (Browses) tools.AddRange(((IList)json.DeserializeObject(BrowserTools)).Cast<object>());
             tools.AddRange(extras.Tools);
             return tools;
         }

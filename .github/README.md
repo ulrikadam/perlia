@@ -60,6 +60,12 @@ Joignez un classeur Excel ou un fichier CSV et posez votre question. Au lieu de 
   <img src="../assets/perlia-calcul-fr-light.png" alt="Un graphique des ventes par mois tracé par Perlia à partir d’un fichier CSV, avec le meilleur mois et son écart avec le plus faible" width="100%">
 </picture>
 
+### Lui faire utiliser un navigateur
+
+Activez-le dans Réglages, « Navigateur », puis demandez par exemple « Trouve la tente deux places la moins chère sur ce site » ou « Remplis ce formulaire ». Le modèle ouvre une fenêtre de Chrome ou d’Edge à part, sans vos comptes, et vous le voyez faire.
+
+**Vous gardez la main.** Il attend votre accord pour chaque nouveau site, et avant un clic qui peut envoyer, publier ou commander. Il ne paie pas et ne remplit ni mot de passe ni carte bancaire : c’est à vous de le faire. Vous pouvez aussi connecter votre propre Chrome, avec vos comptes ouverts, mais seulement à la main et pour la durée de la séance.
+
 ### Chercher sur le web, avec les sources
 
 Seulement si vous l’activez. Les mots cherchés s’affichent au-dessus de la réponse, et chaque source s’ouvre d’un clic.
@@ -169,10 +175,11 @@ Perlia garde sur le disque les consignes que le moteur a déjà lues. À partir 
 
 ## Vos données
 
-- **Sur le PC.** Le modèle est téléchargé une seule fois, depuis Hugging Face, comme ceux de la dictée, de la voix naturelle et des images si vous les utilisez. Python vient de python.org et de pypi.org si vous activez les calculs. Ensuite, sans la recherche web ni connexion MCP, vos discussions ne quittent pas le PC.
+- **Sur le PC.** Le modèle est téléchargé une seule fois, depuis Hugging Face, comme ceux de la dictée, de la voix naturelle et des images si vous les utilisez. Python vient de python.org et de pypi.org si vous activez les calculs. Ensuite, sans la recherche web, le navigateur ni une connexion MCP, vos discussions ne quittent pas le PC.
 - **Nouvelle version.** À son ouverture, Perlia demande seulement à GitHub s’il en existe une, ce qui se désactive dans Réglages. Comme tout site, GitHub voit alors votre adresse Internet.
 - **Recherche web.** Si vous l’activez, les mots cherchés et les adresses lues partent vers le service Parallel (parallel.ai) et s’affichent au-dessus de la réponse.
 - **Connexions MCP.** Une connexion reçoit ce que la fenêtre vous montre avant votre accord, ou au-dessus de la réponse en mode automatique. Si c’est un programme, il a les mêmes droits que vous sur le PC.
+- **Navigateur.** Si vous l’activez, les sites ouverts reçoivent ce que le modèle y écrit, comme si vous l’écriviez vous-même. La fenêtre à part garde ses cookies sur ce PC, et un bouton les efface. Votre propre Chrome n’est connecté que si vous le demandez dans Réglages ; cette connexion donne alors accès à tout ce Chrome, même si Perlia n’y utilise qu’un onglet.
 - **Services Google.** Le modèle lit vos mails et vos fichiers sur ce PC. Google voit seulement les demandes, comme une recherche dans vos mails. La clé d’accès est gardée chiffrée sur le PC, et « Se déconnecter » l’efface.
 - **Programmes du modèle.** Ils tournent à part, sans Internet, et ne reçoivent que les documents joints et une copie du dossier ouvert. Les copies s’effacent à la fin de la réponse.
 - **Vos discussions** sont gardées sans chiffrement dans `%LOCALAPPDATA%\perlia`.
@@ -191,7 +198,7 @@ Oui. Perlia est un logiciel libre, sous licence Apache 2.0, comme le modèle qu�
 <details>
 <summary><b>Est-ce que cela marche sans Internet ?</b></summary>
 
-Oui, une fois le modèle téléchargé. Seules la recherche web et les connexions à des services en ligne ont besoin d’Internet.
+Oui, une fois le modèle téléchargé. Seuls la recherche web, le navigateur et les connexions à des services en ligne ont besoin d’Internet.
 </details>
 
 <details>

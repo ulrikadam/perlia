@@ -500,6 +500,7 @@ namespace Perlia
             WirePictures();
             WireUnguarded();
             WirePython();
+            WireBrowser();
             effortBox.Items.Add(new Choice(Lang.T("Sans réflexion"), "off", Lang.T("Répond tout de suite. Pour les questions simples.")));
             effortBox.Items.Add(new Choice(Lang.T("Réflexion légère"), "low", Lang.T("Réfléchit un peu avant de répondre. Convient à la plupart des questions.")));
             effortBox.Items.Add(new Choice(Lang.T("Réflexion moyenne"), "medium", Lang.T("Prend plus de temps. Pour les questions en plusieurs étapes.")));
@@ -757,6 +758,7 @@ namespace Perlia
                 ClosePictures();
                 CloseUnguarded();
                 ClosePython();
+                if (!closing) CloseBrowser();
                 // The programs of the connections get a moment to finish. Windows ends the others with this one.
                 if (!closing) Task.WaitAll(servers.Select(c => c.Close()).ToArray(), 1000);
                 if (!engine.Running) return;
@@ -889,6 +891,11 @@ namespace Perlia
             ShowPictures();
             pythonOn = get("python", "") != "off";
             ShowPython();
+            browserAccepted = get("browseraccepted", "") == "yes";
+            browserSwitch.IsChecked = browserAccepted && get("browser", "") == "on";
+            browserButton.IsChecked = browserSwitch.IsChecked == true && get("browserused", "") != "off";
+            Select(browserBox, get("browserprogram", ""), Value(browserBox));
+            ShowBrowser();
             trayTold = get("traytold", "") == "yes";
             if (!Version.TryParse(get("seen", ""), out newsSeen)) newsSeen = saved.Count == 0 ? Update.Current : News.Before;  // nothing is new in a first installation
             traySwitch.IsChecked = get("tray", "") == "on";
@@ -913,6 +920,7 @@ namespace Perlia
                     "consent=" + Value(consentBox), "autoaccepted=" + (autoAccepted ? "yes" : "no"),
                     "skillsoff=" + string.Join(",", skillsOff), "language=" + Value(languageBox), "updates=" + Value(updatesBox),
                     "pictures=" + (picturesOn ? "on" : "off"), "pictureplace=" + picturePlace, "python=" + (pythonOn ? "on" : "off"),
+                    "browser=" + (browserSwitch.IsChecked == true ? "on" : "off"), "browserused=" + (browserButton.IsChecked == true ? "on" : "off"), "browseraccepted=" + (browserAccepted ? "yes" : "no"), "browserprogram=" + Value(browserBox),
                     "aloud=" + Value(aloudBox), "voice=" + Value(voiceBox), "speed=" + Value(speedBox),
                     "backstage=" + (backstageOpen ? "on" : "off"), "folded=" + FoldedSections,
                     "tray=" + (traySwitch.IsChecked == true ? "on" : "off"), "traytold=" + (trayTold ? "yes" : "no"), "seen=" + newsSeen, "remember=" + (Remembers ? "on" : "off"),
@@ -1361,6 +1369,7 @@ namespace Perlia
             if (links.Length > 0) asked.Add(Lang.T("chaque utilisation de {0}", Cut(links, 40)));
             consentBox.Visibility = asked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (web && AsksWeb(current)) asked.Add(Lang.T("chaque recherche web"));
+            if (Browses && !Freely) asked.Add(Lang.T("chaque nouveau site du navigateur"));
             bool light = Value(effortBox) == "off";
             var all = asked.Count < 2 ? asked.FirstOrDefault() : Lang.T("{0} et {1}", string.Join(", ", asked.Take(asked.Count - 1)), asked.Last());
             bool documents = files || current.Messages.Any(m => m.ContainsKey("files"));
@@ -2337,7 +2346,7 @@ namespace Perlia
         }
 
         // Chat.Trusted holds "out" once the user has agreed to that for the whole discussion.
-        bool AsksWeb(Chat chat) { return Carries(chat, null) && !(chat.Trusted.Contains("out") && (Freely || chat.Folder == null)); }
+        bool AsksWeb(Chat chat) { return (Carries(chat, null) || Browsed(chat)) && !(chat.Trusted.Contains("out") && (Freely || chat.Folder == null)); }
 
         // Shows what the model wants to do, above its answer, and waits for the user to agree or refuse.
         // With "lasting", the user can also agree for the whole discussion: "until" says to what.
@@ -3126,6 +3135,7 @@ namespace Perlia
             return text;
         }
 
+        string LeavingWith(Chat chat) { return Carries(chat, null) ? Leaving : Lang.T("Cette discussion contient des pages lues dans le navigateur, peut-être dans vos comptes. Une partie pourrait partir avec cette demande."); }
         static string Leaving { get { return Lang.T("Cette discussion contient des données de vos fichiers ou de vos connexions. Une partie pourrait partir avec cette demande."); } }
         static string LeavingOnce { get { return Lang.T("Votre accord vaudra pour toute la discussion, jusqu’à la fermeture de Perlia."); } }
         static string LeavingUntil { get { return Lang.T("Le modèle pourra envoyer des demandes sur Internet sans redemander dans cette discussion, jusqu’à la fermeture de Perlia."); } }
@@ -3142,7 +3152,7 @@ namespace Perlia
             var key = json.Serialize(new object[] { server.Target.Line, tool.Name, tool.Description, tool.Schema });
             // In automatic mode, what only reads goes on alone, unless it could take elsewhere what the discussion holds
             bool reads = Freely && tool.Reads;
-            bool leaves = reads && (!tool.Stays || KeyOf(server).StartsWith("online:", StringComparison.Ordinal)) && Carries(chat, tool.Stays ? server : null);
+            bool leaves = reads && (!tool.Stays || KeyOf(server).StartsWith("online:", StringComparison.Ordinal)) && (Carries(chat, tool.Stays ? server : null) || Browsed(chat));
             if (reads ? leaves && !chat.Trusted.Contains("out") : !lasting || !chat.Trusted.Contains(key))
             {
                 var details = new List<UIElement> { new TextBlock { Text = tool.Title + (tool.Title != tool.Name ? " (" + tool.Name + ")" : ""), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) } };
@@ -3150,7 +3160,7 @@ namespace Perlia
                 if (tool.Destroys) details.Add(Hint(Lang.T("Attention : d’après l’extension, cet outil peut supprimer ou remplacer des données."), "Warn"));
                 if (lines.Count > 0) details.Add(Hint(server.Target.Url == null ? Lang.T("Le programme recevra :") : new Uri(server.Target.Url).IsLoopback ? Lang.T("Ce service de votre PC recevra :") : Lang.T("Ceci partira vers {0} :", new Uri(server.Target.Url).Host)));
                 if (lines.Count > 0) details.Add(Excerpt(lines, true));
-                if (leaves) details.Add(Hint(Leaving + " " + LeavingOnce, "Warn"));
+                if (leaves) details.Add(Hint(LeavingWith(chat) + " " + LeavingOnce, "Warn"));
                 if (!await Consent(chat, trail, Lang.T("Le modèle demande votre accord pour utiliser {0}", Quoted(server.Target.Name)), details, cancel, lasting && !reads ? () => chat.Trusted.Add(key) : (Action)null))
                 {
                     var refused = Lang.T("Refusé : {0}", shown);
@@ -3539,11 +3549,12 @@ namespace Perlia
                 messages.Add(Message("user", Lang.T("(Note de l’application : question envoyée le {0} à {1}.)", time.ToString("D", Lang.Culture), time.ToString("t", Lang.Culture))));
             messages.Add(Message((string)message["role"], (string)message["content"]));
             // Not as calls: with their contents left out, the model would take them as an example and write empty files.
-            var work = Work(message).Where(step => !Painted(step) && !Remembered(step)).GroupBy(step => Get(step, "batch") ?? step)
+            var work = Work(message).Where(step => !Painted(step) && !Remembered(step) && !Drove(step)).GroupBy(step => Get(step, "batch") ?? step)
                                     .SelectMany(g => g.Take(Few).Select(step => (string)step["shown"] + (step.ContainsKey("undone") ? Lang.T(" (annulé ensuite par l’utilisateur)") : ""))
                                                       .Concat(g.Count() > Few ? new[] { Lang.T("… et {0} autres du même genre", g.Count() - Few) } : new string[0])).ToList();
             if (work.Count > 0) messages.Add(Message("user", Lang.T("(Note de l’application, pour mémoire. Fait pendant cette réponse :\n{0}\nLe contenu lu n’est plus visible : relis un fichier avant de t’y fier.)", string.Join("\n", work))));
             if (Retold(message).Length > 0) messages.Add(Message("user", Retold(message)));
+            if (Redriven(message).Length > 0) messages.Add(Message("user", Redriven(message)));
             // With its description, for when the user wants something else in it.
             foreach (var step in Work(message).Where(Painted))
                 messages.Add(Message("user", Get(step, "source") is string ? Repainted(step) : Lang.T("(Note de l’application, pour mémoire. Pendant cette réponse, create_image a créé cette image, que l’utilisateur voit. Format : {0}. Description : {1})", Get(step, "format"), Get(step, "description"))));
@@ -3636,7 +3647,7 @@ namespace Perlia
             {
                 wait(Lang.T("En attente de votre accord…"));
                 var detail = new TextBlock { Text = shown, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) };
-                if (!await Consent(chat, trail, Lang.T("Le modèle demande votre accord pour aller sur Internet"), new UIElement[] { detail, Hint(Leaving + (Freely ? " " + LeavingOnce : ""), "Warn") }, cancel, !Freely && chat.Folder == null ? () => chat.Trusted.Add("out") : (Action)null, LeavingUntil))
+                if (!await Consent(chat, trail, Lang.T("Le modèle demande votre accord pour aller sur Internet"), new UIElement[] { detail, Hint(LeavingWith(chat) + (Freely ? " " + LeavingOnce : ""), "Warn") }, cancel, !Freely && chat.Folder == null ? () => chat.Trusted.Add("out") : (Action)null, LeavingUntil))
                 {
                     AddStep(trail, Lang.T("Refusé : {0}", shown));
                     return Lang.T("Refusé par l’utilisateur. N’insiste pas : réponds avec ce que tu as.");
@@ -3893,7 +3904,9 @@ namespace Perlia
                 var tools = Tools(web, folder, extras);
                 chat.Sent = new Sent { Rules = rules, Tools = tools, Effort = effort, Web = web };
                 extraTokens = extras.Tools.Count > 0 ? Weigh(extras.Tools) + extras.Rules.Sum(rule => rule.Length) / 3 : 0;
-                bool busy = work != null || extras.Calls.Count > 0;
+                if (Browses) extraTokens += Estimate(BrowserTools) * 3 / 4 + Estimate(BrowserRules(web));
+                bool busy = work != null || extras.Calls.Count > 0 || Browses;
+                var visited = new List<Dictionary<string, object>>();  // the pages of the browser that the model still sees
                 int most = busy ? FolderRounds : Computes ? 2 * Rounds : Rounds;
                 int length = Longest(busy);
                 int trials = 0;
@@ -4011,6 +4024,7 @@ namespace Perlia
                             changing |= done.Skip(earlier).Any(step => Get(step, "kind") is string);
                             if (done.Any(Lasting)) SaveUnfinished(chat, at, replaced, done);
                         }
+                        else if (call.Name.StartsWith("browser_", StringComparison.Ordinal) && Browses) results[i] = await Drive(chat, call, arguments, trail, done, room, wait, cancel.Token);
                         else if (extras.Skills.Count > 0 && call.Name == "use_skill")
                         {
                             wait(Lang.T("Lecture de la compétence…"));
@@ -4040,7 +4054,10 @@ namespace Perlia
                     room -= asked.Calls.Sum(c => c.Arguments.Length);
                     if (round == most - 1) results[results.Length - 1] += Lang.T("\n\nC’était la dernière étape possible. Rédige maintenant ta réponse avec ce que tu as, sans appeler d’outil.");
                     messages.Add(Calling(asked.Calls, asked));
-                    messages.AddRange(results.Select((text, i) => Result(asked.Calls[i].Id, text)));
+                    var returned = results.Select((text, i) => Result(asked.Calls[i].Id, text)).ToList();
+                    messages.AddRange(returned);
+                    visited.AddRange(returned.Where((one, i) => asked.Calls[i].Name.StartsWith("browser_", StringComparison.Ordinal)));
+                    if (visited.Count > 1 && room < LowRoom) room += Forget(visited);
                     if (seen.Count > 0) messages.Add(new Dictionary<string, object> { { "role", "user" }, { "content", seen } });
                     wait(round >= most - 1 ? Lang.T("Rédaction de la réponse…") : state == State.Asleep ? Lang.T("Le modèle se recharge…") : changing ? Lang.T("Suite du travail…") : Lang.T("Lecture des résultats…"));
                 }

@@ -60,6 +60,12 @@ Attach an Excel workbook or a CSV file and ask your question. Instead of calcula
   <img src="../assets/perlia-calculation-en-light.png" alt="A chart of sales by month drawn by Perlia from a CSV file, with two sentences on how they changed" width="100%">
 </picture>
 
+### Have it use a browser
+
+Turn it on in Settings, “Browser”, then ask for example “Find the cheapest two-person tent on this site” or “Fill in this form”. The model opens a separate Chrome or Edge window, without your accounts, and you see what it does.
+
+**You stay in control.** It waits for your approval for each new site, and before a click that may send, publish or order. It does not pay, and fills in neither passwords nor bank cards: that is for you to do. You can also connect your own Chrome, with your accounts open, but only by hand and for the session.
+
 ### Search the web, with sources
 
 Only if you turn it on. The words searched for appear above the answer, and each source opens with a click.
@@ -169,10 +175,11 @@ Perlia keeps on the disk the instructions that the engine has already read. From
 
 ## Your data
 
-- **On the PC.** The model is downloaded once, from Hugging Face, and so are the dictation, natural voice and image models if you use them. Python comes from python.org and pypi.org if you turn on calculations. After that, without web search or an MCP connection, your chats do not leave the PC.
+- **On the PC.** The model is downloaded once, from Hugging Face, and so are the dictation, natural voice and image models if you use them. Python comes from python.org and pypi.org if you turn on calculations. After that, without web search, the browser or an MCP connection, your chats do not leave the PC.
 - **New versions.** When it opens, Perlia only asks GitHub whether there is one, which you can turn off in Settings. Like any website, GitHub then sees your Internet address.
 - **Web search.** If you turn it on, the words searched for and the addresses read go to the Parallel service (parallel.ai) and are shown above the answer.
 - **MCP connections.** A connection receives what the window shows you before you approve, or above the answer in automatic mode. If it is a program, it has the same rights as you on the PC.
+- **Browser.** If you turn it on, the sites opened receive what the model writes in them, as if you had written it. The separate window keeps its cookies on this PC, and a button erases them. Your own Chrome is only connected if you ask for it in Settings; this connection then gives access to that whole Chrome, even though Perlia uses only one tab in it.
 - **Google services.** The model reads your emails and files on this PC. Google only sees the requests, such as a search in your emails. The access key is kept encrypted on the PC, and “Sign out” deletes it.
 - **Programs of the model.** They run separately, without Internet, and only receive the attached documents and a copy of the open folder. The copies are erased at the end of the answer.
 - **Your chats** are kept unencrypted in `%LOCALAPPDATA%\perlia`.
@@ -191,7 +198,7 @@ Yes. Perlia is open-source software under the Apache 2.0 license, like the model
 <details>
 <summary><b>Does it work offline?</b></summary>
 
-Yes, once the model is downloaded. Only web search and connections to online services need the Internet.
+Yes, once the model is downloaded. Only web search, the browser and connections to online services need the Internet.
 </details>
 
 <details>

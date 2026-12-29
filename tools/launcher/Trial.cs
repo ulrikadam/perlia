@@ -28,9 +28,12 @@ namespace Perlia
         readonly Dictionary<int, TaskCompletionSource<object>> waiting = new Dictionary<int, TaskCompletionSource<object>>();
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
         int last;
+        bool over;
 
         public string Session;  // of the page, once attached
         public Action<string, object> Happened;
+        public Action Ended;    // the browser was closed, or let go
+
 
         public async Task Open(string address, CancellationToken cancel)
         {
@@ -69,17 +72,24 @@ namespace Perlia
             {
                 foreach (var asked in waiting.Values) asked.TrySetResult(null);
                 waiting.Clear();
+                over = true;
             }
+            if (Ended != null) Ended();
         }
 
         // The result, or null if the browser refuses. Throws a TimeoutException if it says nothing.
-        public async Task<object> Do(string method, object parameters = null, bool browser = false)
+        // It goes to the page, or else to the browser itself, or to the "session" of a frame of the page.
+        public async Task<object> Do(string method, object parameters = null, bool browser = false, string session = null)
         {
             var asked = new TaskCompletionSource<object>();
             int id = Interlocked.Increment(ref last);
-            lock (waiting) waiting[id] = asked;
+            lock (waiting)
+            {
+                if (over) throw new IOException();
+                waiting[id] = asked;
+            }
             var message = new Dictionary<string, object> { { "id", id }, { "method", method }, { "params", parameters ?? new Dictionary<string, object>() } };
-            if (Session != null && !browser) message["sessionId"] = Session;
+            if (!browser && (session ?? Session) != null) message["sessionId"] = session ?? Session;
             var bytes = Encoding.UTF8.GetBytes(json.Serialize(message));
             await sending.WaitAsync(closed.Token).ConfigureAwait(false);
             try { await socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, closed.Token).ConfigureAwait(false); }
@@ -133,9 +143,12 @@ namespace Perlia
             return pages.Distinct(StringComparer.OrdinalIgnoreCase).Where(File.Exists).ToList();
         }
 
-        static string Browser()
+        static string Browser() { return Browser("msedge.exe", "chrome.exe"); }
+
+        // The path of the first of these programs that is installed, or null.
+        internal static string Browser(params string[] names)
         {
-            foreach (var name in new[] { "msedge.exe", "chrome.exe" })
+            foreach (var name in names)
                 foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
                     using (var key = hive.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\" + name))
                     {
@@ -215,7 +228,7 @@ namespace Perlia
         }
 
         // The browser writes its address in its profile once it listens.
-        static async Task<string> Address(string profile, Process process, CancellationToken cancel)
+        internal static async Task<string> Address(string profile, Process process, CancellationToken cancel)
         {
             var path = Path.Combine(profile, "DevToolsActivePort");
             for (int i = 0; i < 150 && !process.HasExited; i++)

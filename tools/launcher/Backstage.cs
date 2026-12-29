@@ -528,7 +528,7 @@ namespace Perlia
         {
             bool web = webButton.IsChecked == true;
             int end;
-            double rules = Documents.Tokens(Rules(web, chat.Folder, new Extras()), int.MaxValue, out end) + (Asking ? Estimate(AskTool) * 3 / 4 : 0) + (Remembers ? Estimate(RememberTool) * 3 / 4 : 0) + (web ? Estimate(WebTools) * 3 / 4 : 0) + (chat.Folder != null ? Estimate(FolderTools) * 3 / 4 : 0) + (Paints || Retouches ? Estimate(PictureTools) * 3 / 4 : 0) + (Computes ? Estimate(PythonTool) * 3 / 4 : 0);
+            double rules = Documents.Tokens(Rules(web, chat.Folder, new Extras()), int.MaxValue, out end) + (Asking ? Estimate(AskTool) * 3 / 4 : 0) + (Remembers ? Estimate(RememberTool) * 3 / 4 : 0) + (web ? Estimate(WebTools) * 3 / 4 : 0) + (chat.Folder != null ? Estimate(FolderTools) * 3 / 4 : 0) + (Paints || Retouches ? Estimate(PictureTools) * 3 / 4 : 0) + (Computes ? Estimate(PythonTool) * 3 / 4 : 0) + (Browses ? Estimate(BrowserTools) * 3 / 4 : 0);
             rules += Linked.Except(Crowded()).Sum(s => WeightOf(s));
             var used = skills.Where(s => !skillsOff.Contains(s.Name)).ToList();
             if (used.Count > 0) rules += 260 + used.Sum(s => Estimate(s.Name) + Math.Min(Estimate(s.Description), 200));
@@ -716,6 +716,12 @@ namespace Perlia
                 rows.Add(Row("python", "\uE8EF", Lang.T("Calculs avec Python"), busy == "python" ? working : !pythonOn ? Lang.T("Désactivée") : run == 0 ? Lang.T("Prête") : run == 1 ? Lang.T("1 programme lancé") : Lang.T("{0} programmes lancés", run), pythonOn, "Accent",
                              on => { pythonOn = on; ReadAheadSoon(); }));
             }
+            if (browserButton.IsVisible || Browsed(current))
+            {
+                int done = Uses(current, "browser");
+                rows.Add(Row("browser", "\uE7C4", Lang.T("Navigateur"), busy == "browser" ? working : !Browses ? Lang.T("Désactivée") : Joined(yours != null ? Lang.T("Votre Chrome") : Lang.T("Fenêtre à part"), done == 0 ? "" : done == 1 ? Lang.T("1 action") : Lang.T("{0} actions", done)), Browses, "Accent",
+                             on => { browserButton.IsChecked = on && browserSwitch.IsChecked == true; Refresh(); ReadAheadSoon(); }));
+            }
             var crowded = Crowded();
             foreach (var each in servers)
             {
@@ -797,18 +803,18 @@ namespace Perlia
 
         void ShowPrivacy()
         {
-            int searches = Uses(current, "search"), pages = Uses(current, "page");
+            int searches = Uses(current, "search"), pages = Uses(current, "page"), driven = Uses(current, "browser");
             Func<string, List<KeyValuePair<string, int>>> named = start => current.Uses.Where(u => u.Key.StartsWith(start, StringComparison.Ordinal) && u.Value > 0)
                 .Select(u => new KeyValuePair<string, int>(u.Key.Substring(start.Length), u.Value)).OrderBy(u => u.Key).ToList();
             List<KeyValuePair<string, int>> online = named("online:"), local = named("local:");
-            bool sent = searches + pages + online.Count > 0;
-            int all = searches + pages + online.Sum(u => u.Value);
+            bool sent = searches + pages + driven + online.Count > 0;
+            int all = searches + pages + driven + online.Sum(u => u.Value);
             railOut.Text = sent ? "\uE774\n" + all : "\uEA18";
             railOut.SetResourceReference(TextBlock.ForegroundProperty, sent ? "Sleep" : current.Unsure || local.Count > 0 ? "Muted" : "Good");
             if (!Opened) return;
             privacyIcon.Text = sent ? "\uE774" : "\uEA18";
             privacyIcon.SetResourceReference(TextBlock.ForegroundProperty, sent ? "Sleep" : current.Unsure || local.Count > 0 ? "Muted" : "Good");
-            bool may = webButton.IsChecked == true || Linked.Any(s => KeyOf(s).StartsWith("online:", StringComparison.Ordinal));
+            bool may = webButton.IsChecked == true || Browses || Linked.Any(s => KeyOf(s).StartsWith("online:", StringComparison.Ordinal));
             privacyNote.Text = sent ? Lang.T("Une partie de cette discussion est sortie de ce PC :")
                              : current.Unsure ? Lang.T("Aucun envoi connu. Cette discussion a commencé avant ce suivi.")
                              : local.Count > 0 ? Lang.T("Perlia n’a rien envoyé sur Internet. Des programmes de ce PC ont été utilisés, et eux le peuvent :")
@@ -817,6 +823,7 @@ namespace Perlia
             privacyList.Children.Clear();
             if (searches > 0) AddFigure(privacyList, Lang.T("Recherches web"), Number(searches));
             if (pages > 0) AddFigure(privacyList, Lang.T("Adresses de pages lues"), Number(pages));
+            if (driven > 0) AddFigure(privacyList, Lang.T("Actions dans le navigateur"), Number(driven));
             foreach (var each in online) AddFigure(privacyList, Lang.T("{0}, service en ligne", each.Key), Number(each.Value));
             foreach (var each in local) AddFigure(privacyList, Lang.T("{0}, programme de ce PC", each.Key), Number(each.Value));
             if (sent && current.Unsure) AddFigure(privacyList, Lang.T("Des envois plus anciens peuvent manquer."), "");

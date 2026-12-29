@@ -737,6 +737,8 @@
                 <ToggleButton x:Name="FolderButton" Tag="&#xE8B7;" Style="{StaticResource Pill}" Margin="0,6,8,0"/>
                 <ToggleButton x:Name="WebButton" Content="Recherche web" Tag="&#xE774;" Style="{StaticResource Pill}" Margin="0,6,8,0"
                               ToolTip="Le modèle peut chercher sur Internet, lire des pages et citer ses sources."/>
+                <ToggleButton x:Name="BrowserButton" Content="Navigateur" Tag="&#xE7C4;" Style="{StaticResource Pill}" Margin="0,6,8,0" Visibility="Collapsed"
+                              ToolTip="Le modèle peut agir sur des sites, dans un navigateur que vous voyez."/>
                 <ComboBox x:Name="EffortBox" Tag="&#xE82F;" Style="{StaticResource PillBox}" Margin="0,6,8,0" AutomationProperties.Name="Réflexion"
                           ToolTip="Plus le modèle réfléchit, plus la réponse est soignée, et plus elle se fait attendre."/>
                 <ComboBox x:Name="ConsentBox" Tag="&#xEA18;" Style="{StaticResource PillBox}" Margin="0,6,8,0" AutomationProperties.Name="Votre accord" Visibility="Collapsed"
@@ -977,6 +979,7 @@
             <RadioButton x:Name="VoiceTab" Content="Voix" Tag="&#xE767;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="PicturesTab" Content="Images" Tag="&#xEB9F;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="PythonTab" Content="Calculs" Tag="&#xE8EF;" Style="{StaticResource Topic}"/>
+            <RadioButton x:Name="BrowserTab" Content="Navigateur" Tag="&#xE7C4;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="EngineTab" Content="Moteur" Tag="&#xE950;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="ProgramsTab" Content="Autres logiciels" Tag="&#xE71B;" Style="{StaticResource Topic}"/>
         </WrapPanel>
@@ -1253,6 +1256,66 @@
             </DockPanel>
           </StackPanel>
           </Border>
+        </StackPanel>
+        <StackPanel Visibility="{Binding IsChecked, ElementName=BrowserTab, Converter={StaticResource Shown}}">
+          <TextBlock Text="Le modèle peut agir sur des sites à votre place : chercher, comparer, remplir un formulaire. Il attend votre accord pour chaque nouveau site, et avant un clic qui peut envoyer, publier ou commander." Style="{StaticResource Hint}"/>
+          <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel Style="{StaticResource Row}">
+              <ToggleButton x:Name="BrowserSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Margin="28,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Piloter un navigateur"/>
+              <StackPanel>
+                <TextBlock Text="Piloter un navigateur" Style="{StaticResource Name}"/>
+                <TextBlock x:Name="BrowserNote" Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+            <StackPanel x:Name="BrowserParts">
+              <Border Style="{StaticResource Rule}"/>
+              <DockPanel Style="{StaticResource Row}">
+                <Grid Style="{StaticResource Control}"><ComboBox x:Name="BrowserBox" AutomationProperties.Name="Navigateur de la fenêtre à part"/></Grid>
+                <StackPanel>
+                  <TextBlock Text="Fenêtre à part" Style="{StaticResource Name}"/>
+                  <TextBlock Text="Elle n’a ni vos comptes, ni vos mots de passe, ni votre historique. Le navigateur que vous utilisez d’habitude n’est pas touché." Style="{StaticResource Hint}"/>
+                </StackPanel>
+              </DockPanel>
+              <Border Style="{StaticResource Rule}"/>
+              <DockPanel Style="{StaticResource Row}">
+                <Button x:Name="BrowserForgetButton" DockPanel.Dock="Right" Content="Tout effacer" Margin="16,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Effacer ce que la fenêtre à part a gardé"/>
+                <StackPanel>
+                  <TextBlock Text="Ce que la fenêtre à part garde" Style="{StaticResource Name}"/>
+                  <TextBlock x:Name="BrowserKept" Style="{StaticResource Hint}"/>
+                </StackPanel>
+              </DockPanel>
+            </StackPanel>
+          </StackPanel>
+          </Border>
+          <StackPanel x:Name="ChromePart">
+            <TextBlock Text="Votre propre Chrome" Style="{StaticResource SectionTitle}"/>
+            <TextBlock Text="Seulement si le modèle doit agir dans vos comptes. Perlia ne s’y connecte jamais de lui-même : c’est à vous de le demander ici, à chaque fois." Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+            <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <DockPanel Style="{StaticResource Row}">
+                <Button x:Name="ChromeAddressButton" DockPanel.Dock="Right" Content="Copier l’adresse" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel>
+                  <TextBlock Text="1. Ouvrez la page de connexion de Chrome" Style="{StaticResource Name}"/>
+                  <TextBlock Text="Copiez cette adresse, puis collez-la dans la barre de votre Chrome : chrome://inspect/#remote-debugging" Style="{StaticResource Hint}"/>
+                </StackPanel>
+              </DockPanel>
+              <Border Style="{StaticResource Rule}"/>
+              <StackPanel Margin="0,16">
+                <TextBlock Text="2. Autorisez les connexions" Style="{StaticResource Name}"/>
+                <TextBlock Text="Dans cette page, cochez la case du débogage à distance (« remote debugging »). Il faut Chrome 144 ou plus récent." Style="{StaticResource Hint}"/>
+              </StackPanel>
+              <Border Style="{StaticResource Rule}"/>
+              <DockPanel Style="{StaticResource Row}">
+                <Button x:Name="ChromeButton" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel>
+                  <TextBlock Text="3. Connectez Perlia" Style="{StaticResource Name}"/>
+                  <TextBlock x:Name="ChromeState" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
+                </StackPanel>
+              </DockPanel>
+            </StackPanel>
+            </Border>
+          </StackPanel>
         </StackPanel>
         <StackPanel Visibility="{Binding IsChecked, ElementName=EngineTab, Converter={StaticResource Shown}}">
           <TextBlock x:Name="EngineHint" Style="{StaticResource Hint}"/>

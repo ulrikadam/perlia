@@ -94,6 +94,8 @@ namespace Perlia
             ShowPick(false);
             ShowUnguarded();
             ShowPictures();
+            if (unguarded) { LetGo(ref apart); LetGo(ref yours); }
+            ShowBrowser();
             return true;
         }
 
