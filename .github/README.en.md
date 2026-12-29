@@ -34,6 +34,12 @@ Perlia runs **Qwen4-35B-A3B**, a large language model, directly on your PC. Your
 
 Recorded on a Radeon RX 7800 XT 16 GB, not sped up.
 
+## A small website, from the first word to the correction
+
+<img src="../assets/perlia-site-en.gif" alt="Perlia is asked for a guestbook in PHP. It writes the page, waits for approval, starts a small server and opens the site. Someone signs the book, then Perlia changes the color and where the date goes." width="100%">
+
+Perlia writes the site, runs it on the PC, then corrects it. The moments when the model writes are sped up, and the image says by how much. PHP was already installed on this PC.
+
 ## What you can do
 
 ### Give it a folder

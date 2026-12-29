@@ -34,6 +34,12 @@ Perlia fait tourner **Qwen4-35B-A3B**, un grand modèle de langage, directement 
 
 Filmé sur une Radeon RX 7800 XT 16 Go, sans accélération de l’image.
 
+## Un petit site, du premier mot à la correction
+
+<img src="../assets/perlia-site-fr.gif" alt="On demande à Perlia un livre d’or en PHP. Il écrit la page, attend l’accord, lance un petit serveur et ouvre le site. On signe le livre, puis Perlia change la couleur et la place de la date." width="100%">
+
+Perlia écrit le site, le lance sur le PC, puis le corrige. Les moments où le modèle écrit sont accélérés, et l’image dit de combien. PHP était déjà installé sur ce PC.
+
 ## Ce que vous pouvez faire
 
 ### Lui confier un dossier
