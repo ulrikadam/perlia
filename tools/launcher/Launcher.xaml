@@ -1461,6 +1461,23 @@
       </StackPanel>
     </ScrollViewer>
 
+    <!-- The terms of use, over the whole window the first time: see Terms.cs. -->
+    <DockPanel x:Name="TermsPage" Grid.Column="1" Panel.ZIndex="5" Background="{DynamicResource Ground}" Visibility="Collapsed">
+      <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
+        <StackPanel Orientation="Horizontal" MaxWidth="820" Margin="28,14,44,14">
+          <Button x:Name="TermsGoButton" Style="{StaticResource Primary}"/>
+          <Button x:Name="TermsQuitButton" Content="Quitter Perlia" Style="{StaticResource Quiet}" Margin="8,0,0,0"/>
+        </StackPanel>
+      </Border>
+      <ScrollViewer x:Name="TermsScroll" VerticalScrollBarVisibility="Auto" Focusable="True" AutomationProperties.Name="Conditions d’utilisation" FocusVisualStyle="{x:Null}">
+        <StackPanel MaxWidth="820" Margin="28,26,28,32">
+          <TextBlock Text="Conditions d’utilisation" Style="{StaticResource PageTitle}"/>
+          <TextBlock x:Name="TermsHint" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+          <StackPanel x:Name="TermsList"/>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+
     <ScrollViewer x:Name="HelpPage" Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
       <StackPanel MaxWidth="820" Margin="28,26,28,32">
         <TextBlock Text="Aide" Style="{StaticResource PageTitle}"/>
@@ -1753,6 +1770,14 @@
             <TextBlock Text="La réponse est fausse" Style="{StaticResource Name}"/>
             <TextBlock Style="{StaticResource Hint}" Text="Un modèle peut inventer des faits avec assurance, et il ignore l’actualité récente. Perlia lui demande de ne rien inventer et d’ouvrir un fichier avant d’en parler : cela réduit les erreurs sans les supprimer. Pour l’actualité, activez la recherche web. Ouvrez toujours les sources ou les fichiers pour vérifier ce qui compte."/>
           </StackPanel>
+        </Border>
+
+        <TextBlock Text="Conditions d’utilisation" Style="{StaticResource SectionTitle}"/>
+        <Border Style="{StaticResource Card}" Padding="22,18">
+          <DockPanel>
+            <Button x:Name="HelpTermsButton" DockPanel.Dock="Right" Content="Lire" VerticalAlignment="Center" Margin="28,0,0,0" AutomationProperties.Name="Lire les conditions d’utilisation"/>
+            <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center" Text="Ce que Perlia garantit ou non, et ce qui reste de votre responsabilité."/>
+          </DockPanel>
         </Border>
 
         <TextBlock Style="{StaticResource Hint}" Margin="0,20,0,0" Text="Perlia est un logiciel libre (licence Apache 2.0). Son moteur, extensa.exe, vient du projet Extensa de dialectmaterial, adapté aux cartes AMD. Ce projet est indépendant : ne lui demandez pas d’aide pour Perlia."/>

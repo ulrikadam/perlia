@@ -282,4 +282,6 @@ Développé avec l’aide de Claude Code.
 
 [Apache 2.0](../LICENSE), comme Extensa. Les auteurs et les travaux utilisés sont cités dans [NOTICE](../NOTICE).
 
+À la première ouverture, Perlia montre ses conditions d’utilisation, que l’on retrouve dans l’Aide. Elles disent en mots simples ce qu’il garantit ou non et ce qui reste de votre responsabilité, sans rien retirer à cette licence.
+
 Le modèle est [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B), de l’équipe Qwen d’Alibaba Cloud. Perlia télécharge la [version compressée de RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4) et [DFlash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2), leur petit modèle qui accélère les réponses.

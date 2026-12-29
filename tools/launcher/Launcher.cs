@@ -486,6 +486,7 @@ namespace Perlia
             noticeButton = Find<Button>("NoticeButton");
             noticeCloseButton = Find<Button>("NoticeCloseButton");
             newsButton = Find<Button>("NewsButton");
+            WireTerms();
             updatesBox = Find<ComboBox>("UpdatesBox");
             updateNote = Find<TextBlock>("UpdateNote");
             updateButton = Find<Button>("UpdateButton");
@@ -897,6 +898,7 @@ namespace Perlia
             Select(browserBox, get("browserprogram", ""), Value(browserBox));
             ShowBrowser();
             trayTold = get("traytold", "") == "yes";
+            DateTime.TryParseExact(get("terms", ""), TermsForm, CultureInfo.InvariantCulture, DateTimeStyles.None, out termsRead);
             if (!Version.TryParse(get("seen", ""), out newsSeen)) newsSeen = saved.Count == 0 ? Update.Current : News.Before;  // nothing is new in a first installation
             traySwitch.IsChecked = get("tray", "") == "on";
             Find<System.Windows.Controls.Primitives.ToggleButton>("RememberSwitch").IsChecked = get("remember", "") != "off";
@@ -923,7 +925,7 @@ namespace Perlia
                     "browser=" + (browserSwitch.IsChecked == true ? "on" : "off"), "browserused=" + (browserButton.IsChecked == true ? "on" : "off"), "browseraccepted=" + (browserAccepted ? "yes" : "no"), "browserprogram=" + Value(browserBox),
                     "aloud=" + Value(aloudBox), "voice=" + Value(voiceBox), "speed=" + Value(speedBox),
                     "backstage=" + (backstageOpen ? "on" : "off"), "folded=" + FoldedSections,
-                    "tray=" + (traySwitch.IsChecked == true ? "on" : "off"), "traytold=" + (trayTold ? "yes" : "no"), "seen=" + newsSeen, "remember=" + (Remembers ? "on" : "off"),
+                    "tray=" + (traySwitch.IsChecked == true ? "on" : "off"), "traytold=" + (trayTold ? "yes" : "no"), "seen=" + newsSeen, "terms=" + termsRead.ToString(TermsForm, CultureInfo.InvariantCulture), "remember=" + (Remembers ? "on" : "off"),
                     "habitsoff=" + string.Join(",", habitsOff), "rulesstale=" + (rulesStale ? "yes" : "no")
                 });
             }
@@ -1781,8 +1783,8 @@ namespace Perlia
 
         void ShowPage(string shown)
         {
-            foreach (var name in new[] { "Chat", "Extensions", "Settings", "Help", "Log", "News" })
-                Find<FrameworkElement>(name + "Page").Visibility = name == shown ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var name in new[] { "Chat", "Extensions", "Settings", "Help", "Log", "News", "Terms" })
+                if (name != "Terms" || underTerms == null) Find<FrameworkElement>(name + "Page").Visibility = name == shown ? Visibility.Visible : Visibility.Collapsed;
             ShowBackstage();
         }
 

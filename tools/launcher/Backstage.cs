@@ -470,7 +470,7 @@ namespace Perlia
             bool here = Find<FrameworkElement>("ChatPage").Visibility == Visibility.Visible && modelPanel.Visibility != Visibility.Visible;
             bool open = here && (Wide ? backstageOpen : backstagePeek);
             rail.Visibility = here && !(open && Wide) ? Visibility.Visible : Visibility.Collapsed;
-            rail.IsEnabled = !open;  // covered
+            rail.IsEnabled = !open && underTerms == null;  // covered
             backstage.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
             Grid.SetColumn(backstage, Wide ? 2 : 1);
             Grid.SetColumnSpan(backstage, Wide ? 1 : 2);

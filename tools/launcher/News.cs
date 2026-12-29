@@ -61,7 +61,7 @@ namespace Perlia
             Find<Button>("NewsAgainButton").Click += (s, e) => ShowNews(false);
             Find<Button>("NewsGoButton").Click += (s, e) => Find<RadioButton>((string)((Button)s).Tag).IsChecked = true;
             Find<Button>("NewsOlderButton").Click += (s, e) => OpenPage(Update.Project + "/releases");
-            window.Loaded += (s, e) => { if (News.All().Any(Unseen)) ShowNews(true); };  // also when it opens long after Perlia
+            window.Loaded += (s, e) => { if (underTerms == null && News.All().Any(Unseen)) ShowNews(true); };  // also when it opens long after Perlia
         }
 
         bool Unseen(News news) { return news.Version > newsSeen && news.Version <= Update.Current; }

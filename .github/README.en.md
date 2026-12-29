@@ -282,4 +282,6 @@ Developed with the help of Claude Code.
 
 [Apache 2.0](../LICENSE), like Extensa. The authors and the works used are listed in [NOTICE](../NOTICE).
 
+When it first opens, Perlia shows its terms of use, which stay available in Help. They say in plain words what it does and does not guarantee and what remains your responsibility, and take nothing away from this license.
+
 The model is [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B), by the Qwen team of Alibaba Cloud. Perlia downloads the [compressed version by RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4) and [DFlash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2), their small model that speeds up the answers.
