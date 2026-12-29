@@ -24,6 +24,12 @@ namespace Perlia
 
         public static IEnumerable<News> All()
         {
+            yield return Of("0.14.0", "\uE7C4", Lang.T("Perlia se sert d’un navigateur"),
+                            Lang.T("Activez-le dans Réglages, puis demandez par exemple « Va sur ce site et trouve l’article le moins cher ». Vous voyez tout ce qu’il fait. Il demande votre accord avant chaque nouveau site, et vous laisse toujours payer vous-même."), "Browser");
+            yield return Of("0.14.0", "\uE8A7", Lang.T("Les pages web se montrent toutes seules"),
+                            Lang.T("Demandez par exemple « Crée une page pour mon club de marche ». Elle s’ouvre dans une fenêtre, sans Internet, et se rafraîchit après chaque changement."), "Answers");
+            yield return Of("0.14.0", "\uE756", Lang.T("Des programmes sur votre PC"),
+                            Lang.T("Perlia peut lancer PHP, Node ou Python pour essayer ce qu’il écrit et vous montrer un site. Il attend votre accord, sauf pour un simple calcul. Ces programmes ont maintenant les mêmes droits que vous : lisez avant d’accepter. Un réglage permet de revenir à la boîte fermée."), "Python");
             yield return Of("0.13.0", "\uE70F", Lang.T("Vos consignes, et celles de Perlia"),
                             Lang.T("Dites une fois pour toutes comment répondre, par exemple « Tutoie-moi » ou « Réponds court ». Vous pouvez aussi lire tout ce que Perlia dit au modèle, et couper ses habitudes."), "Instructions");
             if (Painter.Possible)

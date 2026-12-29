@@ -187,6 +187,9 @@ begin
   if RegQueryStringValue(HKCU, Startup, 'Perlia', Command) and (Pos(ExpandConstant('{app}\'), Command) > 0) then
     RegDeleteValue(HKCU, Startup, 'Perlia');  // it no longer opens with Windows (tools/launcher/Tray.cs)
   DelTree(Data + '\rules', True, True, True);  // what the engine has read of its instructions: of no use to another program
+  DelTree(Data + '\browser', True, True, True);  // the cookies of the browser that the model used (tools/launcher/Browser.cs)
+  DelTree(Data + '\pages', True, True, True);  // what the pages that it wrote have kept (tools/launcher/Viewer.cs)
+  DelTree(Data + '\shown', True, True, True);
   if DelTree(Data + '\python', True, True, True) then  // can be downloaded again
     try DeleteAppContainerProfile('Perlia.Python'); except end;
   if UninstallSilent then Exit;

@@ -9924,3 +9924,39 @@ en In the closed box of Windows, only calculations with Python work: without Int
 nl In de afgesloten omgeving van Windows werken alleen berekeningen met Python: zonder internet, op kopieën van je bestanden, en zonder voor elke start te vragen. De programma’s van het model zonder beperkingen blijven daar altijd.
 de In der geschlossenen Umgebung von Windows funktionieren nur Berechnungen mit Python: ohne Internet, mit Kopien Ihrer Dateien und ohne vor jedem Start zu fragen. Die Programme des Modells ohne Schranken bleiben immer dort.
 es En la caja cerrada de Windows solo funcionan los cálculos con Python: sin Internet, con copias de tus archivos y sin preguntar antes de cada ejecución. Los programas del modelo sin barreras se quedan siempre ahí.
+
+fr Perlia se sert d’un navigateur
+en Perlia uses a browser
+nl Perlia gebruikt een browser
+de Perlia benutzt einen Browser
+es Perlia usa un navegador
+
+fr Activez-le dans Réglages, puis demandez par exemple « Va sur ce site et trouve l’article le moins cher ». Vous voyez tout ce qu’il fait. Il demande votre accord avant chaque nouveau site, et vous laisse toujours payer vous-même.
+en Turn it on in Settings, then ask for example “Go to this site and find the cheapest item”. You see everything it does. It asks for your approval before each new site, and always leaves the payment to you.
+nl Schakel het in bij Instellingen en vraag dan bijvoorbeeld ‘Ga naar deze site en zoek het goedkoopste artikel’. Je ziet alles wat het doet. Het vraagt je toestemming voor elke nieuwe site en laat het betalen altijd aan jou over.
+de Schalten Sie es in den Einstellungen ein und bitten Sie dann zum Beispiel: „Geh auf diese Website und finde den günstigsten Artikel“. Sie sehen alles, was es tut. Es fragt vor jeder neuen Website um Ihre Zustimmung und überlässt das Bezahlen immer Ihnen.
+es Actívalo en Ajustes y pide por ejemplo «Ve a este sitio y encuentra el artículo más barato». Ves todo lo que hace. Pide tu permiso antes de cada sitio nuevo y siempre te deja pagar a ti.
+
+fr Les pages web se montrent toutes seules
+en Web pages show themselves
+nl Webpagina’s tonen zichzelf
+de Webseiten zeigen sich von selbst
+es Las páginas web se muestran solas
+
+fr Demandez par exemple « Crée une page pour mon club de marche ». Elle s’ouvre dans une fenêtre, sans Internet, et se rafraîchit après chaque changement.
+en Ask for example “Create a page for my walking club”. It opens in a window, without Internet, and refreshes after each change.
+nl Vraag bijvoorbeeld ‘Maak een pagina voor mijn wandelclub’. Die opent in een venster, zonder internet, en wordt na elke wijziging ververst.
+de Bitten Sie zum Beispiel: „Erstelle eine Seite für meinen Wanderverein“. Sie öffnet sich in einem Fenster, ohne Internet, und wird nach jeder Änderung aktualisiert.
+es Pide por ejemplo «Crea una página para mi club de senderismo». Se abre en una ventana, sin Internet, y se actualiza después de cada cambio.
+
+fr Des programmes sur votre PC
+en Programs on your PC
+nl Programma’s op je pc
+de Programme auf Ihrem PC
+es Programas en tu PC
+
+fr Perlia peut lancer PHP, Node ou Python pour essayer ce qu’il écrit et vous montrer un site. Il attend votre accord, sauf pour un simple calcul. Ces programmes ont maintenant les mêmes droits que vous : lisez avant d’accepter. Un réglage permet de revenir à la boîte fermée.
+en Perlia can run PHP, Node or Python to try what it writes and show you a site. It waits for your approval, except for a simple calculation. These programs now have the same rights as you: read before you accept. A setting brings back the closed box.
+nl Perlia kan PHP, Node of Python starten om te proberen wat het schrijft en je een site te tonen. Het wacht op je toestemming, behalve bij een eenvoudige berekening. Deze programma’s hebben nu dezelfde rechten als jij: lees voor je het toestaat. Met een instelling keer je terug naar de afgesloten omgeving.
+de Perlia kann PHP, Node oder Python starten, um zu testen, was es schreibt, und Ihnen eine Website zu zeigen. Es wartet auf Ihre Zustimmung, außer bei einer einfachen Berechnung. Diese Programme haben jetzt dieselben Rechte wie Sie: Lesen Sie, bevor Sie zustimmen. Eine Einstellung bringt die geschlossene Umgebung zurück.
+es Perlia puede ejecutar PHP, Node o Python para probar lo que escribe y mostrarte un sitio. Espera tu permiso, salvo para un cálculo sencillo. Estos programas tienen ahora los mismos derechos que tú: lee antes de aceptar. Un ajuste permite volver a la caja cerrada.
