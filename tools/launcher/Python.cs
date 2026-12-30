@@ -966,7 +966,7 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
         }
 
         // The program that the model wrote and what it printed, below its line when the user wants to see them.
-        void AddProgram(Panel trail, Dictionary<string, object> step)
+        void AddProgram(Chat chat, Panel trail, Dictionary<string, object> step)
         {
             var line = new WrapPanel();
             AddStep(line, (string)step["shown"]);
@@ -995,6 +995,7 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
             };
             if (Get(step, "served") is string) AddStop(line, (string)Get(step, "served"));
             trail.Children.Add(line);
+            if (board != null) AddFormer(chat, line, trail, step);
             trail.Children.Add(details);
         }
 

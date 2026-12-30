@@ -150,6 +150,25 @@ namespace Perlia
             return run;
         }
 
+        // The same. "tell" gets the last line that it has written, each second.
+        public PythonRun Wait(int seconds, CancellationToken cancel, Action<string> tell)
+        {
+            using (var ended = new CancellationTokenSource())
+            {
+                if (tell != null)
+                    Task.Run(async () =>
+                    {
+                        while (!ended.IsCancellationRequested)
+                        {
+                            tell(Text.TrimEnd().Split('\n').Last());
+                            await Task.Delay(1000);
+                        }
+                    });
+                try { return Wait(seconds, cancel); }
+                finally { ended.Cancel(); }
+            }
+        }
+
         public void Dispose()
         {
             if (Interlocked.Exchange(ref over, 1) == 1) return;

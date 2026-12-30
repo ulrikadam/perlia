@@ -637,7 +637,7 @@ namespace Perlia
         }
 
         // Everything that it brought, the tools of the boards too.
-        public static void Remove(string place) { lock (listed) listed.Clear(); foreach (var folder in Directory.Exists(place) ? Directory.GetDirectories(place) : new string[0]) Perlia.Python.Delete(folder); }
+        public static void Remove(string place) { lock (listed) listed.Clear(); lock (reached) reached.Clear(); foreach (var folder in Directory.Exists(place) ? Directory.GetDirectories(place) : new string[0]) Perlia.Python.Delete(folder); }
 
         Running Start(string arguments)
         {
@@ -656,20 +656,7 @@ namespace Perlia
         // Runs it and returns what it did. "tell" gets the last line that it wrote, each second.
         public PythonRun Run(string arguments, int seconds, Action<string> tell, CancellationToken cancel)
         {
-            var running = Start(arguments);
-            using (var ended = new CancellationTokenSource())
-            {
-                var told = tell == null ? null : Task.Run(async () =>
-                {
-                    while (!ended.IsCancellationRequested)
-                    {
-                        tell(running.Text.TrimEnd().Split('\n').Last());
-                        await Task.Delay(1000);
-                    }
-                });
-                try { return running.Wait(seconds, cancel); }
-                finally { ended.Cancel(); }
-            }
+            return Start(arguments).Wait(seconds, cancel, tell);
         }
 
         // The families of boards whose tools are on this PC, such as arduino:avr. Listing them takes some seconds.
@@ -749,6 +736,22 @@ namespace Perlia
             }
         }
 
+        // How to read the memory of a board. Null if Perlia does not know.
+        public Memory Reach(string board, CancellationToken cancel)
+        {
+            Memory memory;
+            lock (reached) if (reached.TryGetValue(Program + "|" + board, out memory) && memory.Usable) return memory;
+            if (!File.Exists(Path.Combine(Desk, "sketch.ino"))) Lay("void setup() {}\nvoid loop() {}\n", new Dictionary<string, string>());
+            var run = Run("compile --show-properties=expanded --fqbn " + board + " \"" + Desk + "\"", 60, null, cancel);
+            if (run.Code != 0) return null;
+            memory = new Memory(run.Text);
+            if (!memory.Usable) return null;
+            lock (reached) reached[Program + "|" + board] = memory;
+            return memory;
+        }
+
+        static readonly Dictionary<string, Memory> reached = new Dictionary<string, Memory>();
+
         public PythonRun Compile(string board, Action<string> tell, CancellationToken cancel) { return Shorter(Run("compile --fqbn " + board + " \"" + Desk + "\"", 1800, tell, cancel)); }
         public PythonRun Send(string board, string port, Action<string> tell, CancellationToken cancel) { return Shorter(Run("upload -p " + port + " --fqbn " + board + " \"" + Desk + "\"", 600, tell, cancel)); }
 
@@ -823,7 +826,7 @@ namespace Perlia
         bool AcceptBoards()
         {
             return MessageBox.Show(window, Lang.T("Laisser le modèle se servir de vos cartes électroniques ?\n\nIl reconnaît les cartes branchées en USB, comme un Arduino, un ESP32 ou un Raspberry Pi Pico. Il lit ce qu’elles écrivent et peut leur envoyer un programme.\n\n" +
-                "Il attend votre accord avant de leur parler, et avant d’envoyer un programme. Ce programme remplace celui de la carte, que Perlia ne peut pas remettre ensuite.\n\n" +
+                "Il attend votre accord avant de leur parler, et avant d’envoyer un programme. Ce programme remplace celui de la carte. Perlia en garde d’abord une copie, avec un bouton pour le remettre, sur la plupart des Arduino et des ESP32. Sur les autres cartes, l’ancien programme est perdu.\n\n" +
                 "Il peut se tromper de broche ou de tension. Vérifiez votre montage vous-même, et débranchez ce qui serait dangereux en marche : moteur, chauffage, relais sur le secteur."), "Perlia", MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) == MessageBoxResult.OK;
         }
 
@@ -1226,15 +1229,58 @@ namespace Perlia
                 return Lang.T("(Il compile pour {0}. Rien n’a été envoyé.)", name) + "\n" + size;
             }
 
+            var memory = await Task.Run(() => tool.Reach(name, cancel), cancel);
             if (!await AgreeBoard(chat, trail, done, board, true, Lang.T("Le modèle demande votre accord pour envoyer un programme sur la carte {0}", Which(board)),
-                Presented(board, program, Get(arguments, "purpose"), others.Keys, Lang.T("Il remplace celui que la carte contient maintenant, et Perlia ne peut pas remettre l’ancien.")), Lang.T("Refusé : {0}", Lang.T("carte {0}", Which(board))), wait, cancel)) return BoardRefused;
+                Presented(board, program, Get(arguments, "purpose"), others.Keys, memory != null ? Lang.T("Il remplace celui que la carte contient maintenant. Perlia en garde d’abord une copie : un bouton vous permettra de le remettre.")
+                    : Lang.T("Il remplace celui que la carte contient maintenant, et Perlia ne sait pas copier l’ancien sur ce modèle de carte : il sera perdu.")), Lang.T("Refusé : {0}", Lang.T("carte {0}", Which(board))), wait, cancel)) return BoardRefused;
             Record(chat, "board");
             wait(Lang.T("Envoi du programme sur la carte…"));
             if (!Board.Plugged().Any(b => b.Key == board.Key && b.Port == board.Port)) throw new BoardProblem(Lang.T("La carte a été débranchée"));
-            var sent = await Task.Run(() => tool.Send(name, board.Port, null, cancel), cancel);
+            PythonRun sent = null;
+            Dictionary<string, object> old = null;
+            if (memory != null)
+            {
+                clock.Restart();
+                Action<string> copying = line => window.Dispatcher.BeginInvoke(new Action(() => { if (!cancel.IsCancellationRequested && sent == null && old == null) wait(Lang.T("Copie du programme que la carte contient…") + Percent(line) + (clock.ElapsedMilliseconds > 10000 ? "\n" + Lang.T("Sur un ESP32, la première copie peut prendre une minute ou plus.") : "")); }));
+                copying("");
+                string failed = null;
+                try { old = await Task.Run(() => CopyBoard(chat, board, name, memory, copying, cancel), cancel); }
+                catch (CopyProblem problem) { failed = problem.Message; }
+                catch (IOException problem) { failed = problem.Message; }
+                catch (UnauthorizedAccessException problem) { failed = problem.Message; }
+                if (failed != null)
+                {
+                    Log("> " + Middle(failed, 600));
+                    // A board that does not answer would not take the program either.
+                    if (Advice(failed).Length > 0) sent = new PythonRun { Code = 1, Text = failed };
+                    else
+                    {
+                        old = new Dictionary<string, object>();
+                        wait(Lang.T("En attente de votre accord…"));
+                        if (!await Consent(chat, trail, Lang.T("Perlia n’a pas pu copier le programme que la carte contient. Envoyer quand même le nouveau ?"),
+                            new[] { Hint(Lang.T("Selon l’outil de la carte : {0}", Gist(failed))), Hint(Lang.T("Si vous continuez, l’ancien programme sera perdu."), "Warn") }, cancel))
+                        {
+                            TellBoard(chat, trail, done, new Dictionary<string, object> { { "shown", Lang.T("Rien n’est envoyé : l’ancien programme n’a pas pu être copié") } });
+                            return Lang.T("(L’ancien programme de la carte n’a pas pu être copié, et l’utilisateur ne veut pas le perdre : rien n’a été envoyé. N’insiste pas.)");
+                        }
+                    }
+                }
+                if (old != null && old.Count == 0) old = null;
+                wait(Lang.T("Envoi du programme sur la carte…"));
+            }
+            // After an upload cut short, the board may have lost its program: the button to put it back must be there too.
+            Action<string, string> failure = (shown, output) =>
+            {
+                Hold(chat, board, null);
+                var bad = new Dictionary<string, object> { { "shown", shown }, { "code", program }, { "board", name }, { "failed", true }, { "output", output } };
+                if (old != null) bad["old"] = old;
+                TellBoard(chat, trail, done, bad);
+            };
+            try { if (sent == null) sent = await Task.Run(() => tool.Send(name, memory == null ? board.Port : Back(board, cancel).Port, null, cancel), cancel); }
+            catch (OperationCanceledException) { failure(Lang.T("Envoi interrompu sur la carte {0}", Which(board)), ""); throw; }
             if (sent.Code != 0)
             {
-                TellBoard(chat, trail, done, new Dictionary<string, object> { { "shown", Lang.T("L’envoi sur la carte {0} a échoué", Which(board)) }, { "code", program }, { "board", name }, { "failed", true }, { "output", Middle(sent.Text, 6000) } });
+                failure(Lang.T("L’envoi sur la carte {0} a échoué", Which(board)), Middle(sent.Text, 6000));
                 return Lang.T("(L’envoi a échoué.)") + "\n" + Middle(sent.Text, Math.Min(length, 5000)) + "\n" + Advice(sent.Text);
             }
 
@@ -1243,23 +1289,35 @@ namespace Perlia
             int rate = 0;
             if (speed.Success && !int.TryParse(speed.Groups[1].Value, out rate))
                 int.TryParse(Regex.Match(string.Join("\n", new[] { program }.Concat(others.Values.Select(File.ReadAllText))), @"\b" + Regex.Escape(speed.Groups[1].Value) + @"\s*=?\s*(\d+)").Groups[1].Value, out rate);
+            var note = Note(board);
+            note.Arduino = name.Split(new[] { ":CDCOnBoot" }, StringSplitOptions.None)[0];
+            note.Python = false;
+            if (rate > 0) note.Speed = rate;
             Wire.Heard heard = null;
             var step = new Dictionary<string, object> { { "code", program }, { "board", name } };
+            step["shown"] = Lang.T("Programme envoyé sur la carte {0}", Which(board));
+            if (old != null) step["old"] = old;
+            if (memory != null)
+                try
+                {
+                    var mine = Holding(board, name, Memory.NumberIn(sent.Text), await Task.Run(() => KeepPieces(chat, memory.Pieces())));
+                    mine["code"] = Middle(program, 8000);  // for the model, if the user puts it back
+                    Hold(chat, board, mine);
+                    step["new"] = mine;
+                }
+                catch (IOException problem) { Log("> " + problem.Message); }
+                catch (UnauthorizedAccessException problem) { Log("> " + problem.Message); }
             string quiet = Lang.T("(Le programme n’écrit rien sur le port série : tu ne peux pas vérifier ce qu’il fait.)");
             if (speed.Success)
             {
                 wait(Lang.T("Perlia écoute la carte…"));
                 try { heard = await Task.Run(() => Wire.Talk(Back(board, cancel), rate, null, true, name, seconds, cancel), cancel); }
+                catch (OperationCanceledException) { TellBoard(chat, trail, done, step); throw; }
                 catch (BoardProblem problem) { quiet = Lang.T("(Le programme est envoyé, mais la carte ne s’écoute pas : {0}.)", problem.Message); }
             }
-            var note = Note(board);
-            note.Arduino = name.Split(new[] { ":CDCOnBoot" }, StringSplitOptions.None)[0];
-            note.Python = false;
-            if (rate > 0) note.Speed = rate;
-            step["shown"] = Lang.T("Programme envoyé sur la carte {0}", Which(board));
             if (heard != null) step["output"] = Middle(heard.Text, 6000);
             TellBoard(chat, trail, done, step);
-            return Lang.T("(Programme envoyé sur {0}.)", board.Port) + "\n" + size + "\n" + (heard == null ? quiet : Said(heard, seconds, length, board));
+            return Lang.T("(Programme envoyé sur {0}.)", board.Port) + (step.ContainsKey("old") ? "\n" + Lang.T("(L’utilisateur peut remettre l’ancien programme de la carte avec le bouton affiché sous celui-ci.)") : "") + "\n" + size + "\n" + (heard == null ? quiet : Said(heard, seconds, length, board));
         }
 
         // A board with its own USB plug leaves for a moment after a program is sent, and may come back on another port.
@@ -1275,12 +1333,15 @@ namespace Perlia
             throw new BoardProblem(Lang.T("La carte n’est pas revenue. Il faut peut-être la débrancher et la rebrancher"));
         }
 
+        static readonly Regex Taken = new Regex("Access is denied|Access denied|PermissionError|Permission denied|busy|Accès refusé", RegexOptions.IgnoreCase);
+        static readonly Regex Deaf = new Regex("Failed to connect to ESP|Wrong boot mode|No serial data received|Invalid head of packet", RegexOptions.IgnoreCase);
+
         // What often helps when a program could not be sent.
         static string Advice(string text)
         {
-            if (Regex.IsMatch(text, "Access is denied|Access denied|PermissionError|Permission denied|busy|Accès refusé", RegexOptions.IgnoreCase))
+            if (Taken.IsMatch(text))
                 return Lang.T("(Le port est sans doute pris par un autre programme, comme le moniteur série d’Arduino IDE. Demande à l’utilisateur de le fermer.)");
-            if (Regex.IsMatch(text, "Failed to connect to ESP|Wrong boot mode|No serial data received|Invalid head of packet", RegexOptions.IgnoreCase))
+            if (Deaf.IsMatch(text))
                 return Lang.T("(Demande à l’utilisateur de tenir le bouton BOOT de la carte pendant le début de l’envoi, puis recommence.)");
             if (Regex.IsMatch(text, "not in sync|not responding|unable to open port|timeout communicating|signature", RegexOptions.IgnoreCase))
                 return Lang.T("(La carte ne répond pas : ce n’est peut-être pas le bon modèle. Appelle board_list avec identify. Un Nano d’un ancien modèle est arduino:avr:nano:cpu=atmega328old.)");
@@ -1331,7 +1392,9 @@ namespace Perlia
         static string Reloaded(Dictionary<string, object> message)
         {
             var step = Work(message).LastOrDefault(s => Get(s, "board") is string && !Equals(Get(s, "board"), "talk") && !s.ContainsKey("failed"));
-            return step == null || ((string)step["code"]).Length > 8000 ? "" : Lang.T("(Note de l’application, pour mémoire. Programme donné à board_program pendant cette réponse, pour {0} :\n{1}\n)", step["board"], step["code"]);
+            var last = step == null || ((string)step["code"]).Length > 8000 ? "" : Lang.T("(Note de l’application, pour mémoire. Programme donné à board_program pendant cette réponse, pour {0} :\n{1}\n)", step["board"], step["code"]);
+            if (!Work(message).Any(s => Get(s, "old") is IDictionary)) return last;
+            return (last + "\n" + Lang.T("(Perlia a gardé ce que la carte contenait avant chacun de ces envois. Toi, tu ne peux pas le remettre : si l’utilisateur veut le retrouver, n’envoie rien et dis-lui de cliquer sur « Remettre l’ancien programme », à côté de l’envoi.)")).Trim();
         }
     }
 }

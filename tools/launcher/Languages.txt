@@ -9955,11 +9955,11 @@ nl Perlia kan PHP, Node of Python starten om te proberen wat het schrijft en je 
 de Perlia kann PHP, Node oder Python starten, um zu testen, was es schreibt, und Ihnen eine Website zu zeigen. Es wartet auf Ihre Zustimmung, außer bei einer einfachen Berechnung. Diese Programme haben jetzt dieselben Rechte wie Sie: Lesen Sie, bevor Sie zustimmen. Eine Einstellung bringt die geschlossene Umgebung zurück.
 es Perlia puede ejecutar PHP, Node o Python para probar lo que escribe y mostrarte un sitio. Espera tu permiso, salvo para un cálculo sencillo. Estos programas tienen ahora los mismos derechos que tú: lee antes de aceptar. Un ajuste permite volver a la caja cerrada.
 
-fr Remise en place des fichiers…
-en Putting the files back…
-nl Bestanden worden teruggezet…
-de Dateien werden zurückgesetzt…
-es Volviendo a poner los archivos…
+fr Remise en place…
+en Putting back…
+nl Terugzetten…
+de Wird zurückgesetzt…
+es Volviendo a poner…
 
 fr Tout n’a pas pu être rétabli :\n\n{0}
 en Not everything could be applied again:\n\n{0}
@@ -10195,11 +10195,11 @@ nl Het bord kon het programma niet opslaan. {0}
 de Das Board konnte das Programm nicht speichern. {0}
 es La placa no ha podido guardar el programa. {0}
 
-fr Laisser le modèle se servir de vos cartes électroniques ?\n\nIl reconnaît les cartes branchées en USB, comme un Arduino, un ESP32 ou un Raspberry Pi Pico. Il lit ce qu’elles écrivent et peut leur envoyer un programme.\n\nIl attend votre accord avant de leur parler, et avant d’envoyer un programme. Ce programme remplace celui de la carte, que Perlia ne peut pas remettre ensuite.\n\nIl peut se tromper de broche ou de tension. Vérifiez votre montage vous-même, et débranchez ce qui serait dangereux en marche : moteur, chauffage, relais sur le secteur.
-en Let the model use your electronic boards?\n\nIt recognizes the boards plugged in by USB, such as an Arduino, an ESP32 or a Raspberry Pi Pico. It reads what they write and can send them a program.\n\nIt waits for your approval before talking to them, and before sending a program. This program replaces the one on the board, which Perlia cannot put back afterwards.\n\nIt can get a pin or a voltage wrong. Check your wiring yourself, and unplug whatever would be dangerous when running: motor, heater, relay on the mains.
-nl Het model je elektronicaborden laten gebruiken?\n\nHet herkent de borden die via USB zijn aangesloten, zoals een Arduino, een ESP32 of een Raspberry Pi Pico. Het leest wat ze schrijven en kan er een programma naartoe sturen.\n\nHet wacht op je toestemming voordat het met ze praat, en voordat het een programma verstuurt. Dat programma vervangt het programma op het bord, dat Perlia daarna niet kan terugzetten.\n\nHet kan zich vergissen in een pin of een spanning. Controleer je opstelling zelf, en koppel los wat gevaarlijk zou zijn als het aangaat: motor, verwarming, relais op netspanning.
-de Darf das Modell Ihre Elektronik-Boards benutzen?\n\nEs erkennt die per USB angeschlossenen Boards, etwa einen Arduino, einen ESP32 oder einen Raspberry Pi Pico. Es liest, was sie schreiben, und kann ihnen ein Programm senden.\n\nEs wartet auf Ihre Zustimmung, bevor es mit ihnen spricht und bevor es ein Programm sendet. Dieses Programm ersetzt das Programm auf dem Board, das Perlia danach nicht wiederherstellen kann.\n\nEs kann sich beim Pin oder bei der Spannung irren. Prüfen Sie Ihren Aufbau selbst, und trennen Sie alles, was im Betrieb gefährlich wäre: Motor, Heizung, Relais am Stromnetz.
-es ¿Dejar que el modelo use tus placas electrónicas?\n\nReconoce las placas conectadas por USB, como un Arduino, un ESP32 o una Raspberry Pi Pico. Lee lo que escriben y puede enviarles un programa.\n\nEspera tu permiso antes de hablar con ellas y antes de enviar un programa. Ese programa sustituye al de la placa, que Perlia no puede volver a poner después.\n\nPuede equivocarse de pin o de tensión. Comprueba tú mismo el montaje y desconecta lo que sería peligroso en marcha: motor, calefacción, relé conectado a la red eléctrica.
+fr Laisser le modèle se servir de vos cartes électroniques ?\n\nIl reconnaît les cartes branchées en USB, comme un Arduino, un ESP32 ou un Raspberry Pi Pico. Il lit ce qu’elles écrivent et peut leur envoyer un programme.\n\nIl attend votre accord avant de leur parler, et avant d’envoyer un programme. Ce programme remplace celui de la carte. Perlia en garde d’abord une copie, avec un bouton pour le remettre, sur la plupart des Arduino et des ESP32. Sur les autres cartes, l’ancien programme est perdu.\n\nIl peut se tromper de broche ou de tension. Vérifiez votre montage vous-même, et débranchez ce qui serait dangereux en marche : moteur, chauffage, relais sur le secteur.
+en Let the model use your electronic boards?\n\nIt recognizes the boards plugged in by USB, such as an Arduino, an ESP32 or a Raspberry Pi Pico. It reads what they write and can send them a program.\n\nIt waits for your approval before talking to them, and before sending a program. This program replaces the one on the board. Perlia first keeps a copy of it, with a button to put it back, on most Arduino and ESP32 boards. On the other boards, the old program is lost.\n\nIt can get a pin or a voltage wrong. Check your wiring yourself, and unplug whatever would be dangerous when running: motor, heater, relay on the mains.
+nl Het model je elektronicaborden laten gebruiken?\n\nHet herkent de borden die via USB zijn aangesloten, zoals een Arduino, een ESP32 of een Raspberry Pi Pico. Het leest wat ze schrijven en kan er een programma naartoe sturen.\n\nHet wacht op je toestemming voordat het met ze praat, en voordat het een programma verstuurt. Dat programma vervangt het programma op het bord. Op de meeste Arduino- en ESP32-borden bewaart Perlia er eerst een kopie van, met een knop om het terug te zetten. Op andere borden gaat het oude programma verloren.\n\nHet kan zich vergissen in een pin of een spanning. Controleer je opstelling zelf, en koppel los wat gevaarlijk zou zijn als het aangaat: motor, verwarming, relais op netspanning.
+de Darf das Modell Ihre Elektronik-Boards benutzen?\n\nEs erkennt die per USB angeschlossenen Boards, etwa einen Arduino, einen ESP32 oder einen Raspberry Pi Pico. Es liest, was sie schreiben, und kann ihnen ein Programm senden.\n\nEs wartet auf Ihre Zustimmung, bevor es mit ihnen spricht und bevor es ein Programm sendet. Dieses Programm ersetzt das Programm auf dem Board. Bei den meisten Arduino- und ESP32-Boards bewahrt Perlia zuerst eine Kopie davon auf, mit einer Schaltfläche, um es zurückzubringen. Bei anderen Boards geht das alte Programm verloren.\n\nEs kann sich beim Pin oder bei der Spannung irren. Prüfen Sie Ihren Aufbau selbst, und trennen Sie alles, was im Betrieb gefährlich wäre: Motor, Heizung, Relais am Stromnetz.
+es ¿Dejar que el modelo use tus placas electrónicas?\n\nReconoce las placas conectadas por USB, como un Arduino, un ESP32 o una Raspberry Pi Pico. Lee lo que escriben y puede enviarles un programa.\n\nEspera tu permiso antes de hablar con ellas y antes de enviar un programa. Ese programa sustituye al de la placa. En la mayoría de las placas Arduino y ESP32, Perlia guarda antes una copia, con un botón para volver a ponerlo. En las demás, el programa anterior se pierde.\n\nPuede equivocarse de pin o de tensión. Comprueba tú mismo el montaje y desconecta lo que sería peligroso en marcha: motor, calefacción, relé conectado a la red eléctrica.
 
 fr Le fichier téléchargé est abîmé. Recommencez.
 en The downloaded file is damaged. Try again.
@@ -10699,11 +10699,11 @@ nl Het model vraagt je toestemming om een programma naar het bord {0} te sturen
 de Das Modell bittet um Ihre Zustimmung, ein Programm an das Board {0} zu senden
 es El modelo te pide permiso para enviar un programa a la placa {0}
 
-fr Il remplace celui que la carte contient maintenant, et Perlia ne peut pas remettre l’ancien.
-en It replaces the one now on the board, and Perlia cannot put the old one back.
-nl Het vervangt het programma dat nu op het bord staat, en Perlia kan het oude niet terugzetten.
-de Es ersetzt das Programm, das jetzt auf dem Board ist, und Perlia kann das alte nicht wiederherstellen.
-es Sustituye al que tiene ahora la placa, y Perlia no puede volver a poner el anterior.
+fr Il remplace celui que la carte contient maintenant, et Perlia ne sait pas copier l’ancien sur ce modèle de carte : il sera perdu.
+en It replaces the one now on the board, and Perlia cannot copy the old one on this model of board: it will be lost.
+nl Het vervangt het programma dat nu op het bord staat, en Perlia kan het oude op dit type bord niet kopiëren: het gaat verloren.
+de Es ersetzt das Programm, das jetzt auf dem Board ist, und Perlia kann das alte bei diesem Board-Modell nicht kopieren: Es geht verloren.
+es Sustituye al que tiene ahora la placa, y Perlia no sabe copiar el anterior en este modelo de placa: se perderá.
 
 fr L’envoi sur la carte {0} a échoué
 en Sending to the board {0} failed
@@ -10956,3 +10956,190 @@ en This program includes a file by a path that Perlia refuses. Name only a libra
 nl Dit programma voegt een bestand in via een pad dat Perlia weigert. Noem alleen een bibliotheek, of een bestand dat bij het programma hoort.
 de Dieses Programm bindet eine Datei über einen Pfad ein, den Perlia ablehnt. Nenne nur eine Bibliothek oder eine Datei, die beim Programm liegt.
 es Este programa incluye un archivo mediante una ruta que Perlia rechaza. Nombra solo una biblioteca, o un archivo que esté con el programa.
+
+
+fr L’ancien programme a été remis sur la carte.
+en The old program was put back on the board.
+nl Het oude programma is op het bord teruggezet.
+de Das alte Programm wurde wieder auf das Board gebracht.
+es El programa anterior se ha vuelto a poner en la placa.
+
+fr Remettre ce programme
+en Put this program back
+nl Dit programma terugzetten
+de Dieses Programm zurückbringen
+es Volver a poner este programa
+
+fr Remettre l’ancien programme
+en Put the old program back
+nl Oude programma terugzetten
+de Altes Programm zurückbringen
+es Volver a poner el anterior
+
+fr Remettre ce programme sur la carte
+en Put this program back on the board
+nl Dit programma op het bord terugzetten
+de Dieses Programm wieder auf das Board bringen
+es Volver a poner este programa en la placa
+
+fr Remettre sur la carte le programme qu’elle avait avant
+en Put back on the board the program that it had before
+nl Het programma dat het bord eerst had terugzetten
+de Das vorherige Programm wieder auf das Board bringen
+es Volver a poner en la placa el programa que tenía antes
+
+fr La copie de ce programme n’est plus sur ce PC.
+en The copy of this program is no longer on this PC.
+nl De kopie van dit programma staat niet meer op deze pc.
+de Die Kopie dieses Programms ist nicht mehr auf diesem PC.
+es La copia de este programa ya no está en este PC.
+
+fr Les outils Arduino ne sont pas sur ce PC. Cliquez sur « Télécharger » dans Réglages, « Cartes ».
+en The Arduino tools are not on this PC. Click “Download” in Settings, “Boards”.
+nl De Arduino-hulpmiddelen staan niet op deze pc. Klik op “Downloaden” in Instellingen, “Borden”.
+de Die Arduino-Werkzeuge sind nicht auf diesem PC. Klicken Sie auf „Herunterladen“ unter Einstellungen, „Boards“.
+es Las herramientas de Arduino no están en este PC. Haz clic en «Descargar» en Ajustes, «Placas».
+
+fr La carte n’est pas branchée. Branchez-la sur la même prise USB, puis recommencez.
+en The board is not plugged in. Plug it into the same USB port, then try again.
+nl Het bord is niet aangesloten. Sluit het aan op dezelfde USB-poort en probeer het opnieuw.
+de Das Board ist nicht angeschlossen. Schließen Sie es am selben USB-Anschluss an, und versuchen Sie es noch einmal.
+es La placa no está conectada. Conéctala al mismo puerto USB y vuelve a intentarlo.
+
+fr Remettre l’ancien programme sur la carte {0} ?
+en Put the old program back on the board {0}?
+nl Het oude programma terugzetten op het bord {0}?
+de Das alte Programm wieder auf das Board {0} bringen?
+es ¿Volver a poner el programa anterior en la placa {0}?
+
+fr Remettre ce programme sur la carte {0} ?
+en Put this program back on the board {0}?
+nl Dit programma terugzetten op het bord {0}?
+de Dieses Programm wieder auf das Board {0} bringen?
+es ¿Volver a poner este programa en la placa {0}?
+
+fr Il remplace celui qu’elle contient maintenant et démarre tout de suite. Ce qui est branché sur la carte, comme un moteur, un relais ou un chauffage, peut se mettre en marche.
+en It replaces the one now on the board and starts right away. Whatever is connected to the board, such as a motor, a relay or a heater, may start running.
+nl Het vervangt het programma dat er nu op staat en start meteen. Wat op het bord is aangesloten, zoals een motor, een relais of een verwarming, kan aangaan.
+de Es ersetzt das Programm, das jetzt darauf ist, und startet sofort. Was am Board angeschlossen ist, etwa ein Motor, ein Relais oder eine Heizung, kann anlaufen.
+es Sustituye al que tiene ahora y arranca enseguida. Lo que está conectado a la placa, como un motor, un relé o un calefactor, puede ponerse en marcha.
+
+fr Envoi du programme sur la carte… Ne la débranchez pas.
+en Sending the program to the board… Do not unplug it.
+nl Programma naar het bord verzenden… Koppel het niet los.
+de Das Programm wird an das Board gesendet… Ziehen Sie es nicht ab.
+es Enviando el programa a la placa… No la desconectes.
+
+fr Les outils de ce modèle de carte ne sont plus sur ce PC.
+en The tools for this model of board are no longer on this PC.
+nl De hulpmiddelen voor dit type bord staan niet meer op deze pc.
+de Die Werkzeuge für dieses Board-Modell sind nicht mehr auf diesem PC.
+es Las herramientas de este modelo de placa ya no están en este PC.
+
+fr Ce n’est pas la carte d’où vient ce programme : rien n’est changé.
+en This is not the board that this program comes from: nothing was changed.
+nl Dit is niet het bord waar dit programma vandaan komt: er is niets veranderd.
+de Das ist nicht das Board, von dem dieses Programm stammt: Es wurde nichts geändert.
+es No es la placa de la que viene este programa: no se ha cambiado nada.
+
+fr Le programme n’a pas pu être remis sur la carte.
+en The program could not be put back on the board.
+nl Het programma kon niet op het bord worden teruggezet.
+de Das Programm konnte nicht wieder auf das Board gebracht werden.
+es No se ha podido volver a poner el programa en la placa.
+
+fr Son port est sans doute pris par un autre programme, comme le moniteur série d’Arduino IDE. Fermez-le, puis recommencez.
+en Its port is probably taken by another program, such as the serial monitor of Arduino IDE. Close it, then try again.
+nl De poort wordt waarschijnlijk gebruikt door een ander programma, zoals de seriële monitor van Arduino IDE. Sluit dat en probeer het opnieuw.
+de Sein Anschluss wird wohl von einem anderen Programm benutzt, etwa vom seriellen Monitor der Arduino IDE. Schließen Sie es, und versuchen Sie es noch einmal.
+es Su puerto lo está usando seguramente otro programa, como el monitor serie de Arduino IDE. Ciérralo y vuelve a intentarlo.
+
+fr Tenez le bouton BOOT de la carte pendant le début de l’envoi, puis recommencez.
+en Hold the BOOT button of the board while the upload starts, then try again.
+nl Houd de BOOT-knop van het bord ingedrukt terwijl het verzenden begint, en probeer het opnieuw.
+de Halten Sie die BOOT-Taste des Boards gedrückt, während das Senden beginnt, und versuchen Sie es noch einmal.
+es Mantén pulsado el botón BOOT de la placa mientras empieza el envío y vuelve a intentarlo.
+
+fr Il remplace celui que la carte contient maintenant. Perlia en garde d’abord une copie : un bouton vous permettra de le remettre.
+en It replaces the one now on the board. Perlia first keeps a copy of it: a button will let you put it back.
+nl Het vervangt het programma dat nu op het bord staat. Perlia bewaart er eerst een kopie van: met een knop kun je het terugzetten.
+de Es ersetzt das Programm, das jetzt auf dem Board ist. Perlia bewahrt zuerst eine Kopie davon auf: Mit einer Schaltfläche können Sie es zurückbringen.
+es Sustituye al que tiene ahora la placa. Perlia guarda antes una copia: un botón te permitirá volver a ponerlo.
+
+fr Copie du programme que la carte contient…
+en Copying the program now on the board…
+nl Het programma op het bord wordt gekopieerd…
+de Das Programm auf dem Board wird kopiert…
+es Copiando el programa que tiene la placa…
+
+fr Sur un ESP32, la première copie peut prendre une minute ou plus.
+en On an ESP32, the first copy can take a minute or more.
+nl Op een ESP32 kan de eerste kopie een minuut of langer duren.
+de Bei einem ESP32 kann die erste Kopie eine Minute oder länger dauern.
+es En un ESP32, la primera copia puede tardar un minuto o más.
+
+fr Perlia n’a pas pu copier le programme que la carte contient. Envoyer quand même le nouveau ?
+en Perlia could not copy the program now on the board. Send the new one anyway?
+nl Perlia kon het programma op het bord niet kopiëren. Het nieuwe toch verzenden?
+de Perlia konnte das Programm auf dem Board nicht kopieren. Das neue trotzdem senden?
+es Perlia no ha podido copiar el programa que tiene la placa. ¿Enviar el nuevo de todos modos?
+
+fr Selon l’outil de la carte : {0}
+en According to the tool of the board: {0}
+nl Volgens het hulpmiddel van het bord: {0}
+de Laut dem Werkzeug des Boards: {0}
+es Según la herramienta de la placa: {0}
+
+fr Si vous continuez, l’ancien programme sera perdu.
+en If you go on, the old program will be lost.
+nl Als je doorgaat, gaat het oude programma verloren.
+de Wenn Sie fortfahren, geht das alte Programm verloren.
+es Si continúas, el programa anterior se perderá.
+
+fr Rien n’est envoyé : l’ancien programme n’a pas pu être copié
+en Nothing sent: the old program could not be copied
+nl Niets verzonden: het oude programma kon niet worden gekopieerd
+de Nichts gesendet: Das alte Programm konnte nicht kopiert werden
+es No se ha enviado nada: no se ha podido copiar el programa anterior
+
+fr (L’ancien programme de la carte n’a pas pu être copié, et l’utilisateur ne veut pas le perdre : rien n’a été envoyé. N’insiste pas.)
+en (The old program of the board could not be copied, and the user does not want to lose it: nothing was sent. Do not insist.)
+nl (Het oude programma van het bord kon niet worden gekopieerd, en de gebruiker wil het niet verliezen: er is niets verzonden. Dring niet aan.)
+de (Das alte Programm des Boards konnte nicht kopiert werden, und der Nutzer will es nicht verlieren: Es wurde nichts gesendet. Bestehe nicht darauf.)
+es (No se ha podido copiar el programa anterior de la placa, y el usuario no quiere perderlo: no se ha enviado nada. No insistas.)
+
+fr Envoi interrompu sur la carte {0}
+en Upload to the board {0} interrupted
+nl Verzenden naar het bord {0} onderbroken
+de Senden an das Board {0} abgebrochen
+es Envío a la placa {0} interrumpido
+
+fr (L’utilisateur peut remettre l’ancien programme de la carte avec le bouton affiché sous celui-ci.)
+en (The user can put the old program of the board back with the button shown below this one.)
+nl (De gebruiker kan het oude programma van het bord terugzetten met de knop die onder dit programma staat.)
+de (Der Nutzer kann das alte Programm des Boards mit der Schaltfläche unter diesem Programm zurückbringen.)
+es (El usuario puede volver a poner el programa anterior de la placa con el botón que aparece debajo de este.)
+
+fr Les copies des programmes de vos cartes électroniques seront effacées aussi.
+en The copies of the programs of your electronic boards will be deleted too.
+nl De kopieën van de programma’s van je elektronicaborden worden ook gewist.
+de Auch die Kopien der Programme Ihrer Elektronik-Boards werden gelöscht.
+es Las copias de los programas de tus placas electrónicas también se borrarán.
+
+fr (Perlia a gardé ce que la carte contenait avant chacun de ces envois. Toi, tu ne peux pas le remettre : si l’utilisateur veut le retrouver, n’envoie rien et dis-lui de cliquer sur « Remettre l’ancien programme », à côté de l’envoi.)
+en (Perlia has kept what the board held before each of these uploads. You cannot put it back yourself: if the user wants it again, send nothing and tell them to click “Put the old program back”, next to the upload.)
+nl (Perlia heeft bewaard wat er vóór elk van deze verzendingen op het bord stond. Jij kunt het niet terugzetten: als de gebruiker het terug wil, verzend dan niets en zeg dat hij op “Oude programma terugzetten” moet klikken, naast de verzending.)
+de (Perlia hat aufbewahrt, was vor jeder dieser Sendungen auf dem Board war. Du kannst es nicht zurückbringen: Wenn der Nutzer es wiederhaben will, sende nichts und sag ihm, er soll neben der Sendung auf „Altes Programm zurückbringen“ klicken.)
+es (Perlia ha guardado lo que tenía la placa antes de cada uno de estos envíos. Tú no puedes volver a ponerlo: si el usuario quiere recuperarlo, no envíes nada y dile que haga clic en «Volver a poner el anterior», al lado del envío.)
+
+fr (Note de l’application : ensuite, l’utilisateur a remis lui-même sur la carte {0} un programme qu’elle avait avant et que tu n’as pas écrit dans cette discussion. C’est lui qu’elle contient maintenant, et tu ne sais pas ce qu’il fait.)
+en (Note from the application: afterwards, the user put back on the board {0}, by themselves, a program that it had before and that you did not write in this discussion. That is what it holds now, and you do not know what it does.)
+nl (Opmerking van de toepassing: daarna heeft de gebruiker zelf op het bord {0} een programma teruggezet dat er eerder op stond en dat jij niet in dit gesprek hebt geschreven. Dat staat er nu op, en je weet niet wat het doet.)
+de (Hinweis der Anwendung: Danach hat der Nutzer selbst ein Programm auf das Board {0} zurückgebracht, das vorher darauf war und das du nicht in diesem Chat geschrieben hast. Dieses ist jetzt darauf, und du weißt nicht, was es tut.)
+es (Nota de la aplicación: después, el usuario volvió a poner él mismo en la placa {0} un programa que tenía antes y que no has escrito en esta conversación. Es el que tiene ahora, y no sabes qué hace.)
+
+fr (Note de l’application : ensuite, l’utilisateur a remis lui-même sur la carte {0} ce programme, que tu avais envoyé avant. C’est lui qu’elle contient maintenant :\n{1}\n)
+en (Note from the application: afterwards, the user put back on the board {0}, by themselves, this program that you had sent before. That is what it holds now:\n{1}\n)
+nl (Opmerking van de toepassing: daarna heeft de gebruiker zelf op het bord {0} dit programma teruggezet, dat je eerder had verzonden. Dat staat er nu op:\n{1}\n)
+de (Hinweis der Anwendung: Danach hat der Nutzer selbst dieses Programm auf das Board {0} zurückgebracht, das du vorher gesendet hattest. Dieses ist jetzt darauf:\n{1}\n)
+es (Nota de la aplicación: después, el usuario volvió a poner él mismo en la placa {0} este programa, que habías enviado antes. Es el que tiene ahora:\n{1}\n)

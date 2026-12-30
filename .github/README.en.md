@@ -78,7 +78,11 @@ Turn it on in Settings, “Browser”, then ask for example “Find the cheapest
 
 Plug in an Arduino, an ESP32 or a Raspberry Pi Pico by USB, turn this on in Settings, “Boards”, then ask for example “Make the LED of my board blink” or “Read the temperature from my sensor”. The model recognizes the board, writes the program, corrects its errors, sends it and reads what the board answers.
 
-**Nothing is sent without your approval.** You see the program before each upload. It replaces the one on the board, which Perlia cannot put back afterwards, and the model does not see your wiring: check the connections yourself. Perlia uses your Arduino IDE if you have it. Otherwise it downloads the Arduino tools when you ask for them: 20 MB, then those of your board, from 65 MB for an Arduino Uno to 2 GB for an ESP32.
+**Nothing is sent without your approval.** You see the program before each upload. The model does not see your wiring: check the connections yourself.
+
+**The old program is not lost.** Before replacing it, Perlia copies it to your PC, and “Put the old program back” puts it back on the board. This works with most Arduino and ESP32 boards, not with boards such as the Arduino Leonardo or the Raspberry Pi Pico. The copy of an Arduino holds only its program. That of an ESP32 also holds its settings, so sometimes a Wi-Fi password: it stays with the discussion, and the model does not see it.
+
+Perlia uses your Arduino IDE if you have it. Otherwise it downloads the Arduino tools when you ask for them: 20 MB, then those of your board, from 65 MB for an Arduino Uno to 2 GB for an ESP32.
 
 ### Search the web, with sources
 

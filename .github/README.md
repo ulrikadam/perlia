@@ -78,7 +78,11 @@ Activez-le dans Réglages, « Navigateur », puis demandez par exemple « Tro
 
 Branchez un Arduino, un ESP32 ou un Raspberry Pi Pico en USB, activez-le dans Réglages, « Cartes », puis demandez par exemple « Fais clignoter la LED de ma carte » ou « Lis la température de mon capteur ». Le modèle reconnaît la carte, écrit le programme, corrige ses erreurs, l’envoie et lit ce que la carte répond.
 
-**Rien ne part sans votre accord.** Vous voyez le programme avant chaque envoi. Il remplace celui de la carte, que Perlia ne peut pas remettre ensuite, et le modèle ne voit pas votre montage : vérifiez les branchements vous-même. Perlia se sert de votre Arduino IDE si vous l’avez, sinon il télécharge les outils d’Arduino quand vous le demandez : 20 Mo, puis ceux de votre carte, de 65 Mo pour un Arduino Uno à 2 Go pour un ESP32.
+**Rien ne part sans votre accord.** Vous voyez le programme avant chaque envoi. Le modèle ne voit pas votre montage : vérifiez les branchements vous-même.
+
+**L’ancien programme n’est pas perdu.** Avant de le remplacer, Perlia le copie sur votre PC, et « Remettre l’ancien programme » le remet sur la carte. Cela marche avec la plupart des Arduino et des ESP32, pas avec les cartes comme l’Arduino Leonardo ou le Raspberry Pi Pico. La copie d’un Arduino contient seulement son programme. Celle d’un ESP32 contient aussi ses réglages, donc parfois un mot de passe Wi-Fi : elle reste avec la discussion, et le modèle ne la voit pas.
+
+Perlia se sert de votre Arduino IDE si vous l’avez, sinon il télécharge les outils d’Arduino quand vous le demandez : 20 Mo, puis ceux de votre carte, de 65 Mo pour un Arduino Uno à 2 Go pour un ESP32.
 
 ### Chercher sur le web, avec les sources
 

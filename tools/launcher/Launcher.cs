@@ -1374,7 +1374,7 @@ namespace Perlia
             welcome.Visibility = current.Panel.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             welcomeHint.Text = Lang.T("Écrivez ci-dessous, déposez un document, ou partez d’un exemple.{0}", on ? "" : Value(aheadBox) == "on" && !halted ? Lang.T(" Le moteur démarrera dès que vous écrirez.") : Lang.T(" Le moteur démarrera avec votre question."));
             placeholder.Text = answering != null && !here ? asking ? Lang.T("Une autre discussion attend votre accord") : Lang.T("Une réponse s’écrit dans une autre discussion")
-                             : undoing ? Lang.T("Remise en place des fichiers…")
+                             : undoing ? Lang.T("Remise en place…")
                              : lacking ? Lang.T("Le modèle doit d’abord être téléchargé")
                              : files ? current.Files.All(f => f.Scan.Image != null) ? Lang.T("Posez une question, ou envoyez pour une description") : Lang.T("Posez une question, ou envoyez pour un résumé") : Lang.T("Posez votre question");
             placeholder.Visibility = inputBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -1735,7 +1735,7 @@ namespace Perlia
         void Delete(Chat chat)
         {
             if (MessageBox.Show(window, Lang.T("Supprimer « {0} » ?\n\nLa discussion sera effacée de ce PC, sans retour possible." +
-                                "{1}", chat.Title, Directory.Exists(Kept(chat)) ? Lang.T(" Les changements faits dans vos fichiers resteront, mais vous ne pourrez plus les annuler.") : ""), "Perlia",
+                                "{1}", chat.Title, Directory.Exists(Kept(chat)) && Directory.EnumerateFileSystemEntries(Kept(chat)).Any(f => !OfBoard(f)) ? Lang.T(" Les changements faits dans vos fichiers resteront, mais vous ne pourrez plus les annuler.") : "") + (HasCopies(chat) ? "\n\n" + Lang.T("Les copies des programmes de vos cartes électroniques seront effacées aussi.") : ""), "Perlia",
                                 MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
             var kept = EraseChat(chat);
             if (kept != null) MessageBox.Show(window, Lang.T("La discussion n’a pas pu être supprimée : {0}", kept), "Perlia", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -2256,7 +2256,7 @@ namespace Perlia
         {
             var text = (string)step["shown"];
             if (Get(step, "image") is string) { AddPicture(chat, trail, step); return; }
-            if (Get(step, "code") is string) { AddProgram(trail, step); return; }
+            if (Get(step, "code") is string) { AddProgram(chat, trail, step); return; }
             if (Get(step, "file") is string) { AddMade(chat, trail, step); return; }
             if (Remembered(step)) { AddRemembered(chat, trail, step); return; }
             if (Programmed(step)) { AddTrace(chat, trail, step); return; }
@@ -2312,7 +2312,7 @@ namespace Perlia
         }
 
         // Whether a step made something that must stay with the discussion, even without an answer.
-        static bool Lasting(object step) { return Get(step, "kind") is string || Get(step, "image") is string || Get(step, "file") is string || Remembered(step); }
+        static bool Lasting(object step) { return Get(step, "kind") is string || Get(step, "image") is string || Get(step, "file") is string || Get(step, "old") is IDictionary || Remembered(step); }
 
         static string Unfinished(List<object> done)
         {
@@ -3602,12 +3602,13 @@ namespace Perlia
             messages.Add(Message((string)message["role"], (string)message["content"]));
             // Not as calls: with their contents left out, the model would take them as an example and write empty files.
             var work = Work(message).Where(step => !Painted(step) && !Remembered(step) && !Drove(step)).GroupBy(step => Get(step, "batch") ?? step)
-                                    .SelectMany(g => g.Take(Few).Select(step => (string)step["shown"] + (step.ContainsKey("undone") ? Lang.T(" (annulé ensuite par l’utilisateur)") : ""))
+                                    .SelectMany(g => g.Take(Few).Select(step => (string)step["shown"] + (step.ContainsKey("undone") && !(Get(step, "old") is IDictionary) ? Lang.T(" (annulé ensuite par l’utilisateur)") : ""))
                                                       .Concat(g.Count() > Few ? new[] { Lang.T("… et {0} autres du même genre", g.Count() - Few) } : new string[0])).ToList();
             if (work.Count > 0) messages.Add(Message("user", Lang.T("(Note de l’application, pour mémoire. Fait pendant cette réponse :\n{0}\nLe contenu lu n’est plus visible : relis un fichier avant de t’y fier.)", string.Join("\n", work))));
             if (Retold(message).Length > 0) messages.Add(Message("user", Retold(message)));
             if (Redriven(message).Length > 0) messages.Add(Message("user", Redriven(message)));
             if (Reloaded(message).Length > 0) messages.Add(Message("user", Reloaded(message)));
+            if (Restored(message).Length > 0) messages.Add(Message("user", Restored(message)));
             // With its description, for when the user wants something else in it.
             foreach (var step in Work(message).Where(Painted))
                 messages.Add(Message("user", Get(step, "source") is string ? Repainted(step) : Lang.T("(Note de l’application, pour mémoire. Pendant cette réponse, create_image a créé cette image, que l’utilisateur voit. Format : {0}. Description : {1})", Get(step, "format"), Get(step, "description"))));
