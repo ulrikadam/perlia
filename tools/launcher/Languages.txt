@@ -12199,3 +12199,9 @@ en Wi-Fi of the boards
 nl Wifi van de borden
 de WLAN der Boards
 es Wifi de las placas
+
+fr (Le Wi-Fi de l’utilisateur est dans ce programme. Si la carte ne s’y connecte pas, demande-lui de corriger le nom ou le mot de passe dans Réglages, « Cartes », « Wi-Fi des cartes », puis renvoie le programme.)
+en (The user’s Wi-Fi is in this program. If the board does not connect to it, ask them to correct the name or the password in Settings, “Boards”, “Wi-Fi of the boards”, then send the program again.)
+nl (De wifi van de gebruiker zit in dit programma. Als het bord geen verbinding maakt, vraag dan om de naam of het wachtwoord te verbeteren in Instellingen, “Borden”, “Wifi van de borden”, en verstuur het programma opnieuw.)
+de (Das WLAN des Benutzers ist in diesem Programm. Wenn sich das Board nicht verbindet, bitte ihn, den Namen oder das Passwort in den Einstellungen unter „Boards“, „WLAN der Boards“ zu korrigieren, und sende das Programm dann erneut.)
+es (El wifi del usuario está en este programa. Si la placa no se conecta, pídele que corrija el nombre o la contraseña en Ajustes, «Placas», «Wifi de las placas», y vuelve a enviar el programa.)

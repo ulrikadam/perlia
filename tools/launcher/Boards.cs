@@ -1266,6 +1266,7 @@ namespace Perlia
             if (problem.Length > 0) { step["failed"] = true; step["shown"] += " (" + Lang.T("erreur") + ")"; }
             TellBoard(chat, trail, done, step);
             var told = new StringBuilder();
+            if (net != null) told.Append(WifiGiven).Append('\n');
             if (kept) told.Append(Lang.T("(L’ancien main.py est gardé sur la carte sous le nom main.bak.py.)")).Append('\n');
             told.Append(said.Length > 0 ? Lang.T("La carte a écrit :") + "\n" + Middle(said, length) : Lang.T("(Le programme n’a rien écrit.)")).Append('\n');
             if (problem.Length > 0) told.Append(Lang.T("Erreur du programme :\n{0}", Middle(problem, 3000)));
@@ -1410,7 +1411,7 @@ namespace Perlia
             }
             if (heard != null) step["output"] = Middle(heard.Text, 6000);
             TellBoard(chat, trail, done, step);
-            return Lang.T("(Programme envoyé sur {0}.)", board.Port) + (step.ContainsKey("old") ? "\n" + Lang.T("(L’utilisateur peut remettre l’ancien programme de la carte avec le bouton affiché sous celui-ci.)") : "") + "\n" + size + "\n" + (heard == null ? quiet : Said(heard, seconds, length, board));
+            return Lang.T("(Programme envoyé sur {0}.)", board.Port) + (net == null ? "" : "\n" + WifiGiven) + (step.ContainsKey("old") ? "\n" + Lang.T("(L’utilisateur peut remettre l’ancien programme de la carte avec le bouton affiché sous celui-ci.)") : "") + "\n" + size + "\n" + (heard == null ? quiet : Said(heard, seconds, length, board));
         }
 
         // A board with its own USB plug leaves for a moment after a program is sent, and may come back on another port.

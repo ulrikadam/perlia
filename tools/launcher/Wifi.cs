@@ -183,6 +183,9 @@ namespace Perlia
 
         static string WifiRefused { get { return Lang.T("(L’utilisateur n’a pas voulu donner son Wi-Fi : rien n’a été envoyé. N’insiste pas et ne demande pas le mot de passe. Demande-lui ce qu’il préfère.)"); } }
 
+        // For the model, after a program that holds the Wi-Fi: only the user can correct it.
+        static string WifiGiven { get { return Lang.T("(Le Wi-Fi de l’utilisateur est dans ce programme. Si la carte ne s’y connecte pas, demande-lui de corriger le nom ou le mot de passe dans Réglages, « Cartes », « Wi-Fi des cartes », puis renvoie le programme.)"); } }
+
         // ---- In the settings ----
 
         void WireWifi()
