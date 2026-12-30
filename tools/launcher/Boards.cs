@@ -917,22 +917,22 @@ namespace Perlia
         // A board for the user: its name and its port.
         string Called(Board board)
         {
-            Chip chip;
-            return (chips.TryGetValue(board.Key, out chip) ? chip.Name : board.Name) + (board.Port.Length > 0 ? " (" + board.Port + ")" : "");
+            var chip = Known(board);
+            return (chip != null ? chip.Name : board.Name) + (board.Port.Length > 0 ? " (" + board.Port + ")" : "");
         }
 
         // The same after "la carte": only its port while Perlia does not know which one it is.
         string Which(Board board)
         {
-            Chip chip;
-            bool known = board.Arduino != null || chips.TryGetValue(board.Key, out chip) && chip.Arduino != null && chip.Name != board.Name;
+            var chip = Known(board);
+            bool known = board.Arduino != null || chip != null && chip.Arduino != null && chip.Name != board.Name;
             return known || board.Port.Length == 0 ? Called(board) : board.Port;
         }
 
         string ArduinoOf(Board board)
         {
-            Chip chip;
-            return board.Arduino ?? (chips.TryGetValue(board.Key, out chip) ? chip.Arduino : null);
+            var chip = Known(board);
+            return board.Arduino ?? (chip != null ? chip.Arduino : null);
         }
 
         // Carries out a call of the model about boards, and returns what to tell it.
@@ -1051,7 +1051,7 @@ namespace Perlia
             if (board.Faulty) return Lang.T("{0}, mais Windows n’a pas son pilote. L’utilisateur doit l’installer, par Windows Update ou depuis le site du fabricant de cette puce, puis rebrancher la carte.", Called(board));
             if (board.Waiting) return Lang.T("{0} : elle attend un programme comme une clé USB. L’utilisateur peut y copier un fichier .uf2, ou la rebrancher sans tenir le bouton.", Called(board));
             Chip chip;
-            chips.TryGetValue(board.Key, out chip);
+            chip = Known(board);
             var arduino = ArduinoOf(board);
             return Called(board) + (arduino != null ? Lang.T(", nom pour board_program : {0}", arduino) : "") +
                 (chip != null ? chip.Python ? Lang.T(". Elle a MicroPython.") : Lang.T(". Elle n’a pas MicroPython.")
@@ -1067,8 +1067,8 @@ namespace Perlia
             if (text != null && text.Length == 0) text = null;
             bool restart = Yes(Get(arguments, "restart"));
             int seconds = Whole(Get(arguments, "seconds"), 4, 60), speed = Whole(Get(arguments, "speed"), 0, 4000000);
-            Chip chip;
-            if (speed == 0 && chips.TryGetValue(board.Key, out chip)) speed = chip.Speed;
+            var chip = Known(board);
+            if (speed == 0 && chip != null) speed = chip.Speed;
             if (speed == 0 && text != null && board.Wired) return Lang.T("Donne « speed » : la vitesse écrite dans le programme de la carte, souvent 9600 ou 115200. Si tu ne la connais pas, écoute d’abord la carte sans rien lui envoyer.");
             // In the automatic mode the model reads without asking.
             if (text != null || restart || !Freely)
@@ -1083,7 +1083,13 @@ namespace Perlia
             Record(chat, "board");
             wait(Lang.T("Perlia écoute la carte…"));
             var sent = text == null || Regex.IsMatch(text, "[\r\n]$") ? text : text + "\n";
-            var heard = await Task.Run(() => Wire.Talk(board, speed, sent, restart, ArduinoOf(board), seconds, cancel), cancel);
+            var name = ArduinoOf(board);
+            Func<Memory> memory = () =>
+            {
+                var tool = Sketcher.Find(BoardsPlace);
+                return tool == null ? null : tool.Reach(name ?? "esp32:esp32:esp32c3", cancel);  // any of this family will do here
+            };
+            var heard = await Task.Run(() => restart && sent == null ? Begin(board, speed, name, seconds, memory, cancel) : Wire.Talk(board, speed, sent, restart, name, seconds, cancel), cancel);
             if (heard.Clear && heard.Speed > 0 && heard.Text.Length > 0) Note(board).Speed = heard.Speed;
             TellBoard(chat, trail, done, new Dictionary<string, object> { { "shown", text != null ? Lang.T("Texte envoyé à la carte {0}", Which(board)) : Lang.T("Lecture de la carte {0}", Which(board)) },
                 { "code", text ?? "" }, { "board", "talk" }, { "output", Middle(heard.Text, 6000) } });
@@ -1096,15 +1102,26 @@ namespace Perlia
         Chip Note(Board board)
         {
             Chip chip;
-            if (!chips.TryGetValue(board.Key, out chip)) chips[board.Key] = chip = new Chip { Name = board.Name, Arduino = board.Arduino };
+            if (!chips.TryGetValue(board.Key, out chip)) chips[board.Key] = chip = Known(board) ?? new Chip { Name = board.Name, Arduino = board.Arduino };
             return chip;
+        }
+
+        // The same, or null. A chip with a USB plug of its own has a number: plugged in again, it is still the same model, but maybe
+        // with another program.
+        Chip Known(Board board)
+        {
+            Chip chip;
+            if (chips.TryGetValue(board.Key, out chip) || !board.Direct) return chip;
+            var before = chips.Where(c => c.Key.StartsWith(board.Place + "|", StringComparison.Ordinal)).Select(c => c.Value).LastOrDefault();
+            return before == null ? null : new Chip { Name = before.Name, Arduino = before.Arduino };
         }
 
         static string Said(Wire.Heard heard, int seconds, int length, Board board)
         {
             if (!heard.Clear) return Lang.T("(Ce que la carte écrit est illisible : la vitesse n’est pas la bonne. Donne dans « speed » celle de son programme.)\n{0}", Cut(heard.Text, 200));
             if (heard.Text.Length == 0) return board.Wired ? Lang.T("(La carte n’a rien écrit en {0} secondes, à la vitesse {1}. Son programme n’écrit peut-être rien, ou à une autre vitesse.)", seconds, heard.Speed) : Lang.T("(La carte n’a rien écrit en {0} secondes.)", seconds);
-            return (board.Wired ? Lang.T("La carte a écrit, à la vitesse {0} :", heard.Speed) : Lang.T("La carte a écrit :")) + "\n" + Middle(heard.Text, length);
+            return (board.Wired ? Lang.T("La carte a écrit, à la vitesse {0} :", heard.Speed) : Lang.T("La carte a écrit :")) + "\n" + Middle(heard.Text, length) +
+                (Waits(heard.Text) ? "\n" + Lang.T("(La carte attend un programme au lieu de démarrer le sien. Dis à l’utilisateur d’appuyer sur son bouton RESET, ou de la débrancher puis de la rebrancher sans tenir le bouton BOOT. Redémarrer la carte d’ici ne suffit pas.)") : "");
         }
 
         // ---- Programs ----
@@ -1285,10 +1302,11 @@ namespace Perlia
             }
 
             // Its speed is in the program, as a rule, or in a file that goes with it.
-            var speed = Regex.Match(program, @"\bSerial\s*\.\s*begin\s*\(\s*(\w+)");
+            var whole = string.Join("\n", new[] { program }.Concat(others.Values.Select(File.ReadAllText)));
+            var speed = Regex.Match(whole, @"\bSerial\s*\.\s*begin\s*\(\s*(\w+)");
             int rate = 0;
             if (speed.Success && !int.TryParse(speed.Groups[1].Value, out rate))
-                int.TryParse(Regex.Match(string.Join("\n", new[] { program }.Concat(others.Values.Select(File.ReadAllText))), @"\b" + Regex.Escape(speed.Groups[1].Value) + @"\s*=?\s*(\d+)").Groups[1].Value, out rate);
+                int.TryParse(Regex.Match(whole, @"\b" + Regex.Escape(speed.Groups[1].Value) + @"\s*=?\s*(\d+)").Groups[1].Value, out rate);
             var note = Note(board);
             note.Arduino = name.Split(new[] { ":CDCOnBoot" }, StringSplitOptions.None)[0];
             note.Python = false;
@@ -1308,10 +1326,10 @@ namespace Perlia
                 catch (IOException problem) { Log("> " + problem.Message); }
                 catch (UnauthorizedAccessException problem) { Log("> " + problem.Message); }
             string quiet = Lang.T("(Le programme n’écrit rien sur le port série : tu ne peux pas vérifier ce qu’il fait.)");
-            if (speed.Success)
+            if (speed.Success || board.Direct)  // its own USB plug has no speed, and says whether it has started
             {
                 wait(Lang.T("Perlia écoute la carte…"));
-                try { heard = await Task.Run(() => Wire.Talk(Back(board, cancel), rate, null, true, name, seconds, cancel), cancel); }
+                try { heard = await Task.Run(() => Begin(Back(board, cancel), rate, name, seconds, () => memory, cancel), cancel); }
                 catch (OperationCanceledException) { TellBoard(chat, trail, done, step); throw; }
                 catch (BoardProblem problem) { quiet = Lang.T("(Le programme est envoyé, mais la carte ne s’écoute pas : {0}.)", problem.Message); }
             }

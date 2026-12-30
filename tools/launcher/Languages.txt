@@ -11132,14 +11132,26 @@ nl (Perlia heeft bewaard wat er vóór elk van deze verzendingen op het bord sto
 de (Perlia hat aufbewahrt, was vor jeder dieser Sendungen auf dem Board war. Du kannst es nicht zurückbringen: Wenn der Nutzer es wiederhaben will, sende nichts und sag ihm, er soll neben der Sendung auf „Altes Programm zurückbringen“ klicken.)
 es (Perlia ha guardado lo que tenía la placa antes de cada uno de estos envíos. Tú no puedes volver a ponerlo: si el usuario quiere recuperarlo, no envíes nada y dile que haga clic en «Volver a poner el anterior», al lado del envío.)
 
-fr (Note de l’application : ensuite, l’utilisateur a remis lui-même sur la carte {0} un programme qu’elle avait avant et que tu n’as pas écrit dans cette discussion. C’est lui qu’elle contient maintenant, et tu ne sais pas ce qu’il fait.)
-en (Note from the application: afterwards, the user put back on the board {0}, by themselves, a program that it had before and that you did not write in this discussion. That is what it holds now, and you do not know what it does.)
-nl (Opmerking van de toepassing: daarna heeft de gebruiker zelf op het bord {0} een programma teruggezet dat er eerder op stond en dat jij niet in dit gesprek hebt geschreven. Dat staat er nu op, en je weet niet wat het doet.)
-de (Hinweis der Anwendung: Danach hat der Nutzer selbst ein Programm auf das Board {0} zurückgebracht, das vorher darauf war und das du nicht in diesem Chat geschrieben hast. Dieses ist jetzt darauf, und du weißt nicht, was es tut.)
-es (Nota de la aplicación: después, el usuario volvió a poner él mismo en la placa {0} un programa que tenía antes y que no has escrito en esta conversación. Es el que tiene ahora, y no sabes qué hace.)
-
 fr (Note de l’application : ensuite, l’utilisateur a remis lui-même sur la carte {0} ce programme, que tu avais envoyé avant. C’est lui qu’elle contient maintenant :\n{1}\n)
 en (Note from the application: afterwards, the user put back on the board {0}, by themselves, this program that you had sent before. That is what it holds now:\n{1}\n)
 nl (Opmerking van de toepassing: daarna heeft de gebruiker zelf op het bord {0} dit programma teruggezet, dat je eerder had verzonden. Dat staat er nu op:\n{1}\n)
 de (Hinweis der Anwendung: Danach hat der Nutzer selbst dieses Programm auf das Board {0} zurückgebracht, das du vorher gesendet hattest. Dieses ist jetzt darauf:\n{1}\n)
 es (Nota de la aplicación: después, el usuario volvió a poner él mismo en la placa {0} este programa, que habías enviado antes. Es el que tiene ahora:\n{1}\n)
+
+fr Le programme est sur la carte, mais elle ne le démarre pas. Appuyez sur son bouton RESET, ou débranchez-la puis rebranchez-la sans tenir le bouton BOOT.
+en The program is on the board, but the board does not start it. Press its RESET button, or unplug it and plug it back in without holding the BOOT button.
+nl Het programma staat op het bord, maar het bord start het niet. Druk op de RESET-knop, of koppel het los en sluit het weer aan zonder de BOOT-knop ingedrukt te houden.
+de Das Programm ist auf dem Board, aber es startet nicht. Drücken Sie die RESET-Taste des Boards, oder ziehen Sie es ab und schließen Sie es wieder an, ohne die BOOT-Taste zu halten.
+es El programa está en la placa, pero la placa no lo arranca. Pulsa su botón RESET, o desconéctala y vuelve a conectarla sin mantener pulsado el botón BOOT.
+
+fr (Note de l’application : ensuite, l’utilisateur a remis lui-même sur la carte {0} le programme qu’elle contenait avant l’un des envois. C’est lui qu’elle contient maintenant. Perlia n’en a pas le texte : ne dis pas ce qu’il fait, sauf si tu l’avais envoyé juste avant.)
+en (Note from the application: afterwards, the user put back on the board {0}, by themselves, the program that it held before one of the uploads. That is what it holds now. Perlia does not have its text: do not say what it does, unless you had sent it just before.)
+nl (Opmerking van de toepassing: daarna heeft de gebruiker zelf op het bord {0} het programma teruggezet dat er vóór een van de verzendingen op stond. Dat staat er nu op. Perlia heeft de tekst ervan niet: zeg niet wat het doet, tenzij je het vlak daarvoor zelf had verzonden.)
+de (Hinweis der Anwendung: Danach hat der Nutzer selbst das Programm auf das Board {0} zurückgebracht, das vor einer der Sendungen darauf war. Dieses ist jetzt darauf. Perlia hat seinen Text nicht: Sag nicht, was es tut, außer du hattest es kurz davor selbst gesendet.)
+es (Nota de la aplicación: después, el usuario volvió a poner él mismo en la placa {0} el programa que tenía antes de uno de los envíos. Es el que tiene ahora. Perlia no tiene su texto: no digas qué hace, salvo si lo habías enviado tú justo antes.)
+
+fr (La carte attend un programme au lieu de démarrer le sien. Dis à l’utilisateur d’appuyer sur son bouton RESET, ou de la débrancher puis de la rebrancher sans tenir le bouton BOOT. Redémarrer la carte d’ici ne suffit pas.)
+en (The board is waiting for a program instead of starting its own. Tell the user to press its RESET button, or to unplug it and plug it back in without holding the BOOT button. Restarting the board from here is not enough.)
+nl (Het bord wacht op een programma in plaats van zijn eigen programma te starten. Zeg de gebruiker op de RESET-knop te drukken, of het los te koppelen en weer aan te sluiten zonder de BOOT-knop ingedrukt te houden. Het bord hiervandaan herstarten is niet genoeg.)
+de (Das Board wartet auf ein Programm, statt sein eigenes zu starten. Sag dem Nutzer, er soll die RESET-Taste drücken oder es abziehen und wieder anschließen, ohne die BOOT-Taste zu halten. Das Board von hier aus neu zu starten reicht nicht.)
+es (La placa espera un programa en vez de arrancar el suyo. Dile al usuario que pulse su botón RESET, o que la desconecte y vuelva a conectarla sin mantener pulsado el botón BOOT. Reiniciar la placa desde aquí no basta.)

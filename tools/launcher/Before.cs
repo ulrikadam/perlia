@@ -68,9 +68,10 @@ namespace Perlia
                         .Select(m => new KeyValuePair<int, string>(int.Parse(m.Groups[1].Value, NumberStyles.HexNumber), m.Groups[2].Value.Replace('/', '\\'))).ToList();
         }
 
-        PythonRun Run(string port, string speed, string arguments, int seconds, Action<string> tell, CancellationToken cancel)
+        PythonRun Run(string port, string speed, string arguments, int seconds, Action<string> tell, CancellationToken cancel, bool whole = false)
         {
-            var run = new Running(program, before.Replace("{0}", port).Replace("{1}", speed) + arguments, Path.GetTempPath()).Wait(seconds, cancel, tell);
+            var first = whole ? before.Replace("--chip " + Of("build.mcu"), "--chip auto").Replace(Said("hard-reset"), Said("watchdog-reset")) : before;
+            var run = new Running(program, first.Replace("{0}", port).Replace("{1}", speed) + arguments, Path.GetTempPath()).Wait(seconds, cancel, tell);
             if (NumberIn(run.Text).Length > 0) Number = NumberIn(run.Text);
             return run;
         }
@@ -139,6 +140,10 @@ namespace Perlia
         // Asks an ESP32 for its number. The other boards have none.
         public PythonRun Ask(string port, CancellationToken cancel) { Number = ""; return esp ? Run(port, "115200", Said("read-mac"), 60, null, cancel) : new PythonRun(); }
 
+        // An ESP32 with a USB plug of its own, plugged in with its button BOOT held, waits for a program. Its control lines restart it
+        // without having it look at the button again: only a restart of the whole chip does.
+        public bool Wake(string port, CancellationToken cancel) { return esp && Run(port, "115200", Said("read-mac"), 60, null, cancel, true).Code == 0; }
+
         public static string NumberIn(string text) { return Regex.Match(text, @"^\s*MAC:\s*([0-9a-f:]{17,23})", RegexOptions.Multiline | RegexOptions.IgnoreCase).Groups[1].Value.ToLowerInvariant(); }
     }
 
@@ -199,6 +204,7 @@ namespace Perlia
         {
             KeyValuePair<Chat, Dictionary<string, object>> last;
             lock (held) held.TryGetValue(board.Place, out last);
+            if (last.Value == null) last = new KeyValuePair<Chat, Dictionary<string, object>>(chat, Latest(chat, board.Place));
             var pieces = last.Value == null ? null : PiecesOf(last.Key, last.Value);
             var port = board.Port;
             var copy = Path.Combine(Path.GetTempPath(), "perlia-" + Guid.NewGuid().ToString("N") + ".flash");
@@ -226,11 +232,18 @@ namespace Perlia
             finally { try { File.Delete(copy); } catch (IOException) { } }
         }
 
+        // What this discussion has last put on the board, for when Perlia has been closed since. It may hold something else now.
+        static Dictionary<string, object> Latest(Chat chat, string place)
+        {
+            var step = chat.Messages.SelectMany(Work).LastOrDefault(s => Get(s, "new") is IDictionary && (string)Get(Get(s, "new"), "place") == place);
+            return step == null ? null : Get(step, step.ContainsKey("undone") ? "old" : "new") as Dictionary<string, object>;
+        }
+
         Dictionary<string, object> Holding(Board board, string name, string number, List<object> files)
         {
             var one = new Dictionary<string, object> { { "board", name }, { "place", board.Place }, { "usb", board.Usb }, { "number", number }, { "files", files } };
-            Chip chip;
-            if (!chips.TryGetValue(board.Key, out chip)) return one;
+            var chip = Known(board);
+            if (chip == null) return one;
             if (chip.Python) one["python"] = true;
             if (chip.Speed > 0) one["speed"] = chip.Speed;
             return one;
@@ -242,6 +255,28 @@ namespace Perlia
             lock (held)
                 if (program == null) held.Remove(board.Place);
                 else held[board.Place] = new KeyValuePair<Chat, Dictionary<string, object>>(chat, program);
+        }
+
+        // Whether a board of Espressif has started by waiting for a program, instead of running its own.
+        static bool Waits(string text)
+        {
+            var start = Regex.Match(text, @"boot:0x[0-9a-f]+ \((\w+)", RegexOptions.RightToLeft | RegexOptions.IgnoreCase);
+            return start.Success && start.Groups[1].Value.StartsWith("DOWNLOAD", StringComparison.OrdinalIgnoreCase);
+        }
+
+        // What a board writes from the start of its program. One that waits for a program is freed first. Runs aside.
+        static Wire.Heard Begin(Board board, int speed, string name, double seconds, Func<Memory> memory, CancellationToken cancel)
+        {
+            var heard = Wire.Talk(board, speed, null, true, name, seconds, cancel);
+            if (!board.Direct || !Waits(heard.Text)) return heard;
+            try
+            {
+                var tool = memory();
+                if (tool == null || !tool.Wake(board.Port, cancel)) return heard;
+            }
+            catch (System.ComponentModel.Win32Exception) { return heard; }  // the tool does not start
+            if (cancel.WaitHandle.WaitOne(1500)) cancel.ThrowIfCancellationRequested();  // it leaves the PC for a moment
+            return Wire.Talk(Back(board, cancel), speed, null, true, name, seconds, cancel);
         }
 
         // How far the copy is, from the last line of the tool.
@@ -290,6 +325,7 @@ namespace Perlia
             Action<string> tell = line => window.Dispatcher.BeginInvoke(new Action(() => { if (undoing) said.Text = Lang.T("Envoi du programme sur la carte… Ne la débranchez pas.") + Percent(line); }));
             tell("");
             string problem = null;
+            bool waits = false;
             try
             {
                 problem = await Task.Run(() =>
@@ -305,7 +341,11 @@ namespace Perlia
                         if (memory.Number != number) return Lang.T("Ce n’est pas la carte d’où vient ce programme : rien n’est changé.");
                     }
                     var run = memory.Write(Back(board, none).Port, pieces, tell, none);
-                    return run.Code == 0 ? null : Failing(run);
+                    if (run.Code != 0) return Failing(run);
+                    if (board.Direct)
+                        try { waits = Waits(Begin(Back(board, none), 115200, (string)Get(kept, "board"), 1.5, () => memory, none).Text); }
+                        catch (BoardProblem) { }  // the program is there: only listening has failed
+                    return null;
                 });
             }
             catch (BoardProblem trouble) { problem = trouble.Message + "."; }
@@ -334,6 +374,7 @@ namespace Perlia
                 ShowMessages(chat);
                 if (chat == current) chatScroll.ScrollToVerticalOffset(place);
             }
+            if (problem == null && waits) problem = Lang.T("Le programme est sur la carte, mais elle ne le démarre pas. Appuyez sur son bouton RESET, ou débranchez-la puis rebranchez-la sans tenir le bouton BOOT.");
             if (problem != null && !closing) stop(problem);
         }
 
@@ -343,7 +384,7 @@ namespace Perlia
             var back = Get(message, "restored");
             if (back == null) return "";
             var code = Get(back, "code") as string;
-            return code == null ? Lang.T("(Note de l’application : ensuite, l’utilisateur a remis lui-même sur la carte {0} un programme qu’elle avait avant et que tu n’as pas écrit dans cette discussion. C’est lui qu’elle contient maintenant, et tu ne sais pas ce qu’il fait.)", Get(back, "board"))
+            return code == null ? Lang.T("(Note de l’application : ensuite, l’utilisateur a remis lui-même sur la carte {0} le programme qu’elle contenait avant l’un des envois. C’est lui qu’elle contient maintenant. Perlia n’en a pas le texte : ne dis pas ce qu’il fait, sauf si tu l’avais envoyé juste avant.)", Get(back, "board"))
                                 : Lang.T("(Note de l’application : ensuite, l’utilisateur a remis lui-même sur la carte {0} ce programme, que tu avais envoyé avant. C’est lui qu’elle contient maintenant :\n{1}\n)", Get(back, "board"), code);
         }
 
