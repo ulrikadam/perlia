@@ -98,7 +98,7 @@ Téléphone, tablette ou téléviseur : activez-le dans Réglages, « Android�
 
 **Vous gardez la main.** Il attend votre accord pour chaque nouvelle application, et avant ce qui peut envoyer, publier, appeler, installer ou effacer : vous voyez alors l’écran et le bouton qu’il va toucher. Il ne paie pas, ne remplit ni mot de passe ni code, et n’ouvre pas les applications de banque.
 
-**Ses limites.** Il n’écrit pas les emojis. Dans un jeu ou une vidéo, il regarde l’image et vous demande avant chaque geste. Cette nouveauté n’a encore été essayée qu’avec un appareil simulé : dites-nous ce qui ne va pas avec le vôtre.
+**Ses limites.** Il n’écrit pas les emojis. Dans un jeu ou une vidéo, il regarde l’image et vous demande avant chaque geste. Cette nouveauté n’a encore été essayée que sur très peu d’appareils : dites-nous ce qui ne va pas avec le vôtre.
 
 Perlia se sert de l’outil gratuit de Google, adb, qu’il télécharge quand vous le demandez (8 Mo). Le débogage USB laisse un PC accepté tout faire sur l’appareil : désactivez-le quand vous avez fini.
 

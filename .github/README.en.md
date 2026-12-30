@@ -98,7 +98,7 @@ Phone, tablet or television: turn this on in Settings, “Android”, follow the
 
 **You stay in control.** It waits for your approval for each new application, and before anything that may send, publish, call, install or erase: you then see the screen and the button that it is about to touch. It does not pay, does not fill in passwords or codes, and does not open banking applications.
 
-**Its limits.** It does not write emoji. In a game or a video, it looks at the picture and asks you before each move. So far, this has only been tried with a simulated device: tell us what goes wrong with yours.
+**Its limits.** It does not write emoji. In a game or a video, it looks at the picture and asks you before each move. So far, this has only been tried on very few devices: tell us what goes wrong with yours.
 
 Perlia uses Google’s free tool, adb, which it downloads when you ask for it (8 MB). USB debugging lets an accepted PC do anything on the device: turn it off when you are done.
 
