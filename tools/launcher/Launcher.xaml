@@ -739,6 +739,8 @@
                               ToolTip="Le modèle peut chercher sur Internet, lire des pages et citer ses sources."/>
                 <ToggleButton x:Name="BrowserButton" Content="Navigateur" Tag="&#xE7C4;" Style="{StaticResource Pill}" Margin="0,6,8,0" Visibility="Collapsed"
                               ToolTip="Le modèle peut agir sur des sites, dans un navigateur que vous voyez."/>
+                <ToggleButton x:Name="BoardsButton" Content="Cartes" Tag="&#xE88E;" Style="{StaticResource Pill}" Margin="0,6,8,0" Visibility="Collapsed"
+                              ToolTip="Le modèle peut se servir des cartes électroniques branchées en USB."/>
                 <ComboBox x:Name="EffortBox" Tag="&#xE82F;" Style="{StaticResource PillBox}" Margin="0,6,8,0" AutomationProperties.Name="Réflexion"
                           ToolTip="Plus le modèle réfléchit, plus la réponse est soignée, et plus elle se fait attendre."/>
                 <ComboBox x:Name="ConsentBox" Tag="&#xEA18;" Style="{StaticResource PillBox}" Margin="0,6,8,0" AutomationProperties.Name="Votre accord" Visibility="Collapsed"
@@ -980,6 +982,7 @@
             <RadioButton x:Name="PicturesTab" Content="Images" Tag="&#xEB9F;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="PythonTab" Content="Programmes" Tag="&#xE8EF;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="BrowserTab" Content="Navigateur" Tag="&#xE7C4;" Style="{StaticResource Topic}"/>
+            <RadioButton x:Name="BoardsTab" Content="Cartes" Tag="&#xE88E;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="EngineTab" Content="Moteur" Tag="&#xE950;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="ProgramsTab" Content="Autres logiciels" Tag="&#xE71B;" Style="{StaticResource Topic}"/>
         </WrapPanel>
@@ -1282,6 +1285,36 @@
             </DockPanel>
           </StackPanel>
           </Border>
+        </StackPanel>
+        <StackPanel Visibility="{Binding IsChecked, ElementName=BoardsTab, Converter={StaticResource Shown}}">
+          <TextBlock Text="Arduino, ESP32, Raspberry Pi Pico : le modèle peut reconnaître une carte branchée en USB, lire ce qu’elle écrit et lui envoyer un programme. Il attend votre accord avant chaque envoi." Style="{StaticResource Hint}"/>
+          <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel Style="{StaticResource Row}">
+              <ToggleButton x:Name="BoardsSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Margin="28,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Se servir des cartes électroniques"/>
+              <StackPanel>
+                <TextBlock Text="Se servir des cartes électroniques" Style="{StaticResource Name}"/>
+                <TextBlock x:Name="BoardsNote" Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+            <StackPanel x:Name="BoardsParts">
+              <Border Style="{StaticResource Rule}"/>
+              <StackPanel Margin="0,16">
+                <TextBlock Text="Branchées en ce moment" Style="{StaticResource Name}"/>
+                <TextBlock x:Name="BoardsList" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
+              </StackPanel>
+              <Border Style="{StaticResource Rule}"/>
+              <DockPanel Style="{StaticResource Row}">
+                <Button x:Name="ArduinoButton" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel>
+                  <TextBlock Text="Outils Arduino" Style="{StaticResource Name}"/>
+                  <TextBlock x:Name="ArduinoNote" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
+                </StackPanel>
+              </DockPanel>
+            </StackPanel>
+          </StackPanel>
+          </Border>
+          <TextBlock Text="Un Raspberry Pi complet (3, 4, 5 ou Zero) est un ordinateur : il ne se pilote pas par USB mais par le réseau, avec SSH. Le modèle peut le faire si vous l’autorisez à lancer des programmes et si une clé SSH est réglée." Style="{StaticResource Hint}" Margin="0,12,0,0"/>
         </StackPanel>
         <StackPanel Visibility="{Binding IsChecked, ElementName=BrowserTab, Converter={StaticResource Shown}}">
           <TextBlock Text="Le modèle peut agir sur des sites à votre place : chercher, comparer, remplir un formulaire. Il attend votre accord pour chaque nouveau site, et avant un clic qui peut envoyer, publier ou commander." Style="{StaticResource Hint}"/>

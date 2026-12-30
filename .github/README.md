@@ -74,6 +74,12 @@ Activez-le dans Réglages, « Navigateur », puis demandez par exemple « Tro
 
 **Vous gardez la main.** Il attend votre accord pour chaque nouveau site, et avant un clic qui peut envoyer, publier ou commander. Il ne paie pas et ne remplit ni mot de passe ni carte bancaire : c’est à vous de le faire. Vous pouvez aussi connecter votre propre Chrome, avec vos comptes ouverts, mais seulement à la main et pour la durée de la séance.
 
+### Lui faire programmer une carte électronique
+
+Branchez un Arduino, un ESP32 ou un Raspberry Pi Pico en USB, activez-le dans Réglages, « Cartes », puis demandez par exemple « Fais clignoter la LED de ma carte » ou « Lis la température de mon capteur ». Le modèle reconnaît la carte, écrit le programme, corrige ses erreurs, l’envoie et lit ce que la carte répond.
+
+**Rien ne part sans votre accord.** Vous voyez le programme avant chaque envoi. Il remplace celui de la carte, que Perlia ne peut pas remettre ensuite, et le modèle ne voit pas votre montage : vérifiez les branchements vous-même. Perlia se sert de votre Arduino IDE si vous l’avez, sinon il télécharge les outils d’Arduino quand vous le demandez : 20 Mo, puis ceux de votre carte, de 65 Mo pour un Arduino Uno à 2 Go pour un ESP32.
+
 ### Chercher sur le web, avec les sources
 
 Seulement si vous l’activez. Les mots cherchés s’affichent au-dessus de la réponse, et chaque source s’ouvre d’un clic.
@@ -183,7 +189,7 @@ Perlia garde sur le disque les consignes que le moteur a déjà lues. À partir 
 
 ## Vos données
 
-- **Sur le PC.** Le modèle est téléchargé une seule fois, depuis Hugging Face, comme ceux de la dictée, de la voix naturelle et des images si vous les utilisez. Python vient de python.org et de pypi.org si vous activez les calculs. Ensuite, sans la recherche web, le navigateur, une connexion MCP ni un programme que vous autorisez, vos discussions ne quittent pas le PC.
+- **Sur le PC.** Le modèle est téléchargé une seule fois, depuis Hugging Face, comme ceux de la dictée, de la voix naturelle et des images si vous les utilisez. Python vient de python.org et de pypi.org si vous activez les calculs ; les outils des cartes électroniques, d’arduino.cc, de GitHub ou du site de leurs auteurs si vous en programmez une. Ensuite, sans la recherche web, le navigateur, une connexion MCP ni un programme que vous autorisez, vos discussions ne quittent pas le PC.
 - **Nouvelle version.** À son ouverture, Perlia demande seulement à GitHub s’il en existe une, ce qui se désactive dans Réglages. Comme tout site, GitHub voit alors votre adresse Internet.
 - **Recherche web.** Si vous l’activez, les mots cherchés et les adresses lues partent vers le service Parallel (parallel.ai) et s’affichent au-dessus de la réponse.
 - **Connexions MCP.** Une connexion reçoit ce que la fenêtre vous montre avant votre accord, ou au-dessus de la réponse en mode automatique. Si c’est un programme, il a les mêmes droits que vous sur le PC.

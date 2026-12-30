@@ -725,6 +725,12 @@ namespace Perlia
                 rows.Add(Row("browser", "\uE7C4", Lang.T("Navigateur"), busy == "browser" ? working : !Browses ? Lang.T("Désactivée") : Joined(yours != null ? Lang.T("Votre Chrome") : Lang.T("Fenêtre à part"), done == 0 ? "" : done == 1 ? Lang.T("1 action") : Lang.T("{0} actions", done)), Browses, "Accent",
                              on => { browserButton.IsChecked = on && browserSwitch.IsChecked == true; Refresh(); ReadAheadSoon(); }));
             }
+            if (boardsButton.IsVisible || Uses(current, "board") > 0)
+            {
+                int done = Uses(current, "board");
+                rows.Add(Row("board", "\uE88E", Lang.T("Cartes électroniques"), busy == "board" ? working : !UsesBoards ? Lang.T("Désactivée") : done == 0 ? Lang.T("Avec votre accord") : done == 1 ? Lang.T("1 action") : Lang.T("{0} actions", done), UsesBoards, "Accent",
+                             on => { boardsButton.IsChecked = on && boardsSwitch.IsChecked == true; Refresh(); ReadAheadSoon(); }));
+            }
             var crowded = Crowded();
             foreach (var each in servers)
             {
@@ -828,6 +834,7 @@ namespace Perlia
             if (pages > 0) AddFigure(privacyList, Lang.T("Adresses de pages lues"), Number(pages));
             if (driven > 0) AddFigure(privacyList, Lang.T("Actions dans le navigateur"), Number(driven));
             if (ran > 0) AddFigure(privacyList, Lang.T("Programmes lancés sur ce PC"), Number(ran));
+            if (Uses(current, "board") > 0) AddFigure(privacyList, Lang.T("Échanges avec une carte électronique"), Number(Uses(current, "board")));
             foreach (var each in online) AddFigure(privacyList, Lang.T("{0}, service en ligne", each.Key), Number(each.Value));
             foreach (var each in local) AddFigure(privacyList, Lang.T("{0}, programme de ce PC", each.Key), Number(each.Value));
             if (sent && current.Unsure) AddFigure(privacyList, Lang.T("Des envois plus anciens peuvent manquer."), "");

@@ -246,6 +246,7 @@ namespace Perlia
         public Sent Sent;           // with its last answer, null if the engine has not answered since the program started
         public readonly HashSet<string> Trusted = new HashSet<string>();  // tools of extensions allowed for the whole discussion, until the program closes
         public int RunsWith;       // how much it had read from strangers when the user let its programs run: see Launcher.Trusts
+        public int BoardsWith;     // the same for its boards: see Launcher.AgreeBoard
         public StackPanel Panel;  // the messages on screen, null while another discussion is open
         public readonly Dictionary<Dictionary<string, object>, string> Reminded = new Dictionary<Dictionary<string, object>, string>();  // what the user asked to remember, as told with each question since the program started: see Remember.cs
         public Form Form;         // the questions of the model that wait for an answer, null if there are none
@@ -505,6 +506,7 @@ namespace Perlia
             WirePrograms();
             WirePython();
             WireBrowser();
+            WireBoards();
             effortBox.Items.Add(new Choice(Lang.T("Sans réflexion"), "off", Lang.T("Répond tout de suite. Pour les questions simples.")));
             effortBox.Items.Add(new Choice(Lang.T("Réflexion légère"), "low", Lang.T("Réfléchit un peu avant de répondre. Convient à la plupart des questions.")));
             effortBox.Items.Add(new Choice(Lang.T("Réflexion moyenne"), "medium", Lang.T("Prend plus de temps. Pour les questions en plusieurs étapes.")));
@@ -764,6 +766,7 @@ namespace Perlia
                 CloseUnguarded();
                 ClosePython();
                 if (!closing) CloseBrowser();
+                CloseBoards();
                 CloseServed();
                 CloseRewind();
                 if (viewer != null) { viewer.Dispose(); viewer = null; }
@@ -906,6 +909,10 @@ namespace Perlia
             browserButton.IsChecked = browserSwitch.IsChecked == true && get("browserused", "") != "off";
             Select(browserBox, get("browserprogram", ""), Value(browserBox));
             ShowBrowser();
+            boardsAccepted = get("boardsaccepted", "") == "yes";
+            boardsSwitch.IsChecked = boardsAccepted && get("boards", "") == "on";
+            boardsButton.IsChecked = boardsSwitch.IsChecked == true && get("boardsused", "") != "off";
+            ShowBoards();
             trayTold = get("traytold", "") == "yes";
             DateTime.TryParseExact(get("terms", ""), TermsForm, CultureInfo.InvariantCulture, DateTimeStyles.None, out termsRead);
             if (!Version.TryParse(get("seen", ""), out newsSeen)) newsSeen = saved.Count == 0 ? Update.Current : News.Before;  // nothing is new in a first installation
@@ -932,6 +939,7 @@ namespace Perlia
                     "skillsoff=" + string.Join(",", skillsOff), "language=" + Value(languageBox), "updates=" + Value(updatesBox),
                     "pictures=" + (picturesOn ? "on" : "off"), "pictureplace=" + picturePlace, "python=" + (pythonOn ? "on" : "off"),
                     "browser=" + (browserSwitch.IsChecked == true ? "on" : "off"), "browserused=" + (browserButton.IsChecked == true ? "on" : "off"), "browseraccepted=" + (browserAccepted ? "yes" : "no"), "browserprogram=" + Value(browserBox),
+                    "boards=" + (boardsSwitch.IsChecked == true ? "on" : "off"), "boardsused=" + (boardsButton.IsChecked == true ? "on" : "off"), "boardsaccepted=" + (boardsAccepted ? "yes" : "no"),
                     "aloud=" + Value(aloudBox), "voice=" + Value(voiceBox), "speed=" + Value(speedBox),
                     "backstage=" + (backstageOpen ? "on" : "off"), "folded=" + FoldedSections,
                     "tray=" + (traySwitch.IsChecked == true ? "on" : "off"), "traytold=" + (trayTold ? "yes" : "no"), "seen=" + newsSeen, "terms=" + termsRead.ToString(TermsForm, CultureInfo.InvariantCulture), "remember=" + (Remembers ? "on" : "off"),
@@ -1383,6 +1391,7 @@ namespace Perlia
             consentBox.Visibility = asked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (web && AsksWeb(current)) asked.Add(Lang.T("chaque recherche web"));
             if (Browses && !Freely) asked.Add(Lang.T("chaque nouveau site du navigateur"));
+            if (UsesBoards && !Freely) asked.Add(Lang.T("l’envoi d’un programme sur une carte"));
             bool light = Value(effortBox) == "off";
             var all = asked.Count < 2 ? asked.FirstOrDefault() : Lang.T("{0} et {1}", string.Join(", ", asked.Take(asked.Count - 1)), asked.Last());
             bool documents = files || current.Messages.Any(m => m.ContainsKey("files"));
@@ -3598,6 +3607,7 @@ namespace Perlia
             if (work.Count > 0) messages.Add(Message("user", Lang.T("(Note de l’application, pour mémoire. Fait pendant cette réponse :\n{0}\nLe contenu lu n’est plus visible : relis un fichier avant de t’y fier.)", string.Join("\n", work))));
             if (Retold(message).Length > 0) messages.Add(Message("user", Retold(message)));
             if (Redriven(message).Length > 0) messages.Add(Message("user", Redriven(message)));
+            if (Reloaded(message).Length > 0) messages.Add(Message("user", Reloaded(message)));
             // With its description, for when the user wants something else in it.
             foreach (var step in Work(message).Where(Painted))
                 messages.Add(Message("user", Get(step, "source") is string ? Repainted(step) : Lang.T("(Note de l’application, pour mémoire. Pendant cette réponse, create_image a créé cette image, que l’utilisateur voit. Format : {0}. Description : {1})", Get(step, "format"), Get(step, "description"))));
@@ -3909,6 +3919,7 @@ namespace Perlia
                     else if (reply.Calls.Count > 0 && reply.Calls.Last().Name == "ask_user") wait(Lang.T("Préparation des questions…"));
                     else if (reply.Calls.Count > 0 && reply.Calls.Last().Name == "run_python") wait(Lang.T("Rédaction du programme…"));
                     else if (reply.Calls.Count > 0 && reply.Calls.Last().Name == "run_command") wait(Lang.T("Préparation de la commande…"));
+                    else if (reply.Calls.Count > 0 && reply.Calls.Last().Name == "board_program") wait(Lang.T("Rédaction du programme…"));
                     else if (reply.Reasoning.Length > 0) wait(Lang.T("Réflexion en cours…"));
                     return;
                 }
@@ -3949,7 +3960,8 @@ namespace Perlia
                 chat.Sent = new Sent { Rules = rules, Tools = tools, Effort = effort, Web = web };
                 extraTokens = extras.Tools.Count > 0 ? Weigh(extras.Tools) + extras.Rules.Sum(rule => rule.Length) / 3 : 0;
                 if (Browses) extraTokens += Estimate(BrowserTools) * 3 / 4 + Estimate(BrowserRules(web));
-                bool busy = work != null || extras.Calls.Count > 0 || Browses;
+                if (UsesBoards) extraTokens += Estimate(BoardTools) * 3 / 4 + Estimate(BoardRules());
+                bool busy = work != null || extras.Calls.Count > 0 || Browses || UsesBoards;
                 var visited = new List<Dictionary<string, object>>();  // the pages of the browser that the model still sees
                 int most = busy ? FolderRounds : Computes || Runs ? 2 * Rounds : Rounds;
                 int length = Longest(busy);
@@ -4078,6 +4090,12 @@ namespace Perlia
                             if (done.Any(Lasting)) SaveUnfinished(chat, at, replaced, done);
                         }
                         else if (call.Name.StartsWith("browser_", StringComparison.Ordinal) && Browses) results[i] = await Drive(chat, call, arguments, trail, done, room, wait, cancel.Token);
+                        else if (call.Name.StartsWith("board_", StringComparison.Ordinal) && UsesBoards)
+                        {
+                            if (changes.Count > 0) await settle();  // the program may be what was just written
+                            changing = true;
+                            results[i] = await Handle(chat, work, call, arguments, trail, done, room, wait, cancel.Token);
+                        }
                         else if (extras.Skills.Count > 0 && call.Name == "use_skill")
                         {
                             wait(Lang.T("Lecture de la compétence…"));

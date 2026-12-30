@@ -66,9 +66,12 @@ namespace Perlia
                 .SelectMany(target => (Environment.GetEnvironmentVariable("Path", target) ?? "").Split(';')).Select(p => p.Trim().Trim('"')).Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase);
         }
 
-        public static bool Has(string program)
+        public static bool Has(string program) { return Where(program) != null; }
+
+        // The full path of a program that Windows knows, or null.
+        public static string Where(string program)
         {
-            return Paths().Any(folder => { try { return File.Exists(Path.Combine(folder, program)); } catch (ArgumentException) { return false; } });
+            return Paths().Select(folder => { try { return Path.Combine(folder, program); } catch (ArgumentException) { return ""; } }).FirstOrDefault(File.Exists);
         }
 
         void Keep(Stream stream)

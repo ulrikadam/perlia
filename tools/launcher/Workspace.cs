@@ -219,6 +219,38 @@ namespace Perlia
             return full;
         }
 
+        // The program for a board at "path", for Boards.cs. "others" gets the files that go with it, by their name in the sketch.
+        public string Sketch(string path, bool python, Dictionary<string, string> others)
+        {
+            const int MostFiles = 200, MostBytes = 5 << 20;
+            var full = Full(path);
+            if (!File.Exists(full)) throw new FileProblem(Lang.T("ce fichier n’existe pas"));
+            if (!Regex.IsMatch(full, python ? @"\.py$" : @"\.ino$", RegexOptions.IgnoreCase)) throw new FileProblem(python ? Lang.T("il faut un fichier .py") : Lang.T("il faut un fichier .ino"));
+            return Try(() =>
+            {
+                Func<string, bool> small = file => new FileInfo(file).Length <= MostBytes && Itself(file);
+                if (!small(full)) throw new FileProblem(Lang.T("ce fichier est trop gros"));
+                var program = File.ReadAllText(full).Replace("\r\n", "\n");
+                if (python) return program;
+                var folder = Path.GetDirectoryName(full);
+                // Not build_opt.h nor sketch.yaml: they give orders to the compiler.
+                Func<string, bool> part = file => Regex.IsMatch(file, @"\.(ino|h|hpp|c|cpp|S)$|\\partitions\.csv$") && !Regex.IsMatch(file, @"\\build_opt\.h$", RegexOptions.IgnoreCase) && file != full && small(file);
+                var found = new List<string>();
+                // Arduino takes the whole folder of a sketch that has its name. Elsewhere, only the files that the program names.
+                if (Path.GetFileName(folder).Equals(Path.GetFileNameWithoutExtension(full), StringComparison.OrdinalIgnoreCase))
+                {
+                    found.AddRange(Directory.GetFiles(folder).Where(part));
+                    var source = Path.Combine(folder, "src");
+                    if (Directory.Exists(source) && Itself(source)) found.AddRange(Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories).Where(part).Take(MostFiles));
+                }
+                else
+                    foreach (Match name in Regex.Matches(program, @"^\s*#\s*include\s*""([\w.-]+)\.(h|hpp)""", RegexOptions.Multiline))
+                        found.AddRange(new[] { ".h", ".hpp", ".cpp", ".c" }.Select(end => Path.Combine(folder, name.Groups[1].Value + end)).Where(file => File.Exists(file) && part(file)));
+                foreach (var file in found.Distinct(StringComparer.OrdinalIgnoreCase).Take(MostFiles)) others[file.Substring(folder.Length + 1).Replace('\\', '/')] = file;
+                return program;
+            });
+        }
+
         // "pictures" is how many scanned pages can be shown with their text. They are left in the scan.
         public string Read(string path, int line, int tokens, Scan scan = null, int pictures = 0)
         {

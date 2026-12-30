@@ -74,6 +74,12 @@ Turn it on in Settings, “Browser”, then ask for example “Find the cheapest
 
 **You stay in control.** It waits for your approval for each new site, and before a click that may send, publish or order. It does not pay, and fills in neither passwords nor bank cards: that is for you to do. You can also connect your own Chrome, with your accounts open, but only by hand and for the session.
 
+### Have it program an electronic board
+
+Plug in an Arduino, an ESP32 or a Raspberry Pi Pico by USB, turn this on in Settings, “Boards”, then ask for example “Make the LED of my board blink” or “Read the temperature from my sensor”. The model recognizes the board, writes the program, corrects its errors, sends it and reads what the board answers.
+
+**Nothing is sent without your approval.** You see the program before each upload. It replaces the one on the board, which Perlia cannot put back afterwards, and the model does not see your wiring: check the connections yourself. Perlia uses your Arduino IDE if you have it. Otherwise it downloads the Arduino tools when you ask for them: 20 MB, then those of your board, from 65 MB for an Arduino Uno to 2 GB for an ESP32.
+
 ### Search the web, with sources
 
 Only if you turn it on. The words searched for appear above the answer, and each source opens with a click.
@@ -183,7 +189,7 @@ Perlia keeps on the disk the instructions that the engine has already read. From
 
 ## Your data
 
-- **On the PC.** The model is downloaded once, from Hugging Face, and so are the dictation, natural voice and image models if you use them. Python comes from python.org and pypi.org if you turn on calculations. After that, without web search, the browser, an MCP connection or a program that you allow, your chats do not leave the PC.
+- **On the PC.** The model is downloaded once, from Hugging Face, and so are the dictation, natural voice and image models if you use them. Python comes from python.org and pypi.org if you turn on calculations and the tools of the electronic boards from arduino.cc, GitHub or the site of their authors if you program one. After that, without web search, the browser, an MCP connection or a program that you allow, your chats do not leave the PC.
 - **New versions.** When it opens, Perlia only asks GitHub whether there is one, which you can turn off in Settings. Like any website, GitHub then sees your Internet address.
 - **Web search.** If you turn it on, the words searched for and the addresses read go to the Parallel service (parallel.ai) and are shown above the answer.
 - **MCP connections.** A connection receives what the window shows you before you approve, or above the answer in automatic mode. If it is a program, it has the same rights as you on the PC.

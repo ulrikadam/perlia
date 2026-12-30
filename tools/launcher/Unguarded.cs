@@ -97,6 +97,7 @@ namespace Perlia
             if (unguarded) { LetGo(ref apart); LetGo(ref yours); StopServed(); }
             ShowPython();
             ShowBrowser();
+            ShowBoards();
             return true;
         }
 

@@ -971,8 +971,10 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
             var line = new WrapPanel();
             AddStep(line, (string)step["shown"]);
             var details = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 0, 10) };
-            bool command = Equals(Get(step, "command"), true);
-            var see = AddAction(line, command ? Lang.T("Voir le détail") : Lang.T("Voir le programme"), command ? Lang.T("Voir la commande et ce qu’elle a écrit") : Lang.T("Voir le programme Python et ce qu’il a écrit"));
+            var board = Get(step, "board") as string;
+            bool command = Equals(Get(step, "command"), true) || board == "talk";
+            var see = AddAction(line, command ? Lang.T("Voir le détail") : Lang.T("Voir le programme"), board == "talk" ? Lang.T("Voir ce que la carte a écrit") : board != null ? Lang.T("Voir le programme et ce que la carte a écrit")
+                                    : command ? Lang.T("Voir la commande et ce qu’elle a écrit") : Lang.T("Voir le programme Python et ce qu’il a écrit"));
             see.Style = (Style)window.FindResource("Quiet");  // it works during the answer too
             see.Padding = new Thickness(8, 0, 8, 2);
             see.Margin = new Thickness(4, 0, 0, 6);
@@ -983,13 +985,13 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
                 details.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
                 see.Content = command ? (open ? Lang.T("Voir le détail") : Lang.T("Cacher le détail")) : open ? Lang.T("Voir le programme") : Lang.T("Cacher le programme");
                 if (details.Children.Count > 0) return;
-                details.Children.Add(Excerpt(lines((string)step["code"]), true));
+                if (((string)step["code"]).Length > 0) details.Children.Add(Excerpt(lines((string)step["code"]), true));
                 var output = Get(step, "output") as string ?? "";
-                if (output.Length == 0) return;
-                var title = Hint(Lang.T("Ce qu’il a écrit"));
+                if (output.Length == 0 && board != "talk") return;
+                var title = Hint(board == null ? Lang.T("Ce qu’il a écrit") : output.Length == 0 ? Lang.T("La carte n’a rien écrit.") : step.ContainsKey("failed") ? Lang.T("Ce qui s’est passé") : Lang.T("Ce que la carte a écrit"));
                 title.Margin = new Thickness(0, 10, 0, 0);
                 details.Children.Add(title);
-                details.Children.Add(Excerpt(lines(output), true));
+                if (output.Length > 0) details.Children.Add(Excerpt(lines(output), true));
             };
             if (Get(step, "served") is string) AddStop(line, (string)Get(step, "served"));
             trail.Children.Add(line);
@@ -1060,7 +1062,7 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
         // What the next questions tell of an earlier program: with it, the model can start again from there. Empty if there is none.
         static string Retold(Dictionary<string, object> message)
         {
-            var step = Work(message).LastOrDefault(s => Get(s, "code") is string && !s.ContainsKey("failed"));
+            var step = Work(message).LastOrDefault(s => Get(s, "code") is string && !(Get(s, "board") is string) && !s.ContainsKey("failed"));
             if (step != null && Equals(Get(step, "command"), true)) return Lang.T("(Note de l’application, pour mémoire. Commande lancée avec run_command pendant cette réponse : {0})", Cut((string)step["code"], 2000));
             return step == null || ((string)step["code"]).Length > 6000 ? "" : Lang.T("(Note de l’application, pour mémoire. Programme lancé avec run_python pendant cette réponse :\n{0}\n)", step["code"]);
         }

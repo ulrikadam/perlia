@@ -190,6 +190,7 @@ begin
   DelTree(Data + '\browser', True, True, True);  // the cookies of the browser that the model used (tools/launcher/Browser.cs)
   DelTree(Data + '\pages', True, True, True);  // what the pages that it wrote have kept (tools/launcher/Viewer.cs)
   DelTree(Data + '\shown', True, True, True);
+  DelTree(Data + '\ino', True, True, True);  // the tools for electronic boards (tools/launcher/Boards.cs), can be downloaded again
   if DelTree(Data + '\python', True, True, True) then  // can be downloaded again
     try DeleteAppContainerProfile('Perlia.Python'); except end;
   if UninstallSilent then Exit;

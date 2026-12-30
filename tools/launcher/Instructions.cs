@@ -134,6 +134,7 @@ namespace Perlia
             if (folder != null) yield return new Told { Title = Lang.T("Dossier ouvert"), About = Lang.T("Comment lire vos fichiers et vous demander votre accord avant de les changer."), Text = WorkRules(folder) };
             if (web) yield return new Told { Title = Lang.T("Recherche web"), About = Lang.T("Comment chercher, citer les pages et protéger vos informations."), Text = WebRules(), Before = folder != null ? "\n\n" : " " };
             if (BrowserRules(web).Length > 0) yield return new Told { Title = Lang.T("Navigateur"), About = Lang.T("Selon ce qui est activé dans Réglages, « Navigateur »."), Text = BrowserRules(web), Before = "\n\n" };
+            if (BoardRules().Length > 0) yield return new Told { Title = Lang.T("Cartes électroniques"), About = Lang.T("Selon ce qui est activé dans Réglages, « Cartes »."), Text = BoardRules(), Before = "\n\n" };
             if (extras.Rules.Count > 0) yield return new Told { Title = Lang.T("Compétences et connexions"), About = Lang.T("Ce que vous avez ajouté dans Extensions."), Text = string.Join("\n\n", extras.Rules), Before = "\n\n" };
             yield return new Told { Title = Lang.T("Souvenirs"), About = Lang.T("Quand retenir quelque chose. La liste elle-même accompagne vos questions."), Text = RememberRules() };
             yield return new Told { Title = Lang.T("Langue"), About = Lang.T("Vos consignes peuvent en demander une autre."), Text = Lang.T("Réponds dans la langue de la question.") };
