@@ -22,15 +22,15 @@ namespace Perlia
 
         // Name of the chip or of the board, name of the file, size and hash.
         static readonly string[][] known = @"
-esp32 ESP32_GENERIC .bin 1790544 -
-esp32s2 ESP32_GENERIC_S2 .bin 1535312 -
-esp32s3 ESP32_GENERIC_S3 .bin 1783296 -
-esp32c3 ESP32_GENERIC_C3 .bin 1754736 -
-esp32c6 ESP32_GENERIC_C6 .bin 1967664 -
-pico RPI_PICO .uf2 680960 -
-pico_w RPI_PICO_W .uf2 1811456 -
-pico2 RPI_PICO2 .uf2 661504 -
-pico2_w RPI_PICO2_W .uf2 1774080 -".Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(line => line.Split(' ')).ToArray();
+esp32 ESP32_GENERIC .bin 1790544 e67ad6015a0a504c1fec9aa9bbf589d0432ed28e62546f4f8dd8a147f8bd95f6
+esp32s2 ESP32_GENERIC_S2 .bin 1535312 c7e30ea6978437432cbb6233886a8037db766e84d6ae844acb6ed20d00cf5873
+esp32s3 ESP32_GENERIC_S3 .bin 1783296 1dd9dcd27ba2d6a1cb7f7b49a063f46d3d807d68b0151161233920228285e300
+esp32c3 ESP32_GENERIC_C3 .bin 1754736 bf72ed9eb88ad3a8f49d02c3d371f9ea34c90a8a303aeb9e324d8efd4a2a655a
+esp32c6 ESP32_GENERIC_C6 .bin 1967664 3688ba4e2c3949e639f5772e99fdb0efa1258b162a496133f78c108434195c89
+pico RPI_PICO .uf2 680960 e1160e602e277d85920adb5fe741435edccba9ba6ecadc85fdab75252eeff4e9
+pico_w RPI_PICO_W .uf2 1811456 f918c0a082c6daf53e27998b7f990ba5f065db2e298b21a34024532a20786794
+pico2 RPI_PICO2 .uf2 661504 6bfc5d110f293870f60150468dfeec8aec5323b57415a0b9a86e6c334e876e93
+pico2_w RPI_PICO2_W .uf2 1774080 c49c7ed93eb7eeaaa78436b17bd4329e5d4ccbaebc1e79503ad75e0a29c4530e".Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(line => line.Split(' ')).ToArray();
 
         static readonly ModelDownload.Item esptool = new ModelDownload.Item { Folder = "download", Path = "esptool.zip", Size = 64863105, Hash = "c97911246149141eab535b3a6dd5367cd3c16ba17098bce27ac6af780708c9e9",
             Address = "https://github.com/espressif/esptool/releases/download/v" + Tool + "/esptool-v" + Tool + "-windows-amd64.zip" };
@@ -155,7 +155,7 @@ pico2_w RPI_PICO2_W .uf2 1774080 -".Split(new[] { '\r', '\n' }, StringSplitOptio
             }
 
             var lacking = await Task.Run(() => Firmware.Lacking(BoardsPlace, kind), cancel);
-            var details = new List<UIElement> { Hint(Lang.T("MicroPython {0} est le programme officiel qui fait tourner du Python sur cette carte.", Firmware.Version) + (lacking == null ? "" : " " + Lang.T("Perlia le télécharge d’abord sur micropython.org, avec l’outil qui l’envoie s’il manque : {0}.", ModelDownload.Size(lacking.Total)))) };
+            var details = new List<UIElement> { Hint(Lang.T("MicroPython {0} est le programme officiel qui fait tourner du Python sur cette carte.", Firmware.Version) + (lacking == null ? "" : " " + Lang.T("Perlia le télécharge d’abord sur micropython.org, avec l’outil qui l’envoie s’il manque : {0}.", ModelDownload.Size(lacking.Total + (1 << 20) - 1)))) };
             details.Add(pico ? Hint(Lang.T("Il remplace le programme de la carte, et Perlia ne sait pas copier l’ancien sur ce modèle de carte : il sera perdu."), "Warn")
                              : Hint(Lang.T("Il remplace tout ce que la carte contient. Perlia en garde d’abord une copie : un bouton vous permettra de la remettre.")));
             details.AddRange(Doubt(board));
