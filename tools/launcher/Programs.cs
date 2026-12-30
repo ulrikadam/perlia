@@ -221,7 +221,7 @@ namespace Perlia
             "'background':{'type':'boolean'},'page':{'type':'string','description':'For a server only: the address of the page to show to the user once it answers, such as http://127.0.0.1:8000/index.php. The call returns the status and the text of this page.'}},'required':['command','purpose']}}}]";
 
         // What can destroy files, change Windows or send something away is asked each time. This is a net, not a wall: a program can do the same in other words.
-        static readonly Regex RiskyCommand = new Regex(@"\b(del|erase|rd|rmdir|rm|format|diskpart|reg|regedit|bcdedit|schtasks|shutdown|takeown|icacls|cipher|vssadmin|wmic|sc|netsh|attrib|mklink|runas|robocopy|certutil|bitsadmin|mshta|rundll32|regsvr32|powershell|pwsh|wscript|cscript|setx|taskkill|ssh|scp|ftp)\b" +
+        static readonly Regex RiskyCommand = new Regex(@"\b(del|erase|rd|rmdir|rm|format|diskpart|reg|regedit|bcdedit|schtasks|shutdown|takeown|icacls|cipher|vssadmin|wmic|sc|netsh|attrib|mklink|runas|robocopy|certutil|bitsadmin|mshta|rundll32|regsvr32|powershell|pwsh|wscript|cscript|setx|taskkill|ssh|scp|ftp|adb|scrcpy|fastboot)\b" +
             @"|\bnet\s+(user|localgroup|stop|share)|\bmove\s+/y|\bgit\s+(push|reset|clean|checkout|restore)|\bnpm\s+(publish|uninstall)|\bwinget\s+(install|uninstall|upgrade|import)|\bmsiexec|\bcurl\b.*(\||-[doFTO]\b|--data|--output|--remote|--upload)|0\.0\.0\.0|unlink|rmtree", RegexOptions.IgnoreCase);
         static readonly Regex RiskyProgram = new Regex(@"rmtree|\b(os|shutil|send2trash)\.(remove|unlink|rmdir|removedirs|system|popen|startfile|exec\w*|spawn\w*|kill)|\.(unlink|rmdir)\(|subprocess|winreg|ctypes|smtplib|ftplib|paramiko|\b(exec|eval)\(|__import__|\.(post|put|patch|delete)\(");
 
@@ -270,7 +270,7 @@ namespace Perlia
         // How many times the discussion took in something that strangers may have written.
         static int Strange(Chat chat)
         {
-            return chat.Uses.Where(u => Regex.IsMatch(u.Key, "^(search|page|browser|local:|online:)")).Sum(u => u.Value) + chat.Messages.Count(m => m.ContainsKey("files"));
+            return chat.Uses.Where(u => Regex.IsMatch(u.Key, "^(search|page|browser|android|local:|online:)")).Sum(u => u.Value) + chat.Messages.Count(m => m.ContainsKey("files"));
         }
 
         bool Trusts(Chat chat) { return chat.Trusted.Contains("run") && chat.RunsWith == Strange(chat); }
@@ -308,6 +308,8 @@ namespace Perlia
             // What is shown is what runs: on one line, without the characters that would hide a part of it.
             var command = string.Join(" && ", (Get(arguments, "command") as string ?? "").Split('\r', '\n').Select(line => Regex.Replace(line.Replace('\u00A0', ' '), @"[\p{Cc}\p{Cf}]+", " ").Trim()).Where(line => line.Length > 0));
             if (command.Length == 0) return Lang.T("Donne la commande dans « command ».");
+            // The approvals and the limits of android_ would mean nothing.
+            if (UsesAndroid && Regex.IsMatch(command, @"\badb(\.exe)?\b(?!.*\b(install|logcat|version)\b)", RegexOptions.IgnoreCase)) return Lang.T("Perlia ne lance pas adb par une commande quand il pilote l’appareil : sers-toi des outils android_.");
             Uri page = null;
             var wanted = (Get(arguments, "page") as string ?? "").Trim();
             if (wanted.Length > 0 && !(Uri.TryCreate(wanted, UriKind.Absolute, out page) && (page.Scheme == "http" || page.Scheme == "https") && page.IsLoopback)) return Lang.T("« page » doit être une adresse de ce PC, comme http://127.0.0.1:8000/index.php.");

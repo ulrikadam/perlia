@@ -92,6 +92,16 @@ Branchez un Arduino, un ESP32 ou un Raspberry Pi Pico en USB, activez-le dans R�
 
 Perlia se sert de votre Arduino IDE si vous l’avez, sinon il télécharge les outils d’Arduino quand vous le demandez : 20 Mo, puis ceux de votre carte, de 65 Mo pour un Arduino Uno à 2 Go pour un ESP32.
 
+### Lui faire piloter un appareil Android
+
+Téléphone, tablette ou téléviseur : activez-le dans Réglages, « Android », suivez les trois étapes pour connecter l’appareil, en USB ou par le Wi-Fi, puis demandez par exemple « Mets un réveil à 7 h sur mon téléphone », « Réponds à Paul que j’arrive » ou « Lance YouTube sur la télé ». Le modèle lit l’écran, touche et écrit, et vous le voyez faire sur l’appareil.
+
+**Vous gardez la main.** Il attend votre accord pour chaque nouvelle application, et avant ce qui peut envoyer, publier, appeler, installer ou effacer : vous voyez alors l’écran et le bouton qu’il va toucher. Il ne paie pas, ne remplit ni mot de passe ni code, et n’ouvre pas les applications de banque.
+
+**Ses limites.** Il n’écrit pas les emojis. Dans un jeu ou une vidéo, il regarde l’image et vous demande avant chaque geste. Cette nouveauté n’a encore été essayée qu’avec un appareil simulé : dites-nous ce qui ne va pas avec le vôtre.
+
+Perlia se sert de l’outil gratuit de Google, adb, qu’il télécharge quand vous le demandez (8 Mo). Le débogage USB laisse un PC accepté tout faire sur l’appareil : désactivez-le quand vous avez fini.
+
 ### Chercher sur le web, avec les sources
 
 Seulement si vous l’activez. Les mots cherchés s’affichent au-dessus de la réponse, et chaque source s’ouvre d’un clic.
@@ -201,11 +211,12 @@ Perlia garde sur le disque les consignes que le moteur a déjà lues. À partir 
 
 ## Vos données
 
-- **Sur le PC.** Le modèle est téléchargé une seule fois, depuis Hugging Face, comme ceux de la dictée, de la voix naturelle et des images si vous les utilisez. Python vient de python.org et de pypi.org si vous activez les calculs ; les outils des cartes électroniques, d’arduino.cc, de micropython.org, de GitHub ou du site de leurs auteurs si vous en programmez une. Ensuite, sans la recherche web, le navigateur, une connexion MCP ni un programme que vous autorisez, vos discussions ne quittent pas le PC.
+- **Sur le PC.** Le modèle est téléchargé une seule fois, depuis Hugging Face, comme ceux de la dictée, de la voix naturelle et des images si vous les utilisez. Python vient de python.org et de pypi.org si vous activez les calculs ; les outils des cartes électroniques, d’arduino.cc, de micropython.org, de GitHub ou du site de leurs auteurs si vous en programmez une ; l’outil pour les appareils Android, de Google. Ensuite, sans la recherche web, le navigateur, un appareil Android, une connexion MCP ni un programme que vous autorisez, vos discussions ne quittent pas le PC.
 - **Nouvelle version.** À son ouverture, Perlia demande seulement à GitHub s’il en existe une, ce qui se désactive dans Réglages. Comme tout site, GitHub voit alors votre adresse Internet.
 - **Recherche web.** Si vous l’activez, les mots cherchés et les adresses lues partent vers le service Parallel (parallel.ai) et s’affichent au-dessus de la réponse.
 - **Connexions MCP.** Une connexion reçoit ce que la fenêtre vous montre avant votre accord, ou au-dessus de la réponse en mode automatique. Si c’est un programme, il a les mêmes droits que vous sur le PC.
 - **Navigateur.** Si vous l’activez, les sites ouverts reçoivent ce que le modèle y écrit, comme si vous l’écriviez vous-même. La fenêtre à part garde ses cookies sur ce PC ; un bouton les efface, et la désinstallation aussi. Votre propre Chrome n’est connecté que si vous le demandez dans Réglages ; cette connexion donne alors accès à tout ce Chrome, même si Perlia n’y utilise qu’un onglet.
+- **Appareil Android.** Le modèle lit l’écran sur ce PC. Si une recherche web ou une connexion peut ensuite en emporter une partie, Perlia vous le demande avant. Ce qu’il fait dans une application, comme envoyer un message, part par cette application. Pour qu’un PC accepté ne le soit plus, touchez « Révoquer les autorisations de débogage USB » dans les options pour les développeurs de l’appareil.
 - **Services Google.** Le modèle lit vos mails et vos fichiers sur ce PC. Google voit seulement les demandes, comme une recherche dans vos mails. La clé d’accès est gardée chiffrée sur le PC, et « Se déconnecter » l’efface.
 - **Programmes du modèle.** Ils ont les mêmes droits que vous sur le PC, et Internet. Perlia les montre avant de les lancer, sauf un simple calcul. Réglages, « Programmes », permet de les garder dans une boîte fermée, sans Internet et sur des copies. Ceux du modèle sans barrière y restent toujours.
 - **Vos discussions** sont gardées sans chiffrement dans `%LOCALAPPDATA%\perlia`.

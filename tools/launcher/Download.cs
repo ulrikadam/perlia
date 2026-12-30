@@ -408,7 +408,7 @@ video_preprocessor_config.json 471 c84e9c5e79d3d05b7cdd19362a03d9b41cc1cc1af4c41
         bool Fill(Item item, string part, int lane)
         {
             using (var disk = new FileStream(part, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read, 1 << 20))
-            using (var hash = new SHA256Cng())
+            using (var hash = item.Hash.Length == 40 ? (HashAlgorithm)new SHA1Cng() : new SHA256Cng())  // Google only publishes the first for its tools
             {
                 var buffer = new byte[1 << 20];
                 long at = 0, kept = Kept(disk.Length, item.Size), flushed;

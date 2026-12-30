@@ -528,7 +528,7 @@ namespace Perlia
         {
             bool web = webButton.IsChecked == true;
             int end;
-            double rules = Documents.Tokens(Rules(web, chat.Folder, new Extras()), int.MaxValue, out end) + (Asking ? Estimate(AskTool) * 3 / 4 : 0) + (Remembers ? Estimate(RememberTool) * 3 / 4 : 0) + (web ? Estimate(WebTools) * 3 / 4 : 0) + (chat.Folder != null ? Estimate(FolderTools) * 3 / 4 : 0) + (Paints || Retouches ? Estimate(PictureTools) * 3 / 4 : 0) + (Computes ? Estimate(PythonTool) * 3 / 4 : 0) + (Runs ? Estimate(CommandTool) * 3 / 4 : 0) + (Browses ? Estimate(BrowserTools) * 3 / 4 : 0);
+            double rules = Documents.Tokens(Rules(web, chat.Folder, new Extras()), int.MaxValue, out end) + (Asking ? Estimate(AskTool) * 3 / 4 : 0) + (Remembers ? Estimate(RememberTool) * 3 / 4 : 0) + (web ? Estimate(WebTools) * 3 / 4 : 0) + (chat.Folder != null ? Estimate(FolderTools) * 3 / 4 : 0) + (Paints || Retouches ? Estimate(PictureTools) * 3 / 4 : 0) + (Computes ? Estimate(PythonTool) * 3 / 4 : 0) + (Runs ? Estimate(CommandTool) * 3 / 4 : 0) + (Browses ? Estimate(BrowserTools) * 3 / 4 : 0) + (UsesAndroid ? Estimate(AndroidTools) * 3 / 4 : 0);
             rules += Linked.Except(Crowded()).Sum(s => WeightOf(s));
             var used = skills.Where(s => !skillsOff.Contains(s.Name)).ToList();
             if (used.Count > 0) rules += 260 + used.Sum(s => Estimate(s.Name) + Math.Min(Estimate(s.Description), 200));
@@ -731,6 +731,12 @@ namespace Perlia
                 rows.Add(Row("board", "\uE88E", Lang.T("Cartes électroniques"), busy == "board" ? working : !UsesBoards ? Lang.T("Désactivée") : done == 0 ? Lang.T("Avec votre accord") : done == 1 ? Lang.T("1 action") : Lang.T("{0} actions", done), UsesBoards, "Accent",
                              on => { boardsButton.IsChecked = on && boardsSwitch.IsChecked == true; Refresh(); ReadAheadSoon(); }));
             }
+            if (androidButton.IsVisible || Uses(current, "android") > 0)
+            {
+                int done = Uses(current, "android");
+                rows.Add(Row("android", "\uE8EA", Lang.T("Appareil Android"), busy == "android" ? working : !UsesAndroid ? Lang.T("Désactivée") : done == 0 ? Lang.T("Avec votre accord") : done == 1 ? Lang.T("1 action") : Lang.T("{0} actions", done), UsesAndroid, "Accent",
+                             on => { androidButton.IsChecked = on && androidSwitch.IsChecked == true; Refresh(); ReadAheadSoon(); }));
+            }
             var crowded = Crowded();
             foreach (var each in servers)
             {
@@ -835,6 +841,7 @@ namespace Perlia
             if (driven > 0) AddFigure(privacyList, Lang.T("Actions dans le navigateur"), Number(driven));
             if (ran > 0) AddFigure(privacyList, Lang.T("Programmes lancés sur ce PC"), Number(ran));
             if (Uses(current, "board") > 0) AddFigure(privacyList, Lang.T("Échanges avec une carte électronique"), Number(Uses(current, "board")));
+            if (Uses(current, "android") > 0) AddFigure(privacyList, Lang.T("Actions sur un appareil Android"), Number(Uses(current, "android")));
             foreach (var each in online) AddFigure(privacyList, Lang.T("{0}, service en ligne", each.Key), Number(each.Value));
             foreach (var each in local) AddFigure(privacyList, Lang.T("{0}, programme de ce PC", each.Key), Number(each.Value));
             if (sent && current.Unsure) AddFigure(privacyList, Lang.T("Des envois plus anciens peuvent manquer."), "");

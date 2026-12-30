@@ -92,6 +92,16 @@ Plug in an Arduino, an ESP32 or a Raspberry Pi Pico by USB, turn this on in Sett
 
 Perlia uses your Arduino IDE if you have it. Otherwise it downloads the Arduino tools when you ask for them: 20 MB, then those of your board, from 65 MB for an Arduino Uno to 2 GB for an ESP32.
 
+### Have it control an Android device
+
+Phone, tablet or television: turn this on in Settings, “Android”, follow the three steps to connect the device, by USB or Wi-Fi, then ask for example “Set an alarm for 7 a.m. on my phone”, “Reply to Paul that I am on my way” or “Start YouTube on the TV”. The model reads the screen, touches and writes, and you watch it on the device.
+
+**You stay in control.** It waits for your approval for each new application, and before anything that may send, publish, call, install or erase: you then see the screen and the button that it is about to touch. It does not pay, does not fill in passwords or codes, and does not open banking applications.
+
+**Its limits.** It does not write emoji. In a game or a video, it looks at the picture and asks you before each move. So far, this has only been tried with a simulated device: tell us what goes wrong with yours.
+
+Perlia uses Google’s free tool, adb, which it downloads when you ask for it (8 MB). USB debugging lets an accepted PC do anything on the device: turn it off when you are done.
+
 ### Search the web, with sources
 
 Only if you turn it on. The words searched for appear above the answer, and each source opens with a click.
@@ -201,11 +211,12 @@ Perlia keeps on the disk the instructions that the engine has already read. From
 
 ## Your data
 
-- **On the PC.** The model is downloaded once, from Hugging Face, and so are the dictation, natural voice and image models if you use them. Python comes from python.org and pypi.org if you turn on calculations and the tools of the electronic boards from arduino.cc, micropython.org, GitHub or the site of their authors if you program one. After that, without web search, the browser, an MCP connection or a program that you allow, your chats do not leave the PC.
+- **On the PC.** The model is downloaded once, from Hugging Face, and so are the dictation, natural voice and image models if you use them. Python comes from python.org and pypi.org if you turn on calculations and the tools of the electronic boards from arduino.cc, micropython.org, GitHub or the site of their authors if you program one. The tool for Android devices comes from Google. After that, without web search, the browser, an Android device, an MCP connection or a program that you allow, your chats do not leave the PC.
 - **New versions.** When it opens, Perlia only asks GitHub whether there is one, which you can turn off in Settings. Like any website, GitHub then sees your Internet address.
 - **Web search.** If you turn it on, the words searched for and the addresses read go to the Parallel service (parallel.ai) and are shown above the answer.
 - **MCP connections.** A connection receives what the window shows you before you approve, or above the answer in automatic mode. If it is a program, it has the same rights as you on the PC.
 - **Browser.** If you turn it on, the sites opened receive what the model writes in them, as if you had written it. The separate window keeps its cookies on this PC, and a button erases them, as does uninstalling Perlia. Your own Chrome is only connected if you ask for it in Settings; this connection then gives access to that whole Chrome, even though Perlia uses only one tab in it.
+- **Android device.** The model reads the screen on this PC. If a web search or a connection could then carry a part of it away, Perlia asks you first. What it does in an application, such as sending a message, leaves through that application. To take back your approval of a PC, touch “Revoke USB debugging authorizations” in the developer options of the device.
 - **Google services.** The model reads your emails and files on this PC. Google only sees the requests, such as a search in your emails. The access key is kept encrypted on the PC, and “Sign out” deletes it.
 - **Programs of the model.** They have the same rights as you on the PC, and the Internet. Perlia shows them before running them, except a simple calculation. Settings, “Programs”, can keep them in a closed box, without Internet and on copies. Those of the model without guardrails always stay there.
 - **Your chats** are kept unencrypted in `%LOCALAPPDATA%\perlia`.

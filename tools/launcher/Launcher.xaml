@@ -764,6 +764,8 @@
                               ToolTip="Le modèle peut agir sur des sites, dans un navigateur que vous voyez."/>
                 <ToggleButton x:Name="BoardsButton" Content="Cartes" Tag="&#xE88E;" Style="{StaticResource Pill}" Margin="0,6,8,0" Visibility="Collapsed"
                               ToolTip="Le modèle peut se servir des cartes électroniques branchées en USB."/>
+                <ToggleButton x:Name="AndroidButton" Content="Android" Tag="&#xE8EA;" Style="{StaticResource Pill}" Margin="0,6,8,0" Visibility="Collapsed"
+                              ToolTip="Le modèle peut se servir de votre téléphone, de votre tablette ou de votre téléviseur Android."/>
                 <ComboBox x:Name="EffortBox" Tag="&#xE82F;" Style="{StaticResource PillBox}" Margin="0,6,8,0" AutomationProperties.Name="Réflexion"
                           ToolTip="Plus le modèle réfléchit, plus la réponse est soignée, et plus elle se fait attendre."/>
                 <ComboBox x:Name="ConsentBox" Tag="&#xEA18;" Style="{StaticResource PillBox}" Margin="0,6,8,0" AutomationProperties.Name="Votre accord" Visibility="Collapsed"
@@ -1006,6 +1008,7 @@
             <RadioButton x:Name="PythonTab" Content="Programmes" Tag="&#xE8EF;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="BrowserTab" Content="Navigateur" Tag="&#xE7C4;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="BoardsTab" Content="Cartes" Tag="&#xE88E;" Style="{StaticResource Topic}"/>
+            <RadioButton x:Name="AndroidTab" Content="Android" Tag="&#xE8EA;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="EngineTab" Content="Moteur" Tag="&#xE950;" Style="{StaticResource Topic}"/>
             <RadioButton x:Name="ProgramsTab" Content="Autres logiciels" Tag="&#xE71B;" Style="{StaticResource Topic}"/>
         </WrapPanel>
@@ -1412,6 +1415,82 @@
                   <TextBlock x:Name="ChromeState" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
                 </StackPanel>
               </DockPanel>
+            </StackPanel>
+            </Border>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Visibility="{Binding IsChecked, ElementName=AndroidTab, Converter={StaticResource Shown}}">
+          <TextBlock Text="Téléphone, tablette ou téléviseur Android : le modèle peut lire l’écran, ouvrir une application, toucher et écrire. Il attend votre accord pour chaque nouvelle application, et avant ce qui peut envoyer, publier ou appeler." Style="{StaticResource Hint}"/>
+          <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <DockPanel Style="{StaticResource Row}">
+              <ToggleButton x:Name="AndroidSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Margin="28,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Piloter un appareil Android"/>
+              <StackPanel>
+                <TextBlock Text="Piloter un appareil Android" Style="{StaticResource Name}"/>
+                <TextBlock x:Name="AndroidNote" Style="{StaticResource Hint}"/>
+              </StackPanel>
+            </DockPanel>
+            <StackPanel x:Name="AndroidParts">
+              <Border Style="{StaticResource Rule}"/>
+              <StackPanel Margin="0,16">
+                <TextBlock Text="Connectés en ce moment" Style="{StaticResource Name}"/>
+                <TextBlock x:Name="AndroidList" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
+              </StackPanel>
+              <Border Style="{StaticResource Rule}"/>
+              <DockPanel Style="{StaticResource Row}">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+                  <Button x:Name="AdbTerms" Content="Lire les conditions" Margin="0,0,8,0"/>
+                  <Button x:Name="AdbButton"/>
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="Outil de Google" Style="{StaticResource Name}"/>
+                  <TextBlock x:Name="AdbNote" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
+                </StackPanel>
+              </DockPanel>
+            </StackPanel>
+          </StackPanel>
+          </Border>
+          <StackPanel x:Name="AndroidHelp">
+            <TextBlock Text="Préparer l’appareil" Style="{StaticResource SectionTitle}"/>
+            <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <StackPanel Margin="0,16">
+                <TextBlock Text="1. Affichez ses options pour les développeurs" Style="{StaticResource Name}"/>
+                <TextBlock Text="Dans les paramètres de l’appareil, ouvrez « À propos », puis touchez sept fois « Numéro de build ». Selon la marque, il est sous « Informations sur le logiciel » ou « Version »." Style="{StaticResource Hint}"/>
+              </StackPanel>
+              <Border Style="{StaticResource Rule}"/>
+              <StackPanel Margin="0,16">
+                <TextBlock Text="2. Autorisez le débogage USB" Style="{StaticResource Name}"/>
+                <TextBlock Text="Dans les options pour les développeurs, activez « Débogage USB ». Un PC que vous acceptez peut alors tout faire sur l’appareil : désactivez-le quand vous ne vous en servez plus." Style="{StaticResource Hint}"/>
+              </StackPanel>
+              <Border Style="{StaticResource Rule}"/>
+              <DockPanel Style="{StaticResource Row}">
+                <Button x:Name="AndroidDrivers" DockPanel.Dock="Right" Content="Pilotes USB" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel>
+                  <TextBlock Text="3. Branchez-le à ce PC" Style="{StaticResource Name}"/>
+                  <TextBlock Text="Un message s’affiche sur l’appareil : acceptez ce PC. S’il n’apparaît pas plus haut, il manque peut-être le pilote USB de son fabricant." Style="{StaticResource Hint}"/>
+                </StackPanel>
+              </DockPanel>
+            </StackPanel>
+            </Border>
+            <TextBlock Text="Sans câble" Style="{StaticResource SectionTitle}"/>
+            <Border Style="{StaticResource Card}">
+            <StackPanel Margin="0,16">
+              <TextBlock Text="Connecter par le Wi-Fi" Style="{StaticResource Name}"/>
+              <TextBlock Text="Téléphone ou tablette, à partir d’Android 11 : dans les options pour les développeurs, ouvrez « Débogage sans fil », puis demandez un code d’association. Recopiez ici l’adresse et le code affichés ensemble." Style="{StaticResource Hint}"/>
+              <TextBlock Text="Téléviseur ou boîtier : activez son débogage, puis écrivez seulement son adresse, qui se trouve dans ses paramètres réseau. Il vous demande ensuite d’accepter ce PC." Style="{StaticResource Hint}" Margin="0,6,0,0"/>
+              <WrapPanel Margin="0,12,0,0">
+                <StackPanel Margin="0,0,12,8">
+                  <TextBlock Text="Adresse" FontSize="13" Margin="0,0,0,4"/>
+                  <TextBox x:Name="AndroidAddress" Width="230" MaxLength="260" AutomationProperties.Name="Adresse de l’appareil"/>
+                </StackPanel>
+                <StackPanel Margin="0,0,12,8">
+                  <TextBlock Text="Code (téléphone)" FontSize="13" Margin="0,0,0,4"/>
+                  <TextBox x:Name="AndroidCode" Width="120" MaxLength="12" AutomationProperties.Name="Code d’association"/>
+                </StackPanel>
+                <Button x:Name="AndroidJoin" VerticalAlignment="Bottom" Margin="0,0,0,8"/>
+              </WrapPanel>
+              <TextBlock x:Name="AndroidJoinNote" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
             </StackPanel>
             </Border>
           </StackPanel>

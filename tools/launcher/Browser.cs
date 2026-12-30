@@ -55,7 +55,7 @@ namespace Perlia
             @"panier|recherch|cherch|filtr|\btri|fermer|annuler|refus|sans accepter|basket|\bcart\b|\bbag\b|search|\bsort|\bclose\b|cancel|reject|decline|dismiss|" +
             @"winkel|zoek|sluit|annuleer|weiger|warenkorb|einkaufswagen|\bsuch|schliess|abbrechen|ablehn|carrito|cesta|busca|cerrar|cancelar|rechazar");
 
-        static string Plain(string text)
+        internal static string Plain(string text)
         {
             var plain = new StringBuilder();
             foreach (var c in (text ?? "").Normalize(NormalizationForm.FormD)) if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) plain.Append(c == '’' ? '\'' : c);

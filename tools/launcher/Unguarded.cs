@@ -94,10 +94,11 @@ namespace Perlia
             ShowPick(false);
             ShowUnguarded();
             ShowPictures();
-            if (unguarded) { LetGo(ref apart); LetGo(ref yours); StopServed(); }
+            if (unguarded) { LetGo(ref apart); LetGo(ref yours); StopServed(); androidScreen = null; }
             ShowPython();
             ShowBrowser();
             ShowBoards();
+            ShowAndroid();
             return true;
         }
 

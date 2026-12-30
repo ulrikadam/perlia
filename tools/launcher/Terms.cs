@@ -43,13 +43,14 @@ namespace Perlia
                 Lang.T("Vous répondez de ce que vous demandez et de ce que vous publiez. Respectez la loi, les droits d’auteur, la vie privée et l’image des autres."),
                 Lang.T("Les images créées ou retouchées par Perlia portent dans leur fichier une mention qui dit qu’une machine les a faites. Si vous publiez une image qui pourrait passer pour une vraie photo, dites qu’elle vient d’une IA."));
             yield return Of(Lang.T("Quand Perlia agit pour vous"),
-                Lang.T("Perlia peut lancer des programmes et, si vous l’activez, modifier un dossier, se servir de vos connexions, piloter un navigateur et programmer une carte électronique."),
+                Lang.T("Perlia peut lancer des programmes et, si vous l’activez, modifier un dossier, se servir de vos connexions, piloter un navigateur ou un appareil Android et programmer une carte électronique."),
                 "- " + Lang.T("Les programmes et les commandes du modèle ont les mêmes droits que vous sur ce PC : une erreur peut effacer vos fichiers ou envoyer des données. Perlia vous les montre avant de les lancer, sauf les simples calculs. Refusez ce que vous ne comprenez pas, ou choisissez la boîte fermée dans Réglages, « Programmes »."),
                 "- " + Lang.T("Lisez la demande avant de cliquer sur « Autoriser » : vous répondez de ce que vous acceptez. En mode automatique, Perlia demande moins souvent, et vous répondez aussi de ce qu’il fait alors."),
                 "- " + Lang.T("Ne laissez pas le navigateur travailler sans surveillance. Une page peut chercher à tromper le modèle, et les protections de Perlia peuvent laisser passer une erreur."),
                 "- " + Lang.T("Chaque site a ses propres règles, et certains interdisent les outils automatiques : c’est à vous de les respecter."),
                 "- " + Lang.T("Connecter votre propre Chrome donne accès à tous les comptes qui y sont ouverts. Déconnectez-le quand vous avez fini."),
                 "- " + Lang.T("Un programme envoyé sur une carte électronique efface le précédent et peut mettre en marche ce qui y est branché. Vérifiez le montage vous-même, et ne laissez pas sans surveillance ce qui chauffe, bouge ou touche au secteur."),
+                "- " + Lang.T("Sur un appareil Android, le modèle agit avec vos comptes : un message envoyé ou un appel passé est réel. N’acceptez que ce que vous avez relu, et désactivez le débogage USB quand vous avez fini."),
                 "- " + Lang.T("Les paiements, les mots de passe et les vérifications contre les robots restent à votre charge."));
             var data = Of(Lang.T("Vos données"),
                 Lang.T("Perlia n’envoie rien à son auteur. Un rapport de problème ne part que si vous le publiez vous-même. La page du projet décrit ce qui part sur Internet, et quand."));
