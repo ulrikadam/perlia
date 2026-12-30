@@ -13207,3 +13207,51 @@ en On an Android device, the model acts with your accounts: a message sent or a 
 nl Op een Android-apparaat handelt het model met je accounts: een verstuurd bericht of een gepleegd telefoontje is echt. Sta alleen toe wat je hebt nagelezen, en zet USB-foutopsporing uit als je klaar bent.
 de Auf einem Android-Gerät handelt das Modell mit Ihren Konten: Eine gesendete Nachricht oder ein Anruf ist echt. Erlauben Sie nur, was Sie noch einmal gelesen haben, und schalten Sie das USB-Debugging aus, wenn Sie fertig sind.
 es En un dispositivo Android, el modelo actúa con tus cuentas: un mensaje enviado o una llamada hecha es real. Acepta solo lo que hayas releído, y desactiva la depuración por USB cuando hayas terminado.
+
+fr Piloter un téléphone ou une télé Android
+en Control an Android phone or TV
+nl Een Android-telefoon of -tv bedienen
+de Ein Android-Telefon oder einen Android-Fernseher steuern
+es Manejar un teléfono o un televisor Android
+
+fr Activez-le dans Réglages et connectez l’appareil, puis demandez par exemple « Mets un réveil à 7 h sur mon téléphone ». Perlia demande votre accord avant d’envoyer, d’appeler ou d’effacer. Il ne paie jamais et ne remplit aucun mot de passe.
+en Turn it on in Settings and connect the device, then ask for example “Set an alarm for 7 a.m. on my phone”. Perlia asks for your approval before sending, calling or erasing. It never pays and never fills in a password.
+nl Zet het aan in Instellingen en verbind het apparaat, en vraag dan bijvoorbeeld “Zet een wekker om 7 uur op mijn telefoon”. Perlia vraagt je toestemming voordat het iets verstuurt, belt of wist. Het betaalt nooit en vult geen enkel wachtwoord in.
+de Schalten Sie es in den Einstellungen ein und verbinden Sie das Gerät. Fragen Sie dann zum Beispiel: „Stell auf meinem Telefon einen Wecker für 7 Uhr“. Perlia bittet um Ihre Erlaubnis, bevor es etwas sendet, anruft oder löscht. Es bezahlt nie und füllt kein Passwort aus.
+es Actívalo en Ajustes y conecta el dispositivo; luego pide, por ejemplo, «Pon una alarma a las 7 en mi teléfono». Perlia te pide permiso antes de enviar, llamar o borrar. Nunca paga ni rellena contraseñas.
+
+fr Programmer une carte électronique
+en Program an electronic board
+nl Een elektronicabord programmeren
+de Ein Elektronik-Board programmieren
+es Programar una placa electrónica
+
+fr Branchez un Arduino, un ESP32 ou un Raspberry Pi Pico, puis demandez par exemple « Fais clignoter la LED de ma carte ». Perlia peut aussi dessiner les fils à brancher. Vous voyez le programme avant chaque envoi.
+en Plug in an Arduino, an ESP32 or a Raspberry Pi Pico, then ask for example “Make the LED of my board blink”. Perlia can also draw the wires to connect. You see the program before each upload.
+nl Sluit een Arduino, een ESP32 of een Raspberry Pi Pico aan en vraag dan bijvoorbeeld “Laat de led van mijn bord knipperen”. Perlia kan ook de aan te sluiten draden tekenen. Je ziet het programma voordat het wordt verstuurd.
+de Schließen Sie einen Arduino, einen ESP32 oder einen Raspberry Pi Pico an und fragen Sie dann zum Beispiel: „Lass die LED meines Boards blinken“. Perlia kann auch die Drähte zeichnen, die Sie anschließen müssen. Sie sehen das Programm vor jedem Senden.
+es Conecta un Arduino, un ESP32 o una Raspberry Pi Pico y pide, por ejemplo, «Haz parpadear el LED de mi placa». Perlia también puede dibujar los cables que hay que conectar. Ves el programa antes de cada envío.
+
+fr Suivre une carte en direct
+en Follow a board live
+nl Een bord live volgen
+de Ein Board live verfolgen
+es Seguir una placa en directo
+
+fr Perlia montre ce que la carte écrit, avec une courbe par valeur. Demandez par exemple « Préviens-moi si ça dépasse 30 degrés » ou « Note la température dans Excel ». Il continue près de l’horloge, tant que le PC reste allumé.
+en Perlia shows what the board writes, with a curve for each value. Ask for example “Warn me if it goes above 30 degrees” or “Write the temperature down in Excel”. It keeps going near the clock, as long as the PC stays on.
+nl Perlia toont wat het bord schrijft, met een grafieklijn per waarde. Vraag bijvoorbeeld “Waarschuw me als het warmer wordt dan 30 graden” of “Noteer de temperatuur in Excel”. Het gaat door bij de klok, zolang de pc aan blijft.
+de Perlia zeigt, was das Board schreibt, mit einer Kurve pro Wert. Fragen Sie zum Beispiel: „Warne mich, wenn es über 30 Grad steigt“ oder „Schreib die Temperatur in Excel auf“. Es läuft neben der Uhr weiter, solange der PC an ist.
+es Perlia muestra lo que escribe la placa, con una curva por valor. Pide, por ejemplo, «Avísame si pasa de 30 grados» o «Anota la temperatura en Excel». Sigue junto al reloj mientras el PC esté encendido.
+
+fr Une connexion plus sûre avec les autres logiciels
+en A safer connection with other programs
+nl Een betrouwbaardere verbinding met andere programma’s
+de Eine sicherere Verbindung mit anderen Programmen
+es Una conexión más segura con otros programas
+
+fr Un logiciel relié au moteur de Perlia pouvait parfois perdre une réponse sous Windows. Le moteur lui laisse maintenant le temps de la recevoir avant de fermer la connexion.
+en A program connected to Perlia’s engine could sometimes lose an answer on Windows. The engine now gives it time to receive it before closing the connection.
+nl Een programma dat met de engine van Perlia is verbonden, kon op Windows soms een antwoord verliezen. De engine geeft het nu de tijd om het te ontvangen voordat hij de verbinding sluit.
+de Ein Programm, das mit der Engine von Perlia verbunden ist, konnte unter Windows manchmal eine Antwort verlieren. Die Engine lässt ihm jetzt Zeit, sie zu empfangen, bevor sie die Verbindung schließt.
+es Un programa conectado al motor de Perlia podía perder a veces una respuesta en Windows. Ahora el motor le deja tiempo para recibirla antes de cerrar la conexión.

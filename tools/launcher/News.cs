@@ -24,6 +24,14 @@ namespace Perlia
 
         public static IEnumerable<News> All()
         {
+            yield return Of("0.16.0", "\uE8EA", Lang.T("Piloter un téléphone ou une télé Android"),
+                            Lang.T("Activez-le dans Réglages et connectez l’appareil, puis demandez par exemple « Mets un réveil à 7 h sur mon téléphone ». Perlia demande votre accord avant d’envoyer, d’appeler ou d’effacer. Il ne paie jamais et ne remplit aucun mot de passe."), "Android");
+            yield return Of("0.16.0", "\uE88E", Lang.T("Programmer une carte électronique"),
+                            Lang.T("Branchez un Arduino, un ESP32 ou un Raspberry Pi Pico, puis demandez par exemple « Fais clignoter la LED de ma carte ». Perlia peut aussi dessiner les fils à brancher. Vous voyez le programme avant chaque envoi."), "Boards");
+            yield return Of("0.16.0", "\uE9D9", Lang.T("Suivre une carte en direct"),
+                            Lang.T("Perlia montre ce que la carte écrit, avec une courbe par valeur. Demandez par exemple « Préviens-moi si ça dépasse 30 degrés » ou « Note la température dans Excel ». Il continue près de l’horloge, tant que le PC reste allumé."), "Boards");
+            yield return Of("0.16.0", "\uE71B", Lang.T("Une connexion plus sûre avec les autres logiciels"),
+                            Lang.T("Un logiciel relié au moteur de Perlia pouvait parfois perdre une réponse sous Windows. Le moteur lui laisse maintenant le temps de la recevoir avant de fermer la connexion."), "Programs");
             yield return Of("0.15.0", "\uE7A7", Lang.T("Annuler ce qu’un programme a changé"),
                             Lang.T("Avant chaque programme, Perlia copie le dossier ouvert. Il montre ensuite les fichiers créés, changés ou effacés, et « Annuler » les remet comme avant. Ce qui se passe hors du dossier ou sur Internet ne s’annule pas."), "Python");
             yield return Of("0.15.0", "\uE943", Lang.T("Des sites en PHP qui marchent mieux"),
