@@ -599,7 +599,8 @@ std::vector<uint8_t> build_synthetic_png(uint32_t w,
     return out;
 }
 
-std::string send_loopback_http(uint16_t port, const std::string& raw_request) {
+// "pause_ms" passes between the request and the reading of the response.
+std::string send_loopback_http(uint16_t port, const std::string& raw_request, int pause_ms = 0) {
     using namespace extensa::server;
     EXTENSA_ASSERT(extensa::compat::ensure_sockets_initialized());
     const socket_t fd = static_cast<socket_t>(::socket(AF_INET, SOCK_STREAM, 0));
@@ -619,6 +620,7 @@ std::string send_loopback_http(uint16_t port, const std::string& raw_request) {
         EXTENSA_ASSERT(n > 0);
         sent += static_cast<size_t>(n);
     }
+    if (pause_ms > 0) std::this_thread::sleep_for(std::chrono::milliseconds(pause_ms));
 
     std::string resp;
     char buf[4096];
@@ -2097,6 +2099,16 @@ void test_track_a_security_and_protocols() {
             EXTENSA_ASSERT(h.find("200 OK") != std::string::npos);
             EXTENSA_ASSERT(h.find("X-Content-Type-Options: nosniff") != std::string::npos);
             EXTENSA_ASSERT(h.find("Access-Control-Allow-Origin") == std::string::npos);
+        }
+
+        // 9a-2. A body over the limit, part of which the server never parses: a client that reads late still gets the
+        // whole refusal. Closing at once would reset the connection, and Windows would drop the response.
+        for (int i = 0; i < 5; ++i) {
+            const std::string r = send_loopback_http(
+                port, "POST /v1/chat/completions HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Api-Key: key-one\r\n"
+                      "Content-Length: 1000000000\r\nConnection: close\r\n\r\n" + std::string(400000u, 'x'), 20);
+            EXTENSA_ASSERT(http_headers_of(r).find("413 Payload Too Large") != std::string::npos);
+            EXTENSA_ASSERT(extensa::json::parse(http_body_of(r)).ok);
         }
 
         // 9b. Auth: bad key -> 401; multi-key Bearer & x-api-key -> 200

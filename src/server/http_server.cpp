@@ -248,15 +248,17 @@ std::string build_security_and_cors_headers(std::string_view cors_origin) {
     return out;
 }
 
+thread_local int t_send_error = 0;  // why the last failed send_all of this thread failed
+
 bool send_all(socket_t fd, const void* data, size_t len) {
     const auto* p = static_cast<const uint8_t*>(data);
     while (len > 0) {
         const compat::ssize_t n = compat::socket_send(fd, p, len);
-        if (n < 0) {
-            if (compat::socket_err_is_eintr(compat::socket_last_error())) continue;
+        if (n <= 0) {
+            t_send_error = compat::socket_last_error();
+            if (n < 0 && compat::socket_err_is_eintr(t_send_error)) continue;
             return false;
         }
-        if (n == 0) return false;
         p += n;
         len -= static_cast<size_t>(n);
     }
@@ -267,7 +269,7 @@ bool send_str(socket_t fd, std::string_view s) {
     return send_all(fd, s.data(), s.size());
 }
 
-void send_json_response(socket_t fd, int status, const char* status_text, const std::string& body,
+bool send_json_response(socket_t fd, int status, const char* status_text, const std::string& body,
                         std::string_view cors_origin = {}) {
     std::string hdr = "HTTP/1.1 " + std::to_string(status) + " " + status_text +
                       "\r\nContent-Type: application/json\r\n" +
@@ -275,8 +277,7 @@ void send_json_response(socket_t fd, int status, const char* status_text, const 
                       "Connection: close\r\n"
                       "Content-Length: " +
                       std::to_string(body.size()) + "\r\n\r\n";
-    send_str(fd, hdr);
-    send_str(fd, body);
+    return send_str(fd, hdr) && send_str(fd, body);
 }
 
 void send_error_response(socket_t fd,
@@ -286,13 +287,13 @@ void send_error_response(socket_t fd,
                          std::string_view err_type,
                          std::string_view msg,
                          std::string_view cors_origin) {
-    if (anthropic_format) {
-        send_json_response(fd, status, status_text, format_anthropic_error(err_type, msg), cors_origin);
-    } else {
-        const std::string body =
-            "{\"error\":{\"message\":\"" + json_escape(msg) +
-            "\",\"type\":\"" + json_escape(err_type) + "\"}}";
-        send_json_response(fd, status, status_text, body, cors_origin);
+    const std::string body = anthropic_format
+                                 ? format_anthropic_error(err_type, msg)
+                                 : "{\"error\":{\"message\":\"" + json_escape(msg) +
+                                       "\",\"type\":\"" + json_escape(err_type) + "\"}}";
+    if (!send_json_response(fd, status, status_text, body, cors_origin)) {
+        std::fprintf(stderr, "[extensa-srv] HTTP %d response not sent: %s\n", status,
+                     compat::socket_error_string(t_send_error).c_str());
     }
 }
 
@@ -333,8 +334,19 @@ struct InferenceSocket {
     socket_t fd;
     bool sse_open{false};
     bool responses{false};
+    std::string* answered{nullptr};  // receives the id of the request once the system has taken its whole response
     operator socket_t() const { return fd; }
 };
+
+// "finish=" in the log says how the generation ended. This says when its response did not leave.
+void note_response(const InferenceSocket& client, const std::string& req_id, bool sent) {
+    if (!sent) {
+        std::fprintf(stderr, "[extensa-srv] req=%s response not sent: %s\n", req_id.c_str(),
+                     compat::socket_error_string(t_send_error).c_str());
+    } else if (client.answered) {
+        *client.answered = req_id;
+    }
+}
 
 void send_error_response(InferenceSocket client, bool anthropic, int status, const char* status_text,
                          std::string_view type, std::string_view msg, std::string_view cors_origin) {
@@ -2210,8 +2222,7 @@ void handle_chat_completions(InferenceSocket fd,
             final_chunk += ",\"usage\":" + usage_json;
         }
         final_chunk += "}";
-        send_sse_chunk(fd, final_chunk);
-        send_sse_done(fd);
+        note_response(fd, req_id, send_sse_chunk(fd, final_chunk) && send_sse_done(fd));
     } else {
         std::string msg_json =
             "{\"role\":\"assistant\",\"content\":" +
@@ -2240,7 +2251,7 @@ void handle_chat_completions(InferenceSocket fd,
             "\",\"choices\":[{\"index\":0,\"message\":" + msg_json +
             ",\"finish_reason\":\"" + finish_reason +
             "\"}],\"usage\":" + usage_json + "}";
-        send_json_response(fd, 200, "OK", resp, cfg.cors_origin);
+        note_response(fd, req_id, send_json_response(fd, 200, "OK", resp, cfg.cors_origin));
     }
 }
 
@@ -2447,9 +2458,7 @@ void handle_anthropic_messages(InferenceSocket fd,
     if (areq.stream) {
         const std::string tail =
             sse.finish(stop_reason, final_usage, res.matched_stop_sequence, res.has_matched_stop);
-        if (send_chunked_frame(fd, tail)) {
-            send_chunked_eof(fd);
-        }
+        note_response(fd, msg_id, send_chunked_frame(fd, tail) && send_chunked_eof(fd));
     } else {
         AnthropicResponseData resp;
         resp.id = msg_id;
@@ -2468,7 +2477,7 @@ void handle_anthropic_messages(InferenceSocket fd,
         resp.stop_sequence = res.matched_stop_sequence;
         resp.has_stop_sequence = res.has_matched_stop;
         resp.usage = final_usage;
-        send_json_response(fd, 200, "OK", format_anthropic_response(resp), cfg.cors_origin);
+        note_response(fd, msg_id, send_json_response(fd, 200, "OK", format_anthropic_response(resp), cfg.cors_origin));
     }
 }
 
@@ -3031,11 +3040,9 @@ void handle_openai_responses(InferenceSocket fd,
         }
         const std::string completed_ev =
             "{\"type\":\"response.completed\",\"response\":" + resp_obj + "}";
-        if (send_resp_sse("response.completed", completed_ev)) {
-            send_chunked_eof(fd);
-        }
+        note_response(fd, resp_id, send_resp_sse("response.completed", completed_ev) && send_chunked_eof(fd));
     } else {
-        send_json_response(fd, 200, "OK", resp_obj, cfg.cors_origin);
+        note_response(fd, resp_id, send_json_response(fd, 200, "OK", resp_obj, cfg.cors_origin));
     }
 }
 
@@ -3243,6 +3250,130 @@ private:
     bool closed_{false};
 };
 
+// Closes connections without losing their last response. A socket closed while the client has sent bytes that nobody read
+// resets the connection, and Windows then drops what the client had received but not read yet. So the server first says that
+// it has finished, then reads and ignores what still comes until the client closes too, for a short time. This happens on a
+// thread of its own, so that a slow client delays nobody.
+class LingeringCloser {
+public:
+    LingeringCloser() : thread_([this] { run(); }) {}
+    ~LingeringCloser() { stop(); }
+    LingeringCloser(const LingeringCloser&) = delete;
+    LingeringCloser& operator=(const LingeringCloser&) = delete;
+
+    // "answered" is the id of a request whose whole response has left, or empty.
+    void finish(socket_t fd, std::string answered = {}) {
+        compat::socket_shutdown_send(fd);
+        {
+            std::lock_guard<std::mutex> lk(mu_);
+            if (!stop_ && waiting_ < kMostWaiting) {
+                ++waiting_;
+                const auto now = Clock::now();
+                incoming_.push_back({fd, std::move(answered), now + kLongest, now + kLongestSilence});
+                cv_.notify_one();
+                return;
+            }
+        }
+        compat::close_socket(fd);
+    }
+
+    // Gives the last clients a moment to close.
+    void stop() {
+        {
+            std::lock_guard<std::mutex> lk(mu_);
+            stop_ = true;
+        }
+        cv_.notify_one();
+        if (thread_.joinable()) thread_.join();
+    }
+
+private:
+    using Clock = std::chrono::steady_clock;
+    static constexpr size_t kMostWaiting = 64;
+    static constexpr std::chrono::milliseconds kLongest{10000};
+    static constexpr std::chrono::milliseconds kLongestSilence{2000};
+    static constexpr std::chrono::milliseconds kLongestAtStop{250};
+
+    struct Waiting {
+        socket_t fd;
+        std::string answered;
+        Clock::time_point end;
+        Clock::time_point silent_end;
+    };
+
+    // Reads what has come. Returns whether to keep waiting for this client.
+    static bool drain(Waiting& w, std::vector<char>& scrap, bool& busy) {
+        for (int i = 0; i < 16; ++i) {
+            const int ready = compat::socket_poll_read(w.fd, 0);
+            if (ready == 0) break;
+            const compat::ssize_t n = ready < 0 ? -1 : compat::socket_recv(w.fd, scrap.data(), scrap.size());
+            if (n == 0) return false;
+            if (n < 0) {
+                const int serr = compat::socket_last_error();
+                if (compat::socket_err_is_eintr(serr) || compat::socket_err_is_wouldblock(serr)) break;
+                if (!w.answered.empty()) {
+                    std::fprintf(stderr, "[extensa-srv] req=%s connection cut after the response was sent, "
+                                 "the client may not have all of it: %s\n",
+                                 w.answered.c_str(), compat::socket_error_string(serr).c_str());
+                }
+                return false;
+            }
+            busy = true;
+            w.silent_end = Clock::now() + kLongestSilence;
+        }
+        const auto now = Clock::now();
+        return now < w.end && now < w.silent_end;
+    }
+
+    void run() {
+        std::vector<Waiting> open;
+        std::vector<char> scrap(65536);
+        bool stopping = false;
+        bool busy = false;
+        for (;;) {
+            {
+                std::unique_lock<std::mutex> lk(mu_);
+                const auto woken = [&] { return !incoming_.empty() || (stop_ && !stopping); };
+                if (open.empty()) {
+                    cv_.wait(lk, [&] { return stop_ || !incoming_.empty(); });
+                } else if (!busy) {
+                    cv_.wait_for(lk, std::chrono::milliseconds(5), woken);
+                }
+                for (auto& w : incoming_) open.push_back(std::move(w));
+                incoming_.clear();
+                if (stop_ && !stopping) {
+                    stopping = true;
+                    const auto end = Clock::now() + kLongestAtStop;
+                    for (auto& w : open) w.end = std::min(w.end, end);
+                }
+                if (stop_ && open.empty()) return;
+            }
+            busy = false;
+            const size_t before = open.size();
+            for (size_t i = 0; i < open.size();) {
+                if (drain(open[i], scrap, busy)) {
+                    ++i;
+                    continue;
+                }
+                compat::close_socket(open[i].fd);
+                if (i + 1 < open.size()) open[i] = std::move(open.back());
+                open.pop_back();
+            }
+            if (open.size() != before) {
+                std::lock_guard<std::mutex> lk(mu_);
+                waiting_ -= before - open.size();
+            }
+        }
+    }
+
+    std::mutex mu_;
+    std::condition_variable cv_;
+    std::vector<Waiting> incoming_;
+    size_t waiting_{0};  // in "incoming_" and in the list of the thread
+    bool stop_{false};
+    std::thread thread_;  // the last one: it uses the others
+};
+
 struct ParsedWorkItem {
     socket_t fd{kInvalidSocket};
     HttpRequest req;
@@ -3441,6 +3572,7 @@ int run_openai_server(const ServerHooks& hooks,
     constexpr size_t kReaderThreads = 4u;
     BoundedQueue<socket_t> io_queue(kMaxQueuedConnections);
     BoundedQueue<ParsedWorkItem> gpu_queue(kMaxQueuedConnections);
+    LingeringCloser closer;
     Metrics metrics{hooks, cfg};
     metrics.publish();
     std::atomic<bool> sleeping_flag{hooks.is_awake ? !hooks.is_awake() : false};
@@ -3482,7 +3614,7 @@ int run_openai_server(const ServerHooks& hooks,
                 compat::set_socket_timeout_ms(cfd, SO_SNDTIMEO, 200);
                 send_error_response(cfd, /*anthropic_format=*/false, 503, "Service Unavailable",
                                     "overloaded_error", "server connection queue full", cfg.cors_origin);
-                compat::close_socket(cfd);
+                closer.finish(cfd);
                 continue;
             }
             if (pst == BoundedQueue<socket_t>::PushStatus::Closed) {
@@ -3517,13 +3649,13 @@ int run_openai_server(const ServerHooks& hooks,
                 if (rst == HttpReadStatus::Forbidden) {
                     send_error_response(cfd, is_anthropic_path, 403, "Forbidden",
                                         "permission_error", "invalid loopback Host", cfg.cors_origin);
-                    compat::close_socket(cfd);
+                    closer.finish(cfd);
                     continue;
                 }
                 if (rst == HttpReadStatus::Unauthorized) {
                     send_error_response(cfd, is_anthropic_path, 401, "Unauthorized",
                                         "authentication_error", "invalid or missing API key", cfg.cors_origin);
-                    compat::close_socket(cfd);
+                    closer.finish(cfd);
                     continue;
                 }
                 if (rst == HttpReadStatus::PayloadTooLarge) {
@@ -3531,7 +3663,7 @@ int run_openai_server(const ServerHooks& hooks,
                                         is_anthropic_path ? "request_too_large" : "invalid_request_error",
                                         read_err.empty() ? "request body exceeds maximum allowed size" : read_err,
                                         cfg.cors_origin);
-                    compat::close_socket(cfd);
+                    closer.finish(cfd);
                     continue;
                 }
                 if (rst == HttpReadStatus::RequestTimeout) {
@@ -3539,7 +3671,7 @@ int run_openai_server(const ServerHooks& hooks,
                                         "timeout_error",
                                         read_err.empty() ? "request timed out" : read_err,
                                         cfg.cors_origin);
-                    compat::close_socket(cfd);
+                    closer.finish(cfd);
                     continue;
                 }
                 if (rst == HttpReadStatus::BadRequest) {
@@ -3547,7 +3679,7 @@ int run_openai_server(const ServerHooks& hooks,
                                         "invalid_request_error",
                                         read_err.empty() ? "malformed HTTP request" : read_err,
                                         cfg.cors_origin);
-                    compat::close_socket(cfd);
+                    closer.finish(cfd);
                     continue;
                 }
                 if (rst != HttpReadStatus::Ok) {
@@ -3558,7 +3690,7 @@ int run_openai_server(const ServerHooks& hooks,
                 // Fast-path non-GPU endpoints directly in reader thread (never blocked by long prefills!)
                 if (req.method == "OPTIONS") {
                     send_json_response(cfd, 200, "OK", "{}", cfg.cors_origin);
-                    compat::close_socket(cfd);
+                    closer.finish(cfd);
                     continue;
                 }
                 if (req.method == "GET" && (req.path == "/health" || req.path == "/")) {
@@ -3579,25 +3711,25 @@ int run_openai_server(const ServerHooks& hooks,
                                                "\",\"max_ctx\":" + std::to_string(cfg.max_ctx) + "}",
                                            cfg.cors_origin);
                     }
-                    compat::close_socket(cfd);
+                    closer.finish(cfd);
                     continue;
                 }
                 if (req.method == "GET" && req.path == "/v1/models") {
                     const auto snapshot = metrics.snapshot.load(std::memory_order_acquire);
                     send_json_response(cfd, 200, "OK", snapshot->models, cfg.cors_origin);
-                    compat::close_socket(cfd);
+                    closer.finish(cfd);
                     continue;
                 }
                 if (req.method == "POST" && req.path == "/v1/messages/count_tokens") {
                     handle_anthropic_count_tokens(cfd, req.body, tokenizer, cfg);
-                    compat::close_socket(cfd);
+                    closer.finish(cfd);
                     continue;
                 }
 
                 if (req.method == "GET" && req.path == "/metrics") {
                     const auto snapshot = metrics.snapshot.load(std::memory_order_acquire);
                     send_json_response(cfd, snapshot->status, snapshot->reason, snapshot->body, cfg.cors_origin);
-                    compat::close_socket(cfd);
+                    closer.finish(cfd);
                     continue;
                 }
                 const bool is_gpu_route =
@@ -3608,7 +3740,7 @@ int run_openai_server(const ServerHooks& hooks,
                 if (!is_gpu_route) {
                     send_error_response(cfd, is_anthropic_path, 404, "Not Found",
                                         "not_found_error", "not found", cfg.cors_origin);
-                    compat::close_socket(cfd);
+                    closer.finish(cfd);
                     continue;
                 }
 
@@ -3616,7 +3748,7 @@ int run_openai_server(const ServerHooks& hooks,
                 if (gp == BoundedQueue<ParsedWorkItem>::PushStatus::Full) {
                     send_error_response(cfd, is_anthropic_path, 503, "Service Unavailable",
                                         "overloaded_error", "server request queue full", cfg.cors_origin);
-                    compat::close_socket(cfd);
+                    closer.finish(cfd);
                 } else if (gp == BoundedQueue<ParsedWorkItem>::PushStatus::Closed) {
                     compat::close_socket(cfd);
                 }
@@ -3766,7 +3898,8 @@ int run_openai_server(const ServerHooks& hooks,
         if (pop_st == BoundedQueue<ParsedWorkItem>::PopStatus::Closed) break;
 
         const HttpRequest& req = item.req;
-        InferenceSocket cfd{item.fd, false, req.path == "/v1/responses"};
+        std::string answered;
+        InferenceSocket cfd{item.fd, false, req.path == "/v1/responses", &answered};
         const bool is_anthropic_path = (req.path == "/v1/messages");
 
         if (is_client_disconnected(cfd)) {
@@ -3795,7 +3928,7 @@ int run_openai_server(const ServerHooks& hooks,
                                        (sleeping_flag.load(std::memory_order_acquire) ? "true" : "false") + "}",
                                    cfg.cors_origin);
             }
-            compat::close_socket(cfd);
+            closer.finish(cfd);
             continue;
         }
 
@@ -3876,7 +4009,7 @@ int run_openai_server(const ServerHooks& hooks,
                 }
             }
         }
-        compat::close_socket(cfd);
+        closer.finish(cfd, std::move(answered));
     }
 
     sd_notify_state("STOPPING=1");
@@ -3891,6 +4024,7 @@ int run_openai_server(const ServerHooks& hooks,
     }
     io_queue.drain([](socket_t& fd) { compat::close_socket(fd); });
     gpu_queue.drain([](ParsedWorkItem& it) { compat::close_socket(it.fd); });
+    closer.stop();
     if (!teardown_ready) {
         err = "failed to reset dirty engine before shutdown";
         return 1;

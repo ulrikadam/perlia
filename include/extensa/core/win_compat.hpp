@@ -83,22 +83,22 @@ inline constexpr const char* kVulkanLibName = "libvulkan.so.1";
 
 #ifdef _WIN32
 inline std::string win32_error_string(DWORD code) {
-    char* buf = nullptr;
-    const DWORD len = ::FormatMessageA(
+    // In the language of the PC, so in UTF-8 like the rest of the log, and with its number, which is the same everywhere.
+    wchar_t* buf = nullptr;
+    DWORD len = ::FormatMessageW(
         FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
         nullptr, code, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-        reinterpret_cast<LPSTR>(&buf), 0, nullptr);
+        reinterpret_cast<LPWSTR>(&buf), 0, nullptr);
     std::string msg;
     if (len > 0 && buf != nullptr) {
-        msg.assign(buf, len);
-        while (!msg.empty() && (msg.back() == '\r' || msg.back() == '\n' || msg.back() == ' ')) {
-            msg.pop_back();
-        }
-    } else {
-        msg = "Win32 error " + std::to_string(static_cast<unsigned long>(code));
+        while (len > 0 && (buf[len - 1] == L'\r' || buf[len - 1] == L'\n' || buf[len - 1] == L' ')) --len;
+        const int size = ::WideCharToMultiByte(CP_UTF8, 0, buf, static_cast<int>(len), nullptr, 0, nullptr, nullptr);
+        msg.resize(static_cast<size_t>(std::max(size, 0)));
+        ::WideCharToMultiByte(CP_UTF8, 0, buf, static_cast<int>(len), msg.data(), size, nullptr, nullptr);
     }
     if (buf != nullptr) ::LocalFree(buf);
-    return msg;
+    const std::string number = "Win32 error " + std::to_string(static_cast<unsigned long>(code));
+    return msg.empty() ? number : msg + " (" + number + ")";
 }
 #endif
 
@@ -577,6 +577,15 @@ inline void close_socket(socket_t s) {
     ::closesocket(static_cast<SOCKET>(s));
 #else
     ::close(s);
+#endif
+}
+
+// Tells the peer that nothing more will come. What was sent before still arrives.
+inline void socket_shutdown_send(socket_t s) {
+#ifdef _WIN32
+    ::shutdown(static_cast<SOCKET>(s), SD_SEND);
+#else
+    ::shutdown(s, SHUT_WR);
 #endif
 }
 
