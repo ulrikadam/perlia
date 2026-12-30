@@ -78,7 +78,15 @@ Turn it on in Settings, “Browser”, then ask for example “Find the cheapest
 
 Plug in an Arduino, an ESP32 or a Raspberry Pi Pico by USB, turn this on in Settings, “Boards”, then ask for example “Make the LED of my board blink” or “Read the temperature from my sensor”. The model recognizes the board, writes the program, corrects its errors, sends it and reads what the board answers.
 
-**Nothing is sent without your approval.** You see the program before each upload. The model does not see your wiring: check the connections yourself.
+**Nothing is sent without your approval.** You see the program before each upload.
+
+**It draws the wiring.** With a sensor or a motor, the model first draws the wires to connect, with their colors. Then send it a photo: it compares it with the drawing, wire by wire. It can be wrong: check for yourself too, above all the power supply.
+
+**You watch the board live.** “Watch live” shows what it writes, with a curve for each value. Say “warn me if it goes above 30 degrees” or “record the temperature in Excel all night”: Perlia carries on near the clock, even with its window closed, as long as the PC stays on.
+
+**The model does not see your Wi-Fi password.** You type it in a field of Perlia, which keeps it encrypted on your PC and puts it in the program as it is sent. The board itself does hold it.
+
+**In Python too.** Perlia can install MicroPython on an ESP32 (S2, S3, C3 and C6 included) or a Raspberry Pi Pico.
 
 **The old program is not lost.** Before replacing it, Perlia copies it to your PC, and “Put the old program back” puts it back on the board. This works with most Arduino and ESP32 boards, not with boards such as the Arduino Leonardo or the Raspberry Pi Pico. The copy of an Arduino holds only its program. That of an ESP32 also holds its settings, so sometimes a Wi-Fi password: it stays with the discussion, and the model does not see it.
 
@@ -193,7 +201,7 @@ Perlia keeps on the disk the instructions that the engine has already read. From
 
 ## Your data
 
-- **On the PC.** The model is downloaded once, from Hugging Face, and so are the dictation, natural voice and image models if you use them. Python comes from python.org and pypi.org if you turn on calculations and the tools of the electronic boards from arduino.cc, GitHub or the site of their authors if you program one. After that, without web search, the browser, an MCP connection or a program that you allow, your chats do not leave the PC.
+- **On the PC.** The model is downloaded once, from Hugging Face, and so are the dictation, natural voice and image models if you use them. Python comes from python.org and pypi.org if you turn on calculations and the tools of the electronic boards from arduino.cc, micropython.org, GitHub or the site of their authors if you program one. After that, without web search, the browser, an MCP connection or a program that you allow, your chats do not leave the PC.
 - **New versions.** When it opens, Perlia only asks GitHub whether there is one, which you can turn off in Settings. Like any website, GitHub then sees your Internet address.
 - **Web search.** If you turn it on, the words searched for and the addresses read go to the Parallel service (parallel.ai) and are shown above the answer.
 - **MCP connections.** A connection receives what the window shows you before you approve, or above the answer in automatic mode. If it is a program, it has the same rights as you on the PC.

@@ -78,7 +78,15 @@ Activez-le dans Réglages, « Navigateur », puis demandez par exemple « Tro
 
 Branchez un Arduino, un ESP32 ou un Raspberry Pi Pico en USB, activez-le dans Réglages, « Cartes », puis demandez par exemple « Fais clignoter la LED de ma carte » ou « Lis la température de mon capteur ». Le modèle reconnaît la carte, écrit le programme, corrige ses erreurs, l’envoie et lit ce que la carte répond.
 
-**Rien ne part sans votre accord.** Vous voyez le programme avant chaque envoi. Le modèle ne voit pas votre montage : vérifiez les branchements vous-même.
+**Rien ne part sans votre accord.** Vous voyez le programme avant chaque envoi.
+
+**Il dessine le montage.** Avec un capteur ou un moteur, le modèle dessine d’abord les fils à brancher, avec leur couleur. Envoyez-lui ensuite une photo : il la compare au dessin, fil par fil. Il peut se tromper : vérifiez aussi vous-même, surtout l’alimentation.
+
+**Vous suivez la carte en direct.** « Voir en direct » montre ce qu’elle écrit, avec une courbe par valeur. Dites « préviens-moi si ça dépasse 30 degrés » ou « note la température dans Excel toute la nuit » : Perlia continue près de l’horloge, même fenêtre fermée, tant que le PC reste allumé.
+
+**Le modèle ne voit pas votre mot de passe Wi-Fi.** Vous l’écrivez dans une case de Perlia, qui le garde chiffré sur votre PC et le met dans le programme au moment de l’envoi. La carte, elle, le contient.
+
+**En Python aussi.** Perlia peut installer MicroPython sur un ESP32 (S2, S3, C3 et C6 compris) ou un Raspberry Pi Pico.
 
 **L’ancien programme n’est pas perdu.** Avant de le remplacer, Perlia le copie sur votre PC, et « Remettre l’ancien programme » le remet sur la carte. Cela marche avec la plupart des Arduino et des ESP32, pas avec les cartes comme l’Arduino Leonardo ou le Raspberry Pi Pico. La copie d’un Arduino contient seulement son programme. Celle d’un ESP32 contient aussi ses réglages, donc parfois un mot de passe Wi-Fi : elle reste avec la discussion, et le modèle ne la voit pas.
 
@@ -193,7 +201,7 @@ Perlia garde sur le disque les consignes que le moteur a déjà lues. À partir 
 
 ## Vos données
 
-- **Sur le PC.** Le modèle est téléchargé une seule fois, depuis Hugging Face, comme ceux de la dictée, de la voix naturelle et des images si vous les utilisez. Python vient de python.org et de pypi.org si vous activez les calculs ; les outils des cartes électroniques, d’arduino.cc, de GitHub ou du site de leurs auteurs si vous en programmez une. Ensuite, sans la recherche web, le navigateur, une connexion MCP ni un programme que vous autorisez, vos discussions ne quittent pas le PC.
+- **Sur le PC.** Le modèle est téléchargé une seule fois, depuis Hugging Face, comme ceux de la dictée, de la voix naturelle et des images si vous les utilisez. Python vient de python.org et de pypi.org si vous activez les calculs ; les outils des cartes électroniques, d’arduino.cc, de micropython.org, de GitHub ou du site de leurs auteurs si vous en programmez une. Ensuite, sans la recherche web, le navigateur, une connexion MCP ni un programme que vous autorisez, vos discussions ne quittent pas le PC.
 - **Nouvelle version.** À son ouverture, Perlia demande seulement à GitHub s’il en existe une, ce qui se désactive dans Réglages. Comme tout site, GitHub voit alors votre adresse Internet.
 - **Recherche web.** Si vous l’activez, les mots cherchés et les adresses lues partent vers le service Parallel (parallel.ai) et s’affichent au-dessus de la réponse.
 - **Connexions MCP.** Une connexion reçoit ce que la fenêtre vous montre avant votre accord, ou au-dessus de la réponse en mode automatique. Si c’est un programme, il a les mêmes droits que vous sur le PC.

@@ -49,6 +49,14 @@ namespace Perlia
             }
         }
 
+        // An ESP32 written by esptool alone, with a program of one file that starts there.
+        public static Memory Of(string tool, string chip, int start, string file)
+        {
+            var words = Regex.IsMatch(Path.GetFileName(Path.GetDirectoryName(tool)), @"^(esptool-)?[5-9]\.") ? "write-flash" : "write_flash";
+            return new Memory("upload.tool=esptool_py\ntools.esptool_py.path=" + Path.GetDirectoryName(tool) + "\ntools.esptool_py.cmd=" + Path.GetFileName(tool) + "\nupload.speed=460800\nbuild.mcu=" + chip +
+                "\ntools.esptool_py.upload.pattern_args=" + words + " 0x" + start.ToString("x") + " \"" + file + "\"\n");
+        }
+
         public bool Usable { get { return program != null && File.Exists(program); } }
         public string Number = "";  // that an ESP32 has of its own, once it has answered
 
@@ -125,14 +133,19 @@ namespace Perlia
         static int End(byte[] start)
         {
             long end = 0;
-            for (int at = Table; at + 32 <= start.Length && start[at] == 0xAA && start[at + 1] == 0x50; at += 32) end = Math.Max(end, (long)BitConverter.ToUInt32(start, at + 4) + BitConverter.ToUInt32(start, at + 8));
-            return end > Start && end <= 32 << 20 ? (int)end : 0;
+            bool files = false;  // MicroPython puts the files of the user after the end of its list, without a word about them there
+            for (int at = Table; at + 32 <= start.Length && start[at] == 0xAA && start[at + 1] == 0x50; at += 32)
+            {
+                end = Math.Max(end, (long)BitConverter.ToUInt32(start, at + 4) + BitConverter.ToUInt32(start, at + 8));
+                files |= start[at + 2] == 1 && start[at + 3] >= 0x81 && start[at + 3] <= 0x83;
+            }
+            return files && end > Start && end <= 32 << 20 ? (int)end : 0;
         }
 
-        // Writes these files to the board, then checks them.
-        public PythonRun Write(string port, List<KeyValuePair<int, string>> pieces, Action<string> tell, CancellationToken cancel)
+        // Writes these files to the board, then checks them. "alone": nothing of what an ESP32 held must stay around them.
+        public PythonRun Write(string port, List<KeyValuePair<int, string>> pieces, Action<string> tell, CancellationToken cancel, bool alone = false)
         {
-            var arguments = esp ? Said("write-flash") + " " + Said("--flash-mode") + " keep " + Said("--flash-freq") + " keep " + Said("--flash-size") + " keep" + string.Concat(pieces.Select(p => " 0x" + p.Key.ToString("x") + " \"" + p.Value + "\""))
+            var arguments = esp ? Said("write-flash") + (alone ? " " + Said("--erase-all") : "") + " " + Said("--flash-mode") + " keep " + Said("--flash-freq") + " keep " + Said("--flash-size") + " keep" + string.Concat(pieces.Select(p => " 0x" + p.Key.ToString("x") + " \"" + p.Value + "\""))
                                 : "\"-Uflash:w:" + pieces[0].Value + ":" + Format(pieces[0].Value) + "\"";
             return Run(port, Of("upload.speed"), arguments, 900, tell, cancel);
         }
@@ -249,6 +262,56 @@ namespace Perlia
             return one;
         }
 
+        // What a board held before a new program.
+        sealed class Former
+        {
+            public Dictionary<string, object> Old;  // null if there was nothing, or nothing that could be copied
+            public PythonRun Failed;                // the board does not answer: sending would fail too
+            public string Refused;                  // for the model, when the user would rather keep the old program
+        }
+
+        // Copies what the board holds, and asks the user when that fails.
+        async Task<Former> KeepFormer(Chat chat, Panel trail, List<object> done, Board board, string name, Memory memory, Action<string> wait, CancellationToken cancel)
+        {
+            var former = new Former();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            bool ended = false;
+            Action<string> copying = line => window.Dispatcher.BeginInvoke(new Action(() => { if (!cancel.IsCancellationRequested && !ended) wait(Lang.T("Copie du programme que la carte contient…") + Percent(line) + (clock.ElapsedMilliseconds > 10000 ? "\n" + Lang.T("Sur un ESP32, la première copie peut prendre une minute ou plus.") : "")); }));
+            copying("");
+            string failed = null;
+            try { former.Old = await Task.Run(() => CopyBoard(chat, board, name, memory, copying, cancel), cancel); }
+            catch (CopyProblem problem) { failed = problem.Message; }
+            catch (IOException problem) { failed = problem.Message; }
+            catch (UnauthorizedAccessException problem) { failed = problem.Message; }
+            finally { ended = true; }
+            if (failed != null)
+            {
+                Log("> " + Middle(failed, 600));
+                // A board that does not answer would not take the program either.
+                if (Advice(failed).Length > 0) former.Failed = new PythonRun { Code = 1, Text = failed };
+                else
+                {
+                    wait(Lang.T("En attente de votre accord…"));
+                    if (!await Consent(chat, trail, Lang.T("Perlia n’a pas pu copier le programme que la carte contient. Envoyer quand même le nouveau ?"),
+                        new[] { Hint(Lang.T("Selon l’outil de la carte : {0}", Gist(failed))), Hint(Lang.T("Si vous continuez, l’ancien programme sera perdu."), "Warn") }, cancel))
+                    {
+                        TellBoard(chat, trail, done, new Dictionary<string, object> { { "shown", Lang.T("Rien n’est envoyé : l’ancien programme n’a pas pu être copié") } });
+                        former.Refused = Lang.T("(L’ancien programme de la carte n’a pas pu être copié, et l’utilisateur ne veut pas le perdre : rien n’a été envoyé. N’insiste pas.)");
+                    }
+                }
+            }
+            if (former.Old != null && former.Old.Count == 0) former.Old = null;
+            return former;
+        }
+
+        // How to read and write a board again, from the name under which its program was kept. Null if a tool is missing.
+        Memory MemoryOf(string name, CancellationToken cancel)
+        {
+            if (name.StartsWith("micropython:", StringComparison.Ordinal)) return Firmware.Reach(BoardsPlace, name.Substring(12));
+            var tool = Sketcher.Find(BoardsPlace);
+            return tool == null ? null : tool.Reach(name, cancel);
+        }
+
         // Notes the program that Perlia has just put on a board: the next one will find its files here.
         void Hold(Chat chat, Board board, Dictionary<string, object> program)
         {
@@ -310,7 +373,7 @@ namespace Perlia
             var tool = Sketcher.Find(BoardsPlace);
             Action<string> stop = text => MessageBox.Show(window, text, "Perlia", MessageBoxButton.OK, MessageBoxImage.Warning);
             if (pieces == null) { stop(Lang.T("La copie de ce programme n’est plus sur ce PC.")); return; }
-            if (tool == null) { stop(Lang.T("Les outils Arduino ne sont pas sur ce PC. Cliquez sur « Télécharger » dans Réglages, « Cartes ».")); return; }
+            if (tool == null && !((string)Get(kept, "board")).StartsWith("micropython:", StringComparison.Ordinal)) { stop(Lang.T("Les outils Arduino ne sont pas sur ce PC. Cliquez sur « Télécharger » dans Réglages, « Cartes ».")); return; }
             // The same board, or the only one of its kind if it is now on another plug.
             var plugged = Board.Plugged().Where(b => b.Port.Length > 0).ToList();
             var alike = plugged.Where(b => b.Usb == (string)Get(kept, "usb")).ToList();
@@ -326,12 +389,13 @@ namespace Perlia
             tell("");
             string problem = null;
             bool waits = false;
+            await Borrow(board);
             try
             {
                 problem = await Task.Run(() =>
                 {
                     var none = CancellationToken.None;
-                    var memory = tool.Reach((string)Get(kept, "board"), none);
+                    var memory = MemoryOf((string)Get(kept, "board"), none);
                     if (memory == null) return Lang.T("Les outils de ce modèle de carte ne sont plus sur ce PC.");
                     var number = Get(kept, "number") as string ?? "";
                     if (number.Length > 0)
@@ -343,7 +407,7 @@ namespace Perlia
                     var run = memory.Write(Back(board, none).Port, pieces, tell, none);
                     if (run.Code != 0) return Failing(run);
                     if (board.Direct)
-                        try { waits = Waits(Begin(Back(board, none), 115200, (string)Get(kept, "board"), 1.5, () => memory, none).Text); }
+                        try { waits = Waits(Begin(Back(board, none), 115200, ((string)Get(kept, "board")).Replace("micropython:", "esp32:esp32:"), 1.5, () => memory, none).Text); }
                         catch (BoardProblem) { }  // the program is there: only listening has failed
                     return null;
                 });
@@ -355,6 +419,7 @@ namespace Perlia
             undoing = false;
             Refresh();
             Hold(chat, board, problem == null ? kept : null);
+            if (closing) return;
             if (problem == null)
             {
                 var note = Note(board);
@@ -374,6 +439,7 @@ namespace Perlia
                 ShowMessages(chat);
                 if (chat == current) chatScroll.ScrollToVerticalOffset(place);
             }
+            GiveBack();
             if (problem == null && waits) problem = Lang.T("Le programme est sur la carte, mais elle ne le démarre pas. Appuyez sur son bouton RESET, ou débranchez-la puis rebranchez-la sans tenir le bouton BOOT.");
             if (problem != null && !closing) stop(problem);
         }

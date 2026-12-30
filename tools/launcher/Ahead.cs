@@ -140,7 +140,7 @@ namespace Perlia
             if (Computes) tools.AddRange(((IList)json.DeserializeObject(Runs ? FreePythonTool : PythonTool)).Cast<object>());
             if (Runs) tools.AddRange(((IList)json.DeserializeObject(CommandTool)).Cast<object>());
             if (Browses) tools.AddRange(((IList)json.DeserializeObject(BrowserTools)).Cast<object>());
-            if (UsesBoards) tools.AddRange(((IList)json.DeserializeObject(BoardTools)).Cast<object>());
+            if (UsesBoards) tools.AddRange(BoardSet());
             tools.AddRange(extras.Tools);
             return tools;
         }

@@ -255,6 +255,29 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <Style TargetType="PasswordBox">
+      <Setter Property="Background" Value="{DynamicResource Field}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource Ink}"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource Accent}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="7,7"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="PasswordBox">
+            <Border x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7">
+              <ScrollViewer x:Name="PART_ContentHost" Focusable="False"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style TargetType="RichTextBox">
       <Setter Property="IsReadOnly" Value="True"/>
       <Setter Property="Margin" Value="-5,0"/>
@@ -1299,9 +1322,26 @@
             </DockPanel>
             <StackPanel x:Name="BoardsParts">
               <Border Style="{StaticResource Rule}"/>
+              <DockPanel Style="{StaticResource Row}">
+                <Button x:Name="LiveButton" DockPanel.Dock="Right" Content="Voir en direct" ToolTip="Ce que la carte écrit, avec une courbe par valeur" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel>
+                  <TextBlock Text="Branchées en ce moment" Style="{StaticResource Name}"/>
+                  <TextBlock x:Name="BoardsList" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
+                </StackPanel>
+              </DockPanel>
+              <Border Style="{StaticResource Rule}"/>
               <StackPanel Margin="0,16">
-                <TextBlock Text="Branchées en ce moment" Style="{StaticResource Name}"/>
-                <TextBlock x:Name="BoardsList" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+                    <Button x:Name="WifiForget" Content="Oublier" AutomationProperties.Name="Oublier le Wi-Fi des cartes" Margin="0,0,8,0"/>
+                    <Button x:Name="WifiButton"/>
+                  </StackPanel>
+                  <StackPanel>
+                    <TextBlock Text="Wi-Fi des cartes" Style="{StaticResource Name}"/>
+                    <TextBlock x:Name="WifiNote" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite"/>
+                  </StackPanel>
+                </DockPanel>
+                <ContentControl x:Name="WifiPlace" Focusable="False"/>
               </StackPanel>
               <Border Style="{StaticResource Rule}"/>
               <DockPanel Style="{StaticResource Row}">

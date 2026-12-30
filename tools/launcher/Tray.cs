@@ -66,6 +66,7 @@ namespace Perlia
         TextBlock startupNote;
         bool hidden, trayTold, showingStartup, startupRefused;
         bool leaving;  // closing the window now ends the program
+        bool ending;   // so does Windows
 
         void WireTray()
         {
@@ -101,14 +102,14 @@ namespace Perlia
         // The icon is there while it is of use: the window stays after it is closed, or is not open.
         void ShowTray()
         {
-            bool wanted = traySwitch.IsChecked == true || hidden;
+            bool wanted = traySwitch.IsChecked == true || hidden || Watching;
             if (tray == null)
             {
                 if (!wanted) return;
                 tray = new Forms.NotifyIcon();
                 using (var icon = Assembly.GetExecutingAssembly().GetManifestResourceStream("Launcher.ico")) tray.Icon = new System.Drawing.Icon(icon, Forms.SystemInformation.SmallIconSize);
                 tray.MouseClick += (s, e) => { if (e.Button == Forms.MouseButtons.Left) ShowWindow(); else if (e.Button == Forms.MouseButtons.Right) OpenTrayMenu(); };
-                tray.BalloonTipClicked += (s, e) => ShowWindow();
+                tray.BalloonTipClicked += (s, e) => { if (alerted != null && !closing) OpenLive(alerted); else ShowWindow(); };
             }
             var text = Lang.T("Perlia : {0}", stateText.Text);
             tray.Text = text.Length < 64 ? text : "Perlia";  // Windows takes no more
@@ -148,7 +149,7 @@ namespace Perlia
         }
 
         // Whether closing the window only hides it.
-        bool Stays() { return traySwitch.IsChecked == true && !leaving && !closing && !reopen && install == null; }
+        bool Stays() { return (traySwitch.IsChecked == true || Watching) && !leaving && !closing && !reopen && install == null; }
 
         void HideWindow()
         {
@@ -158,8 +159,10 @@ namespace Perlia
             window.Hide();
             hidden = true;
             ShowTray();
+            if (Watching) { alerted = null; Notify(Lang.T("Perlia continue de surveiller la carte, ici, près de l’horloge. Un clic droit sur son icône permet de le quitter.")); return; }
             if (trayTold) return;
             trayTold = true;
+            alerted = null;
             Notify(Lang.T("Perlia reste ici, près de l’horloge. Cliquez sur son icône pour le rouvrir. Un clic droit permet de le quitter."));
         }
 
@@ -172,6 +175,7 @@ namespace Perlia
         void CallUser(string text)
         {
             if (closing || !hidden && window.IsActive) return;
+            alerted = null;
             if (hidden) Notify(text);
             else FlashWindow(new WindowInteropHelper(window).Handle, true);
         }
@@ -190,7 +194,7 @@ namespace Perlia
         static void Run(Launcher launcher, bool quietly)
         {
             var program = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose, MainWindow = launcher.window };  // hidden or not
-            program.SessionEnding += (s, e) => launcher.leaving = true;
+            program.SessionEnding += (s, e) => launcher.leaving = launcher.ending = true;
             using (var call = new EventWaitHandle(false, EventResetMode.AutoReset, OpenCall))
             {
                 var waiting = ThreadPool.RegisterWaitForSingleObject(call, (s, late) => launcher.window.Dispatcher.BeginInvoke(new Action(launcher.ShowWindow)), null, -1, false);

@@ -758,6 +758,7 @@ namespace Perlia
             window.Closing += (s, e) =>
             {
                 if (Stays()) { e.Cancel = true; window.Dispatcher.BeginInvoke(new Action(HideWindow)); return; }  // not from here: the window is still closing
+                if (!closing && !ending && !MayLeave()) { e.Cancel = true; leaving = false; return; }
                 SaveSettings();
                 if (download != null) download.Stop();
                 CloseVoice();
@@ -831,7 +832,14 @@ namespace Perlia
             System.Windows.Automation.AutomationProperties.SetName(themeButton, (string)themeButton.ToolTip);
             foreach (var drawn in new UIElement[] { memoryBar, answerBar, cardBar, busyBar, ramBar, curve }) drawn.InvalidateVisual();
             var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
-            if (handle == IntPtr.Zero) return;
+            if (handle != IntPtr.Zero) DressBar(window);
+            if (live != null) live.Dress();
+        }
+
+        // The title bar of a window, in the colors of the theme.
+        void DressBar(Window dressed)
+        {
+            var handle = new System.Windows.Interop.WindowInteropHelper(dressed).Handle;
             // Older versions of Windows refuse these attributes and keep their usual title bar.
             var ground = ((SolidColorBrush)window.Resources["Ground"]).Color;
             int darkBar = dark ? 1 : 0, caption = ground.R | ground.G << 8 | ground.B << 16;
@@ -1169,7 +1177,7 @@ namespace Perlia
         void StayAwake()
         {
             const uint Continuous = 0x80000000, SystemRequired = 1;
-            SetThreadExecutionState(download != null || pictureDownload != null || unguardedDownload != null || naturalDownload != null ? Continuous | SystemRequired : Continuous);
+            SetThreadExecutionState(download != null || pictureDownload != null || unguardedDownload != null || naturalDownload != null || Watching ? Continuous | SystemRequired : Continuous);
         }
 
         void ChoosePlace()
@@ -2257,6 +2265,8 @@ namespace Perlia
             var text = (string)step["shown"];
             if (Get(step, "image") is string) { AddPicture(chat, trail, step); return; }
             if (Get(step, "code") is string) { AddProgram(chat, trail, step); return; }
+            if (Get(step, "watch") is string) { AddWatch(trail, step); return; }
+            if (Get(step, "wiring") is IList) { AddWiring(chat, trail, step); return; }
             if (Get(step, "file") is string) { AddMade(chat, trail, step); return; }
             if (Remembered(step)) { AddRemembered(chat, trail, step); return; }
             if (Programmed(step)) { AddTrace(chat, trail, step); return; }
@@ -3607,6 +3617,7 @@ namespace Perlia
             if (work.Count > 0) messages.Add(Message("user", Lang.T("(Note de l’application, pour mémoire. Fait pendant cette réponse :\n{0}\nLe contenu lu n’est plus visible : relis un fichier avant de t’y fier.)", string.Join("\n", work))));
             if (Retold(message).Length > 0) messages.Add(Message("user", Retold(message)));
             if (Redriven(message).Length > 0) messages.Add(Message("user", Redriven(message)));
+            if (Rewired(message).Length > 0) messages.Add(Message("user", Rewired(message)));
             if (Reloaded(message).Length > 0) messages.Add(Message("user", Reloaded(message)));
             if (Restored(message).Length > 0) messages.Add(Message("user", Restored(message)));
             // With its description, for when the user wants something else in it.
@@ -3961,7 +3972,7 @@ namespace Perlia
                 chat.Sent = new Sent { Rules = rules, Tools = tools, Effort = effort, Web = web };
                 extraTokens = extras.Tools.Count > 0 ? Weigh(extras.Tools) + extras.Rules.Sum(rule => rule.Length) / 3 : 0;
                 if (Browses) extraTokens += Estimate(BrowserTools) * 3 / 4 + Estimate(BrowserRules(web));
-                if (UsesBoards) extraTokens += Estimate(BoardTools) * 3 / 4 + Estimate(BoardRules());
+                if (UsesBoards) extraTokens += BoardCost();
                 bool busy = work != null || extras.Calls.Count > 0 || Browses || UsesBoards;
                 var visited = new List<Dictionary<string, object>>();  // the pages of the browser that the model still sees
                 int most = busy ? FolderRounds : Computes || Runs ? 2 * Rounds : Rounds;

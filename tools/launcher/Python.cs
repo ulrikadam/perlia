@@ -972,7 +972,7 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
             AddStep(line, (string)step["shown"]);
             var details = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 0, 0, 10) };
             var board = Get(step, "board") as string;
-            bool command = Equals(Get(step, "command"), true) || board == "talk";
+            bool command = Equals(Get(step, "command"), true) || board == "talk" || board == "firmware";
             var see = AddAction(line, command ? Lang.T("Voir le détail") : Lang.T("Voir le programme"), board == "talk" ? Lang.T("Voir ce que la carte a écrit") : board != null ? Lang.T("Voir le programme et ce que la carte a écrit")
                                     : command ? Lang.T("Voir la commande et ce qu’elle a écrit") : Lang.T("Voir le programme Python et ce qu’il a écrit"));
             see.Style = (Style)window.FindResource("Quiet");  // it works during the answer too
@@ -995,6 +995,7 @@ https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb
             };
             if (Get(step, "served") is string) AddStop(line, (string)Get(step, "served"));
             trail.Children.Add(line);
+            if (Get(step, "place") is string && !step.ContainsKey("failed")) AddLive(line, (string)step["place"]);
             if (board != null) AddFormer(chat, line, trail, step);
             trail.Children.Add(details);
         }

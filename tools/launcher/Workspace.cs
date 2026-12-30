@@ -126,6 +126,15 @@ namespace Perlia
             return full;
         }
 
+        // Where a new file can go, with another name if this one is taken.
+        public string New(string path)
+        {
+            var full = Full(path);
+            var free = full;
+            for (int i = 2; File.Exists(free) || Directory.Exists(free); i++) free = Path.Combine(Path.GetDirectoryName(full), Path.GetFileNameWithoutExtension(full) + " (" + i + ")" + Path.GetExtension(full));
+            return free;
+        }
+
         static bool Private(string name) { return name.StartsWith(".", StringComparison.Ordinal) && name.Length > 1 || name.Equals("node_modules", StringComparison.OrdinalIgnoreCase); }
 
         // ---- Reading ----
