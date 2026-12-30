@@ -25,7 +25,7 @@ namespace Perlia
             yield return Lang.T("Perlia est gratuit, libre, et encore à l’essai.");
             yield return Lang.T("Le modèle peut se tromper : vérifiez ce qui compte.");
             yield return Lang.T("Quand Perlia agit pour vous, ce que vous acceptez est votre décision.");
-            yield return Lang.T("Vos discussions restent sur ce PC, sauf ce qui part sur Internet quand vous activez la recherche web, une connexion ou le navigateur.");
+            yield return Lang.T("Vos discussions restent sur ce PC, sauf ce qui part sur Internet quand vous activez la recherche web, une connexion, le navigateur ou un appareil Android.");
             yield return Lang.T("Perlia est fourni tel quel, sans garantie.");
         }
 

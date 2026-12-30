@@ -9211,11 +9211,11 @@ nl Als Perlia voor jou handelt, is wat je toestaat jouw beslissing.
 de Wenn Perlia für Sie handelt, ist das, was Sie erlauben, Ihre Entscheidung.
 es Cuando Perlia actúa por ti, lo que aceptas es decisión tuya.
 
-fr Vos discussions restent sur ce PC, sauf ce qui part sur Internet quand vous activez la recherche web, une connexion ou le navigateur.
-en Your chats stay on this PC, except for what goes to the Internet when you turn on web search, a connection or the browser.
-nl Je gesprekken blijven op deze pc, behalve wat naar internet gaat als je zoeken op het web, een verbinding of de browser inschakelt.
-de Ihre Chats bleiben auf diesem PC, außer dem, was ins Internet geht, wenn Sie die Websuche, eine Verbindung oder den Browser einschalten.
-es Tus conversaciones se quedan en este PC, salvo lo que sale a Internet cuando activas la búsqueda web, una conexión o el navegador.
+fr Vos discussions restent sur ce PC, sauf ce qui part sur Internet quand vous activez la recherche web, une connexion, le navigateur ou un appareil Android.
+en Your chats stay on this PC, except for what goes to the Internet when you turn on web search, a connection, the browser or an Android device.
+nl Je gesprekken blijven op deze pc, behalve wat naar internet gaat als je zoeken op het web, een verbinding, de browser of een Android-apparaat inschakelt.
+de Ihre Chats bleiben auf diesem PC, außer dem, was ins Internet geht, wenn Sie die Websuche, eine Verbindung, den Browser oder ein Android-Gerät einschalten.
+es Tus conversaciones se quedan en este PC, salvo lo que sale a Internet cuando activas la búsqueda web, una conexión, el navegador o un dispositivo Android.
 
 fr Perlia est fourni tel quel, sans garantie.
 en Perlia is provided as is, without warranty.
